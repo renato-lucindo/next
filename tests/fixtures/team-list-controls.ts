@@ -15,8 +15,8 @@ export async function teamMode(
   if (await select.count()) {
     await select.focus();
     if (keyboard) {
-      await page.keyboard.press(mode === "total" ? "Home" : "End");
-      await page.keyboard.press("Enter");
+      // Native type-ahead changes the choice without opening an OS menu on macOS.
+      await select.press(mode === "total" ? "t" : "p");
     } else await select.selectOption(mode);
     await expect(select).toHaveValue(mode);
     if (keyboard) await expect(select).toBeFocused();

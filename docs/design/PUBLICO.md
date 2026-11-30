@@ -218,7 +218,7 @@ de origem. Outros retornos contextuais, como Voltar à equipe e Voltar à busca,
 permanecem. Acesso direto tem destino público válido. Perfil geral não inventa disputa.
 
 A busca global ocupa uma linha própria abaixo do cabeçalho, alinhada à largura e
-às bordas da classificação principal. Mantém Autocomplete, lupa compartilhada e nome acessível completo
+às bordas da classificação principal. A partir de1051px, marca e contexto compartilham a linha superior, sem a faixa vazia deixada pelos atalhos removidos; manter busca na linha seguinte. Mantém Autocomplete, lupa compartilhada e nome acessível completo
 para jogadores, equipes e campeonatos. Até639px usa placeholder **Buscar na base**
 e oculta somente o botão textual Buscar. A partir de640px preserva o botão e o
 placeholder desktop. Enter seleciona a sugestão ativa ou submete a pesquisa uma vez.

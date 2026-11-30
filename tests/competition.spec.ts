@@ -673,7 +673,13 @@ test("mantém a prévia de teste ao navegar e restaura o catálogo normal ao sai
   await expect(page.getByText("Prévia de disputa de teste")).toBeVisible();
   await expect.poll(() => scopes.at(-1)).toBe(disputeId);
   const beforeNavigation = scopes.length;
-  await page.getByRole("link", { name: "Campeonatos", exact: true }).click();
+  await expect(
+    page.getByRole("link", { name: "Campeonatos", exact: true }),
+  ).toHaveCount(0);
+  await page
+    .locator(".public-header")
+    .getByRole("link", { name: "Base do Basquete", exact: true })
+    .click();
   await expect.poll(() => scopes.length).toBeGreaterThan(beforeNavigation);
   expect(scopes.at(-1)).toBe(disputeId);
   await page.getByRole("link", { name: "Sair da prévia" }).click();

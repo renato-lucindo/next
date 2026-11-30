@@ -35,7 +35,10 @@ test("resultados publicados aparecem mesmo com classificação confirmada sem fa
     .click();
   await expect(page.locator(".team-profile-campaigns tbody tr")).toHaveCount(2);
   const campaign = page.locator(".team-profile-campaigns tbody tr").first();
-  await expect(campaign.locator("td").nth(2)).toHaveText("2");
+  await expect(campaign.locator("td").nth(1)).toHaveText("2");
+  await expect(
+    page.locator(".team-profile-campaigns thead th"),
+  ).not.toContainText(["Situação"]);
   await expect(campaign.locator(".standings-results li")).toHaveCount(2);
   await expect(page.locator(".team-profile-games tbody tr")).toHaveCount(3);
   await page.getByRole("tab", { name: "Jogos", exact: true }).click();
@@ -142,7 +145,15 @@ test("perfil geral e disputa preservam identidade e apresentam as tabelas aceita
   await expect(page.getByRole("button", { name: /Colunas/ })).toBeVisible();
   await expect(page.locator(".table-legend")).toBeVisible();
   await page.getByRole("tab", { name: "Jogos", exact: true }).click();
-  await expect(page.locator(".team-profile-games thead th")).toHaveCount(2);
+  const games = page.locator(".team-profile-games");
+  const compact = page.viewportSize()!.width < 640;
+  await expect(games.locator("thead th")).toHaveText(
+    compact ? ["Data e confronto"] : ["Data", "Confronto"],
+  );
+  if (compact)
+    await expect(games.locator(".profile-match-row")).toHaveCount(
+      await games.locator("tbody tr").count(),
+    );
   await expect(
     page.getByRole("columnheader", { name: "Resultado", exact: true }),
   ).toHaveCount(0);

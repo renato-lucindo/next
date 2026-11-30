@@ -30,10 +30,6 @@ export function useProfilePanelSpace(ready: boolean, contentKey: string) {
     };
     const measure = () => {
       const style = getComputedStyle(main);
-      const occupied =
-        elements.reduce((sum, el) => sum + outerHeight(el), 0) +
-        parseFloat(style.paddingTop) +
-        parseFloat(style.paddingBottom);
       const panel = panels.find((el) => !el.hidden)!;
       const panelStyle = getComputedStyle(panel);
       const panelSpacing =
@@ -61,7 +57,17 @@ export function useProfilePanelSpace(ready: boolean, contentKey: string) {
         footprint.current,
         naturalHeight + legendHeight,
       );
-      const readingRoom = Math.max(0, innerHeight - occupied + legendHeight);
+      // Count the real document space above the panel, including the public
+      // header and athlete identity. Scrolling must not change this budget.
+      const panelTop = panel.getBoundingClientRect().top + scrollY;
+      const readingRoom = Math.max(
+        0,
+        innerHeight -
+          panelTop -
+          outerHeight(elements[2]) -
+          parseFloat(style.paddingBottom) -
+          parseFloat(style.marginBottom),
+      );
       main.style.setProperty(
         "--player-panel-space",
         `${Math.max(0, Math.min(readingRoom, footprint.current) - legendHeight)}px`,
@@ -76,6 +82,9 @@ export function useProfilePanelSpace(ready: boolean, contentKey: string) {
       frame = requestAnimationFrame(measure);
     });
     elements.forEach((el) => observer.observe(el));
+    document
+      .querySelectorAll<HTMLElement>(".public-header, .player-intro")
+      .forEach((el) => observer.observe(el));
     panels.forEach((el) => observer.observe(el));
     window.addEventListener("resize", resize);
     measure();
