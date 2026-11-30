@@ -1,0 +1,54 @@
+{
+  "source": "2e332c290475641ccec4b1d6b314a6c5060c6974",
+  "widths": [320, 375, 390, 430, 639, 640, 768, 1366],
+  "chromiumRelease": {
+    "passed": 82,
+    "failed": 0
+  },
+  "webkitRelease": {
+    "passed": 38,
+    "failed": 0
+  },
+  "unit": {
+    "passedInitially": 866,
+    "timeout": 1,
+    "isolatedRetryPassed": 2,
+    "totalVerified": 867,
+    "timeoutUnchangedMs": 30000
+  },
+  "gateContinuation": {
+    "transport": 19,
+    "localDatabase": 16,
+    "worker": 35,
+    "pdf": 1,
+    "lintFormatTypesBuildBoundarySecrets": "PASS"
+  },
+  "broadWebkit": {
+    "passed": 136,
+    "platformFailures": 2,
+    "reason": "Windows WebKit does not expose overscroll-behavior; unchanged assertions retained for macOS CI"
+  },
+  "visualInspection": [
+    "Chromium classification 1366",
+    "Chromium selectors 320",
+    "Chromium team profile 320",
+    "Chromium/WebKit expanded career records 390"
+  ],
+  "review": "author, no independent reviewer or human screen-reader acceptance",
+  "baseVerifiedSource": "a016dd7bef3437207f104cbb73428110bfa8c623",
+  "delta": ["mobile selector grid ratio and inline padding"],
+  "deltaVerification": {
+    "buildFoundation": "PASS",
+    "chromiumSelectors": 2,
+    "webkitSelectors": 2,
+    "real320Mode": "Por jogo visible"
+  },
+  "followup": {
+    "chromium": 174,
+    "focused": 51,
+    "uiGate": "PASS",
+    "densityFirstY": 380,
+    "densityLimit": 400
+  },
+  "followupWebkitPassed": 80
+}

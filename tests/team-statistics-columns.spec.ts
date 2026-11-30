@@ -1,3 +1,4 @@
+import { teamMode, teamPhase } from "./fixtures/team-list-controls";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { teamPublicFixture } from "./fixtures/team-public-browser";
@@ -67,14 +68,14 @@ test("súmula usa a ordem contratada, médias de toda a equipe e ranking; seleç
     "1",
     "2",
     "2,0",
-    "0",
+    "0,0",
     "0",
     "1,0",
-    "0",
+    "0,0",
     "3,0",
-    "0",
-    "0",
-    "0",
+    "0,0",
+    "0,0",
+    "0,0",
     "—",
     "5,0",
     "2,0",
@@ -101,7 +102,7 @@ test("súmula usa a ordem contratada, médias de toda a equipe e ranking; seleç
   await expect(
     table.locator('[data-team-metric="technicalFouls"]'),
   ).toHaveAttribute("aria-sort", "descending");
-  await page.getByRole("button", { name: "Totais", exact: true }).click();
+  await teamMode(page, "total");
   await expect(row().locator("td")).toHaveText([
     "1",
     "2",
@@ -187,9 +188,9 @@ test("LL% ponderado, ordenação por cabeçalho e fase conservam fonte e URL", a
   await expect(
     table.locator('[data-team-metric="freeThrowPercentage"]'),
   ).toHaveAttribute("aria-sort", "descending");
-  await page.getByRole("button", { name: "Fase regular", exact: true }).click();
+  await teamPhase(page, "regular");
   await expect(cell()).toHaveText("100");
-  await page.getByRole("button", { name: "Totais", exact: true }).click();
+  await teamMode(page, "total");
   await expect(cell()).toHaveText("100");
   await page.reload();
   await expect(cell()).toHaveText("100");
@@ -227,7 +228,8 @@ test("colunas de boxscore mantêm LL% único e retorno do perfil preserva contro
   ).toHaveText("1");
   await table.getByRole("link", { name: "Lobos", exact: true }).click();
   await page
-    .getByRole("link", { name: "Voltar às equipes", exact: true })
+    .getByRole("navigation", { name: "Seções da disputa" })
+    .getByRole("link", { name: "Equipes", exact: true })
     .click();
   await expect(page).toHaveURL(/dataset=boxscore/);
   await expect(

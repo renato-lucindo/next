@@ -1,3 +1,8 @@
+import {
+  ProfileMatch,
+  ProfileMatchRow,
+  useCompactProfileGames,
+} from "../public-ui/profile-match";
 import { useEffect, useState } from "react";
 import type { PublicCareer } from "./public-model";
 import type { ConfirmedPlayerGame } from "./participation-contract";
@@ -88,31 +93,32 @@ export function MetricTerm({
           : `${metric === "games" ? "J" : metricLabel(metric)}: ${name}`
       }
     >
-      {metric === "games" ? "J" : metricLabel(metric)}
+      <span>{metric === "games" ? "J" : metricLabel(metric)}</span>
     </button>
   );
 }
 export function MatchTeams({
   game,
   score,
+  fullNames = false,
 }: {
   game: ConfirmedPlayerGame;
   score?: string;
+  fullNames?: boolean;
 }) {
-  const name = (side: "home" | "away") => (
-    <span className="player-match-team">
-      <span className="player-team-short">
-        {game.game[side].team.abbreviation || game.game[side].name}
-      </span>
-      <span className="player-team-full">{game.game[side].name}</span>
-    </span>
-  );
   return (
-    <span className="player-matchup">
-      {name("home")}
-      <span className="player-match-score">{score ?? "—"}</span>
-      {name("away")}
-    </span>
+    <ProfileMatch
+      home={{
+        name: game.game.home.name,
+        abbreviation: game.game.home.team.abbreviation,
+      }}
+      away={{
+        name: game.game.away.name,
+        abbreviation: game.game.away.team.abbreviation,
+      }}
+      score={score ?? "—"}
+      fullNames={fullNames}
+    />
   );
 }
 export function GameContext({ game }: { game: ConfirmedPlayerGame }) {
@@ -136,6 +142,7 @@ export function ProfileGames({
   label: string;
   matchupHeading?: string;
 }) {
+  const compact = useCompactProfileGames();
   if (!games.length)
     return <p className="player-empty">Nenhum jogo encontrado.</p>;
   return (
@@ -145,35 +152,86 @@ export function ProfileGames({
       aria-label={label}
       tabIndex={0}
     >
-      <table className="player-games-table" aria-label={label}>
-        <colgroup>
-          <col className="player-game-date-col" />
-          <col />
-          <col className="player-game-points-col" />
-        </colgroup>
-        <thead>
-          <tr>
-            <th scope="col">Data</th>
-            <th scope="col">{matchupHeading}</th>
-            <th scope="col">
-              <MetricTerm metric="points" />
-            </th>
-          </tr>
+      <table
+        className={`player-games-table profile-games-table${compact ? " profile-games-compact" : ""}`}
+        aria-label={label}
+      >
+        {!compact && (
+          <colgroup>
+            <col className="player-game-date-col" />
+            <col />
+            <col className="player-game-points-col" />
+          </colgroup>
+        )}
+        <thead className={compact ? "player-sr-only" : undefined}>
+          {compact ? (
+            <tr>
+              <th scope="col">Jogo e pontos do atleta</th>
+            </tr>
+          ) : (
+            <tr>
+              <th scope="col">Data</th>
+              <th scope="col">{matchupHeading}</th>
+              <th scope="col">
+                <MetricTerm metric="points" />
+              </th>
+            </tr>
+          )}
         </thead>
         <tbody>
           {games.map((g) => (
             <tr key={g.fact.gameId} data-game={g.fact.gameId}>
-              <td>{profileDate(g.game.date)}</td>
-              <td>
-                <a className="player-game-link" href={gameHref(g)}>
-                  <MatchTeams game={g} score={scores[scoreKey(g)]} />
-                  <GameContext game={g} />
-                  {!g.fact.played && <small>Não participou</small>}
-                </a>
-              </td>
-              <td className="player-game-points">
-                {g.fact.played ? (g.fact.scoring?.points ?? "—") : "—"}
-              </td>
+              {compact ? (
+                <td>
+                  <a className="player-game-link" href={gameHref(g)}>
+                    <ProfileMatchRow
+                      metadata={
+                        <>
+                          <span className="player-game-date">
+                            {profileDate(g.game.date)}
+                          </span>
+                          <span>
+                            <span className="player-game-points">
+                              {g.fact.played
+                                ? (g.fact.scoring?.points ?? "—")
+                                : "—"}
+                            </span>{" "}
+                            PTS
+                          </span>
+                        </>
+                      }
+                      context={
+                        <>
+                          <GameContext game={g} />
+                          {!g.fact.played && <small>Não participou</small>}
+                        </>
+                      }
+                    >
+                      <MatchTeams
+                        game={g}
+                        score={scores[scoreKey(g)]}
+                        fullNames
+                      />
+                    </ProfileMatchRow>
+                  </a>
+                </td>
+              ) : (
+                <>
+                  <td className="player-game-date">
+                    {profileDate(g.game.date)}
+                  </td>
+                  <td>
+                    <a className="player-game-link" href={gameHref(g)}>
+                      <MatchTeams game={g} score={scores[scoreKey(g)]} />
+                      <GameContext game={g} />
+                      {!g.fact.played && <small>Não participou</small>}
+                    </a>
+                  </td>
+                  <td className="player-game-points">
+                    {g.fact.played ? (g.fact.scoring?.points ?? "—") : "—"}
+                  </td>
+                </>
+              )}
             </tr>
           ))}
         </tbody>
@@ -334,6 +392,13 @@ export function CareerHonors({
     </aside>
   );
 }
+const recordNames: Record<RecordMetric, string> = {
+  points: "Pontos",
+  twoMade: "2 Pontos Convertidos",
+  threeMade: "3 Pontos Convertidos",
+  freeMade: "Lances Livres Convertidos",
+};
+
 export function CareerRecords({
   career,
   scores,
@@ -346,91 +411,91 @@ export function CareerRecords({
   onChange: (expanded: RecordMetric[]) => void;
 }) {
   return (
-    <section className="player-records" aria-labelledby="recordes" tabIndex={0}>
+    <section
+      className="player-records player-records-compact"
+      aria-labelledby="recordes"
+      tabIndex={0}
+    >
       <h2 id="recordes">Recordes da carreira</h2>
       <table aria-label="Recordes da carreira">
-        <colgroup>
-          <col className="player-record-metric-col" />
-          <col className="player-record-value-col" />
-          <col className="player-record-date-col" />
-          <col />
-          <col className="player-record-action-col" />
-        </colgroup>
-        <thead>
+        <thead className="player-sr-only">
           <tr>
-            <th colSpan={2} scope="colgroup">
-              Marca
-            </th>
-            <th scope="col">Data</th>
-            <th scope="col">Confronto</th>
-            <th scope="col">
-              <span className="player-sr-only">Ações</span>
-            </th>
+            <th scope="col">Marca, data e confronto</th>
           </tr>
         </thead>
         {RECORD_METRICS.map((metric) => {
           const covered = rankCareerGames(career.games, metric),
-            ranking = covered.filter((game) => game.fact.scoring![metric] > 0),
+            ranking = covered.filter((g) => g.fact.scoring![metric] > 0),
             open = expanded.includes(metric),
-            label = metricLabel(metric);
+            label = recordNames[metric];
           return (
             <tbody key={metric} data-metric={metric}>
+              <tr className="player-record-group-heading">
+                <th scope="rowgroup">
+                  <div className="player-record-heading-content">
+                    <span>{label}</span>
+                    {ranking.length > 1 && (
+                      <button
+                        type="button"
+                        aria-expanded={open}
+                        aria-label={`${open ? "Recolher" : "Ver"} top 5 de ${label}`}
+                        onClick={() =>
+                          onChange(
+                            open
+                              ? expanded.filter((m) => m !== metric)
+                              : [...expanded, metric],
+                          )
+                        }
+                      >
+                        {open ? "Recolher" : "Ver top 5"}
+                      </button>
+                    )}
+                  </div>
+                </th>
+              </tr>
               {!ranking.length ? (
                 <tr>
-                  <th scope="row">{label}</th>
-                  <td>—</td>
-                  <td>—</td>
                   <td className="player-record-empty">
                     {covered.length
                       ? "Nenhuma marca positiva."
                       : "Nenhuma marca registrada."}
                   </td>
-                  <td />
                 </tr>
               ) : (
                 (open ? ranking : ranking.slice(0, 1)).map((g, i) => (
                   <tr
                     key={g.fact.gameId}
                     data-game={g.fact.gameId}
+                    data-record-rank={i + 1}
                     className={
                       i === 0 ? "player-record-main" : "player-record-ranking"
                     }
                   >
-                    <th scope="row">{i === 0 ? label : `${i + 1}º`}</th>
-                    <td className="player-record-value">
-                      <a
-                        href={gameHref(g)}
-                        aria-label={`${g.fact.scoring![metric]} ${label}, ver jogo de ${profileDate(g.game.date)}`}
-                      >
-                        {g.fact.scoring![metric]}
-                      </a>
-                    </td>
-                    <td className="player-record-date">
-                      {profileDate(g.game.date)}
-                    </td>
-                    <td className="player-record-match">
-                      <a href={gameHref(g)} className="player-record-game">
-                        <MatchTeams game={g} score={scores[scoreKey(g)]} />
-                        <GameContext game={g} />
-                      </a>
-                    </td>
                     <td>
-                      {i === 0 && ranking.length > 1 && (
-                        <button
-                          type="button"
-                          aria-expanded={open}
-                          aria-label={`${open ? "Recolher" : "Ver"} top 5 de ${label}`}
-                          onClick={() =>
-                            onChange(
-                              open
-                                ? expanded.filter((m) => m !== metric)
-                                : [...expanded, metric],
-                            )
+                      <a href={gameHref(g)} className="player-record-game">
+                        <ProfileMatchRow
+                          metadata={
+                            <>
+                              <span className="player-record-position">
+                                {i + 1}º
+                              </span>
+                              <span className="player-record-value">
+                                {g.fact.scoring![metric]}
+                              </span>
+                              <span className="player-record-date">
+                                {profileDate(g.game.date)}
+                              </span>
+                            </>
                           }
+                          context={<GameContext game={g} />}
                         >
-                          {open ? "Recolher" : "Ver top 5"}
-                        </button>
-                      )}
+                          <MatchTeams
+                            game={g}
+                            score={scores[scoreKey(g)]}
+                            fullNames
+                          />
+                        </ProfileMatchRow>
+                      </a>
                     </td>
                   </tr>
                 ))

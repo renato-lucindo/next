@@ -1,6 +1,6 @@
 :root {
-  --public-blue: #2563a6;
-  --public-blue-soft: #eaf2fc;
+  --public-blue: var(--bb-blue, #075fca);
+  --public-blue-soft: var(--bb-blue-soft, #eef5ff);
   --public-text: #142d4e;
   --public-muted: #526176;
   --public-background: #f3f6fa;
@@ -15,6 +15,7 @@
   overflow-wrap: anywhere;
 }
 .public-header {
+  font-size: 1rem;
   border-bottom: 1px solid var(--public-line);
 }
 .public-header *,
@@ -68,13 +69,14 @@
 }
 .public-context-line p {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: calc(0.875rem + 0.125rem);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+
 .public-header .public-context-line > a {
   flex-shrink: 0;
-  font-size: 0.875rem;
+  font-size: calc(0.875rem + 0.125rem);
   padding-block: 0.75rem;
 }
 .dispute-navigation {
@@ -99,14 +101,14 @@
   background: #edf5ff;
 }
 .public-header .public-return {
-  font-size: 0.875rem;
+  font-size: calc(0.875rem + 0.125rem);
   margin: 0;
 }
 .public-header .breadcrumb {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  font-size: 0.875rem;
+  font-size: calc(0.875rem + 0.125rem);
   padding: 0.25rem 0;
   color: #526176;
   grid-column: 1 / -1;
@@ -127,7 +129,7 @@
 }
 .public-home {
   min-height: 100vh;
-  font-size: 1rem;
+  font-size: calc(1rem + 0.125rem);
   line-height: 1.5;
 }
 .public-home .public-main {
@@ -135,18 +137,18 @@
   min-height: 60vh;
 }
 .public-home h1 {
-  font-size: 1.625rem;
+  font-size: calc(1.625rem + 0.125rem);
   margin: 0.5rem 0 1.25rem;
 }
 .public-home h2 {
-  font-size: 1.1875rem;
+  font-size: calc(1.1875rem + 0.125rem);
   margin: 1.25rem 0 0.75rem;
 }
 .public-home .breadcrumb {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  font-size: 0.875rem;
+  font-size: calc(0.875rem + 0.125rem);
   color: #526176;
 }
 .public-home .footer {
@@ -157,7 +159,7 @@
   justify-content: space-between;
   gap: 0.75rem;
   color: #526176;
-  font-size: 0.875rem;
+  font-size: calc(0.875rem + 0.125rem);
 }
 .public-search {
   max-width: 50rem;
@@ -208,7 +210,7 @@
 }
 .gender-columns :is(h3, h4) {
   color: #526176;
-  font-size: 0.875rem;
+  font-size: calc(0.875rem + 0.125rem);
   margin: 0.5rem 0;
 }
 .gender-columns a {
@@ -265,7 +267,7 @@
   overflow-wrap: anywhere;
 }
 .public-games time {
-  font-size: 0.875rem;
+  font-size: calc(0.875rem + 0.125rem);
 }
 .public-empty {
   border-block: 1px solid var(--public-line);
@@ -301,15 +303,19 @@
   outline: 2px solid var(--public-blue);
   outline-offset: 2px;
 }
-.public-header .public-context[data-choosing-dispute] .public-context-line {
-  display: block;
-  flex-basis: 100%;
-}
 .public-selector-panel {
-  max-width: 44rem;
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
+  width: min(44rem, calc(100vw - 1rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--public-line);
-  border-radius: 0.375rem;
-  background: white;
+  border-radius: var(--bb-radius);
+  background: var(--bb-surface);
+  color: var(--bb-text);
+  box-shadow: 0 0.5rem 1.5rem #172b4522;
   padding: 0.5rem 0.75rem;
 }
 .public-selector-panel .gender-columns {
@@ -335,7 +341,7 @@
   padding: 1.25rem 0;
   border-top: 1px solid var(--public-line);
   color: #526176;
-  font-size: 0.875rem;
+  font-size: calc(0.875rem + 0.125rem);
 }
 .access-main.statistics-page.team-public-page,
 .access-main.statistics-page.player-page {
@@ -364,7 +370,7 @@
   }
   .public-header .dispute-navigation a {
     padding: 0.5rem 0.125rem;
-    font-size: 0.75rem;
+    font-size: calc(0.75rem + 0.125rem);
   }
   .dispute-navigation {
     display: grid;
@@ -407,7 +413,7 @@
 .public-standings-table table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: calc(0.875rem + 0.125rem);
   font-variant-numeric: tabular-nums;
 }
 .public-standings-table caption {
@@ -433,7 +439,7 @@
 }
 .public-source,
 .public-table-legend {
-  font-size: 0.8125rem;
+  font-size: calc(0.8125rem + 0.125rem);
   color: #46566a;
 }
 .public-series {
@@ -466,7 +472,7 @@
 }
 .public-header.site-header {
   font:
-    0.875rem/1.5 Inter,
+    calc(0.875rem + 0.125rem)/1.5 Inter,
     "Segoe UI",
     Arial,
     sans-serif;
@@ -483,7 +489,7 @@
   padding-block: 0.625rem;
 }
 .public-header.site-header .header-inner .brand {
-  font-size: 1rem;
+  font-size: calc(1rem + 0.125rem);
   letter-spacing: 0;
   margin: 0;
   gap: 0.625rem;
@@ -491,7 +497,7 @@
 .public-header.site-header .header-inner .brand-mark {
   width: 1.875rem;
   height: 1.875rem;
-  font-size: 1.125rem;
+  font-size: calc(1.125rem + 0.125rem);
   padding: 0;
 }
 .public-header.site-header .public-header-search {
@@ -549,14 +555,14 @@
   text-decoration: none;
 }
 .public-home {
-  font-size: 0.875rem;
+  font-size: calc(0.875rem + 0.125rem);
 }
 .public-home h1 {
-  font-size: 1.3125rem;
+  font-size: calc(1.3125rem + 0.125rem);
   margin-bottom: 0.875rem;
 }
 .public-home h2 {
-  font-size: 1.0625rem;
+  font-size: calc(1.0625rem + 0.125rem);
 }
 .public-home .public-main {
   max-width: 100rem;
@@ -588,7 +594,7 @@
   }
   .public-header.site-header .public-header-search input {
     min-height: 2.75rem;
-    font-size: 1rem;
+    font-size: calc(1rem + 0.125rem);
   }
   .public-header.site-header .public-header-search button {
     min-height: 2.75rem;
@@ -615,7 +621,7 @@
 .public-games-tools label {
   display: grid;
   gap: 0.25rem;
-  font-size: 0.8125rem;
+  font-size: calc(0.8125rem + 0.125rem);
   width: min(20rem, 100%);
 }
 .public-games-tools input {
@@ -635,7 +641,7 @@
 .public-table-scroll table {
   width: max-content;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: calc(0.875rem + 0.125rem);
   font-variant-numeric: tabular-nums;
 }
 .public-table-scroll :is(th, td) {
@@ -648,7 +654,7 @@
   color: #42556c;
   background: #f1f5fa;
   font-weight: 600;
-  font-size: 0.8125rem;
+  font-size: calc(0.8125rem + 0.125rem);
 }
 .public-table-scroll tbody th {
   font-weight: 500;
@@ -672,7 +678,7 @@
   display: block;
   color: #526176;
   font-weight: 400;
-  font-size: 0.8125rem;
+  font-size: calc(0.8125rem + 0.125rem);
 }
 .public-games-pager {
   display: flex;
@@ -691,7 +697,7 @@
   }
   .public-games-tools input {
     min-height: 2.75rem;
-    font-size: 1rem;
+    font-size: calc(1rem + 0.125rem);
   }
 }
 
@@ -700,7 +706,7 @@
     padding-block: 0.3125rem;
   }
   .public-header.site-header .public-context-line p {
-    font-size: 0.8125rem;
+    font-size: calc(0.8125rem + 0.125rem);
     font-weight: 500;
   }
   .public-header.site-header .dispute-navigation a {
@@ -756,12 +762,12 @@ body:has(:is(.team-list-page, .public-main[data-standings])) {
   border: 1px solid var(--public-line);
   border-radius: 0.3125rem;
   padding-inline: 0.625rem;
-  font-size: 0.75rem;
+  font-size: calc(0.75rem + 0.125rem);
 }
 .public-header .public-return.wrap {
   width: calc(100% - 2rem);
   margin-inline: auto;
-  padding-block: 0.375rem;
+  padding-block: 0;
 }
 .public-home .public-main {
   background: var(--public-surface);
@@ -772,4 +778,216 @@ body:has(:is(.team-list-page, .public-main[data-standings])) {
 .public-table-scroll thead th {
   background: var(--public-blue-soft);
   color: var(--public-text);
+}
+
+/* Public identity follows the hierarchy; only the active dispute is current. */
+.public-header .public-context-line {
+  justify-content: flex-start;
+}
+.public-dispute-identity {
+  min-width: 0;
+}
+.public-dispute-breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.public-dispute-breadcrumb li {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+.public-dispute-breadcrumb li + li::before {
+  content: "›";
+  margin-inline: 0.5rem;
+  color: var(--public-muted);
+}
+.public-header.site-header
+  .public-dispute-breadcrumb
+  .public-competition-trigger {
+  font-size: 1rem;
+  color: var(--public-text);
+}
+.public-dispute-breadcrumb [aria-current="page"] {
+  font-weight: 600;
+}
+
+.public-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.public-footer .public-footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: inherit;
+  text-decoration: none;
+}
+.public-footer .brand-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 1.875rem;
+  height: 1.875rem;
+  background: var(--bb-blue);
+  color: white;
+  border-radius: var(--bb-radius);
+  font-weight: 700;
+}
+.public-header,
+.public-footer,
+.public-site {
+  --bb-font-body: 1rem;
+  --bb-font-detail: 0.875rem;
+  --bb-font-heading: 1.4375rem;
+  --bb-font-section: 1.1875rem;
+}
+.public-site a:is(.team-name-link),
+.public-site .standings-team a,
+.public-site .team-list-explorer th[scope="row"] > a {
+  color: inherit;
+  text-decoration: none;
+}
+.public-site .standings-team a:is(:hover, :focus-visible),
+.public-site
+  .team-list-explorer
+  th[scope="row"]
+  > a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+
+.public-site.statistics-public
+  .reference-explorer
+  .statistics-table
+  .standings-team
+  a,
+.public-site.statistics-public
+  .team-list-explorer
+  .statistics-table
+  th[scope="row"]
+  > a {
+  color: inherit;
+  text-decoration: none;
+}
+.public-site.statistics-public
+  .reference-explorer
+  .statistics-table
+  .standings-team
+  a:is(:hover, :focus-visible),
+.public-site.statistics-public
+  .team-list-explorer
+  .statistics-table
+  th[scope="row"]
+  > a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+
+/* Public shells keep the footer in normal flow, below short and long content. */
+#root:has(> .public-header),
+#root > :has(> .public-header) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+#root:has(> .public-header) > main,
+#root > :has(> .public-header) > main {
+  flex: 1 0 auto;
+}
+.public-home .public-main {
+  min-height: 0;
+  padding-bottom: 1rem;
+}
+.public-footer {
+  margin-top: auto;
+}
+.public-header.site-header
+  .public-dispute-breadcrumb
+  .public-competition-trigger {
+  display: flex;
+  align-items: flex-end;
+  min-height: 2.75rem;
+  padding-block: 0 0.125rem;
+  line-height: 1.25;
+}
+.public-dispute-breadcrumb ol,
+.public-dispute-breadcrumb li {
+  align-items: flex-end;
+}
+.public-dispute-breadcrumb {
+  line-height: 1.25;
+}
+.public-dispute-breadcrumb li > span,
+.public-dispute-breadcrumb li + li::before {
+  padding-bottom: 0.125rem;
+}
+@media (max-width: 639px) {
+  .public-header.site-header .public-header-search > button[type="submit"] {
+    display: none;
+  }
+  .public-header.site-header .public-header-search input {
+    font-size: 1rem;
+  }
+}
+
+/* Catalogue 05: contextual return is a discreet navigation action. */
+.public-header .public-return a {
+  gap: 0.5rem;
+  padding-inline: 0.375rem;
+  border-radius: var(--bb-radius);
+  font-weight: 700;
+  text-decoration: none;
+}
+.public-header .public-return a:hover {
+  color: var(--bb-blue-hover);
+  background: var(--public-blue-soft);
+  text-decoration: none;
+}
+
+/* Public search has its own row and follows the natural standings block. */
+.public-header.site-header .public-search-row {
+  width: var(--public-search-width, calc(100% - 3rem));
+  max-width: min(100rem, calc(100% - 1.5rem));
+  margin-inline: auto;
+  padding-block: 0.375rem;
+}
+.public-header.site-header .public-search-row .public-header-search {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+@media (max-width: 639px) {
+  .public-header.site-header .public-search-row {
+    width: var(--public-search-width, calc(100% - 1.5rem));
+  }
+}
+
+@media (min-width: 1051px) {
+  .public-header.site-header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 1rem;
+  }
+  .public-header.site-header > .header-inner.wrap {
+    grid-column: 1;
+    width: auto;
+    min-height: 3rem;
+    margin-inline: 1.5rem 0;
+    padding-block: 0.25rem;
+  }
+  .public-header.site-header > .public-context.wrap {
+    grid-column: 2;
+    width: auto;
+    margin-inline: 0 1.5rem;
+  }
+  .public-header.site-header
+    > :is(.public-search-row, .public-return, [role="status"]) {
+    grid-column: 1 / -1;
+  }
 }
