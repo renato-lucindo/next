@@ -1,76 +1,53 @@
-# Validação — tabelas mobile e cores públicas
+# Validação — interface pública, tabelas e navegação
 
-Fonte de runtime: **2d21f200c5e76694fc6db0e3a9ecab8543250bbe**, PR89, branch codex/perfis-equipes.
-O fechamento documental conserva o runtime; o HEAD real e o resultado obrigatório da CI ficam nos
-[checks da PR](https://github.com/renato-lucindo/next/pull/89/checks), atualizados antes da entrega final.
-[Matriz e decisões](../PLAN-TABELAS-MOBILE.md) · [provas](evidencias/2026-11-27-tabelas-mobile/).
+Revisão de30/11/2026, fonte **980aec794746e7fdc36d6afa44a2e65050527a54**, branch codex/perfis-equipes, mesma[PR89](https://github.com/renato-lucindo/next/pull/89).
+[Matriz aprovada](../PLAN-TABELAS-MOBILE.md) · [provas atuais](evidencias/2026-11-30-publico-enxuto/) · [validação anterior preservada](../../historico/progresso/2026-11-30-validacao-tabelas-anterior.md).
 
 ## Resultado observado
 
-- Jogadores e Elencos: sem coluna Camisa, número secundário após nome, zero/00 distintos e ausência sem travessão. Atleta varia com o maior nome exibido; somente a tabela rola quando necessário. Todas/Nenhuma e contagem do seletor correspondem às métricas; Total/Por jogo conservam alinhamento.
-- Últimos jogos, Ver jogos e recordes: mesma linha compacta até639px, equipes com larguras iguais, nomes completos entre palavras e placar102×99 sem quebra; data e pontos ou posição/marca/data acima. Campeonato/categoria secundários. Tabelas desktop e estado/ordem dos recordes preservados.
-- Ver top5/Recolher no grupo mobile, teclado/toque, recarga, voltar/avançar e links mantidos. Ausência de cobertura não virou zero. Somente uma apresentação nativa da tabela está ativa.
-- Principal#075FCA, hover#064DA3, suave#EEF5FF; retorno sem sublinhado normal/hover e com foco visível. Cores de situação/vitória/derrota preservadas. Prorrogações azuis, inclusive as ímpares; Q1/Q3 vermelhos e Q2/Q4 azuis.
+- Cabeçalho sem atalhos Administração/Campeonatos e sem situação do campeonato. Busca em linha própria abaixo da navegação; bordas coincidem com a classificação principal. Campanhas da equipe também deixam de mostrar a situação, removendo coluna e largura correspondentes.
+- Retornos às listas de equipes/jogadores removidos. A aba correspondente conserva a URL de origem, incluindo filtros, ordem, página, seleção extensa e rolagem. Retornos à equipe, jogador, busca e jogo continuam conforme o contexto, com foco visível e sem sublinhado permanente.
+- Equipes até639px: três selects nativos na mesma linha,44px/16px, seleção múltipla e comandos Todas/Nenhuma, Fase e Total/Por jogo. Opções, estado/URL e desktop preservados. Resumo visual não remove o controle nativo da acessibilidade.
+- Recordes em todas as larguras: títulos completos; colocação e marca à esquerda, data à direita; confronto central e contexto secundário. Marca azul/negrito sem sigla, principal ligeiramente maior; fundos alternados nos registros expandidos. Expansão, ordenação, histórico da URL e links preservados.
+- Jogos e últimos jogos da equipe adotam o mesmo ProfileMatchRow até639px, corrigindo a quebra observada em320px. Data/horário acima e contexto abaixo; agenda sem link preservada. Jogos de atletas mantêm data/pontos. Tabelas desktop dos jogos permanecem.
+- Consultando estatísticas removido; aria-busy preservado nos jogadores e acrescentado às regiões coletivas/por participação, mantendo erros e nova tentativa.
+- Correções anteriores mantidas: camisa junto ao nome, zero/00/ausência, seletor somente de métricas, largura por conteúdo, principal#075FCA, prorrogações azuis e rolagem interna.
 
-O gate completo abaixo valida1d6ce17. O ajuste final917015b altera somente CSS da variante de atletas
-e sua asserção browser: tipos, lint/formato, build/fronteira/segredos e32browsers repetidos.
-Provas do domínio/contratos/Worker inalterados foram reutilizadas, conforme CONTRIBUTING.
+A fonte980aec7 altera somente duas declarações CSS sobre a016dd7, dando espaço ao texto Por jogo em320px. Provas dos artefatos inalterados foram reutilizadas; build público,2testes Chromium+2WebKit de seletores, conferência com dados reais e publicação foram repetidos.
 
-A revisão2d21f20 corrigiu o nome acessível da identidade e separou valor/rótulo dos pontos.
-138Chromium (8dispensas preexistentes),16WebKit e1teste de súmula com três prorrogações aprovados.
-Tipos/lint/formato/build/fronteiras repetidos; provas do domínio e Worker inalterados reutilizadas.
+## Verificação automatizada
 
-## Testes e inspeção
+| Prova                                                      | Resultado                                                                                                                   |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Políticas de CI                                            | 11PASS                                                                                                                      |
+| Unitários                                                  | 867verificados:866PASS na suíte completa; arquivo que excedeu30s aprovado com2PASS na repetição isolada, sem mudar o limite |
+| Transportes / banco local / Worker e acesso / PDF          | 19 /16 /35 /1PASS                                                                                                           |
+| Lint, formato, tipos, builds, fronteira cliente e segredos | PASS                                                                                                                        |
+| Revisão Chromium final: interface, perfis e axe            | 82PASS                                                                                                                      |
+| Navegação e demais consumidores Chromium                   | 176PASS;2timeouts do fluxo extenso passaram novamente dentro de30s; rodada focal20PASS                                      |
+| WebKit local ampliado                                      | 136PASS;2asserções de overscroll não suportadas no Windows, sem alteração dos testes; CI macOS obrigatória                  |
+| Matriz final WebKit                                        | 38PASS                                                                                                                      |
+| Catálogo e design completo                                 | PASS: catálogo em6larguras, axe e17cenários do piloto                                                                       |
+| Publicação HTTP/assets                                     | PASS: health/raiz200, APIs privadas401/403,80assetsSHA256                                                                   |
+| Páginas reais publicadas                                   | 108PASS:9páginas/seções ×6larguras ×2engines;0overflow                                                                      |
 
-| Verificação                                                | Resultado                                                                        |
-| ---------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Unitários focais: scoresheet, projection, page-contract    | 43PASS; cor dos períodos1–10 e camisa ausente/inválida                           |
-| Suíte unitária completa                                    | 867PASS /183arquivos                                                             |
-| Transportes / banco local / Worker e acesso / PDF real     | 19 /16 /35 /1PASS                                                                |
-| Lint, formato, tipos, builds, fronteira cliente e segredos | PASS                                                                             |
-| Consumidores Chromium                                      | 138PASS na revisão final;8dispensas preexistentes; limites de densidade intactos |
-| Matriz final após ajuste de tokens                         | 16Chromium+16WebKit, em320/375/390/430/639/640/768/1366                          |
-| Matriz anterior com toque WebKit                           | 32PASS anteriores; nova revisão de toque incluída nos138Chromium                 |
-| Catálogo e design completo                                 | PASS, incluindo axe e6larguras do catálogo                                       |
-| Páginas publicadas reais                                   | 108PASS: nove páginas/seções × seis larguras × dois engines;0overflow            |
-| HTTP e arquivos publicados                                 | Health/raiz200; privados401/403;76assets conferidos por SHA256                   |
+Matriz320/375/390/430/639/640/768/1366. Além das seis larguras pedidas, os dois lados do breakpoint foram conferidos. Nomes longos e com barra, camisas0/ausente, placares sem quebra, expansão/recolhimento, seleção múltipla, URL/reload, teclado/toque e ausência de overflow da página estão cobertos pelas suítes renderizadas.
 
-Comandos principais: `npm run gate` (retomado no typecheck após correção do teste), `npm run design:build`,
-`npm run design:verify`, `npx playwright test tests/public-mobile-tables.spec.ts --project=desktop` e
-`npx playwright test --config playwright.webkit.config.ts tests/public-mobile-tables.spec.ts`.
-Os demais testes focais e a revisão dos consumidores constam da matriz e do histórico da PR.
+Comandos: npm run gate; repetição focal npm test -- --maxWorkers=1 src/achievements/context-database.test.ts; continuação dos checks a partir de lint até secrets. O gate completo inicial interrompeu no timeout, portanto não é apresentado como uma execução integral aprovada. As etapas restantes passaram separadamente. Rodadas Playwright: public-interface-cleanup, player-approved, public-accessibility, public-mobile-tables, public-navigation/refinement, public-uiux, public-standings, team-profile-layout, team-statistics/columns e team-refinement; WebKit ampliado e matriz final.
 
-As40capturas sintéticas são da aplicação real com fixtures próprias; as12capturas publicadas usam
-somente consultas públicas. [Inventário com hashes](evidencias/2026-11-27-tabelas-mobile/capturas.json)
-e [medições das páginas publicadas](evidencias/2026-11-27-tabelas-mobile/paginas-reais-publicadas.json).
-Inspeção visual executada nas capturas mobile e desktop, incluindo320px, nomes GS Nice de Paula,
-IVV/Cetaf e Ana Maria de Souza Oliveira. Camisas0/ausente/00 e redução efetiva da largura de Atleta
-foram verificadas na página; estatísticas fora da primeira tela seguem acessíveis por rolagem interna.
+O teste de toque do protótipo lia o tooltip imediatamente após tap: falhou com texto vazio. Passou a aguardar o texto esperado com expect, sem aumentar timeout nem alterar o produto. Asserções antigas de elementos removidos foram substituídas pelo comportamento aprovado, mantendo dados, acessibilidade e limites de densidade. Sem novos skips.
 
-## Falhas diagnosticadas
+A CI obrigatória corresponde ao HEAD final da PR, não somente à fonte publicada. Resultado real, SHA e run ficam registrados no corpo da[PR89](https://github.com/renato-lucindo/next/pull/89) e nos[checks atuais](https://github.com/renato-lucindo/next/pull/89/checks). A CI anterior46002506889 aprovou6372909; não é prova desta revisão.
 
-- CI [45998870054](https://github.com/renato-lucindo/next/actions/runs/45998870054), HEAD450d458: gate/design e102WebKit PASS;978Chromium PASS,7FAIL,125dispensas preexistentes. A identidade tinha rótulo acessível sem o#visível (duas falhas axe); dois testes ainda buscavam a célula Camisa; uma asserção lia toda a célula mobile como data; outra incluía PTS no valor numérico; o teste de tempos esperava PR1 vermelha. Correções mantêm axe integral, identificam os campos e conferem camisa inline. O teste de tempos agora verifica PR1/PR2/PR3 azuis após recarga, limites e teclado. [Registro](evidencias/2026-11-27-tabelas-mobile/regressao-ci.json).
-- Na conferência publicada, a navegação rápida interrompia requisições de placar no WebKit durante a interceptação de leitura. O driver passou a concluir as requisições antes de avançar; não filtra erros de JavaScript. A aplicação e seus timeouts não foram alterados por esse ajuste do driver.
+## Revisão visual e design
 
-- Conferência final da cascata: a âncora do nome ainda definia overflow-wrap:anywhere. O teste computado reproduziu a falha; a variante agora sobrescreve também a âncora com quebra normal. As oito larguras passaram novamente em Chromium/WebKit.
+Comparadas capturas renderizadas de classificação/busca em1366px, seletores em320px, perfil da equipe em320px e recordes expandidos em390px nos dois engines, além das capturas finais vinculadas à fonte. Sem palavras cortadas, sobreposição ou rolagem da página nos cenários conferidos. As oito abas da equipe e seus controles/vazios têm cobertura automatizada; não se presume inspeção humana de cada combinação.
 
-- Antes da correção, o teste dos períodos identificou prorrogações ímpares vermelhas; a expectativa nova foi mantida e passou.
-- A validação de linha tentava usar min0 sobre um array que já tinha min1; Zod acumulava ambas as condições. O array público foi reconstruído com o mesmo elemento e limite101. Sem alteração do formato da API; ausência passa, valores inválidos continuam recusados.
-- O gate encontrou uma variável document no teste sombreando o DOM; renomeada, typecheck aprovado. Sem aumento de timeout ou supressão.
-- O catálogo isolado carrega CSS sem o cabeçalho público; adicionado fallback canônico aos aliases novos e revalidado contraste. Axe preservado integralmente.
-- Expectativas antigas de abreviação mobile, cinco colunas de recordes e coluna Camisa foram substituídas pelas asserções da apresentação solicitada. As verificações desktop/densidade permaneceram.
-- O smoke publicado passou após selecionar somente tabelas visíveis; a tabela de resumo inativa permanece corretamente oculta na aba Carreira/Ver jogos. A comparação de configurações desconsidera apenas fonte e anotações esperadas da versão, preservando todo o restante.
+Referência: guia-completo-autonomo, seções05–09, PADROES.md e PUBLICO.md. Revisão Web Interface Guidelines: controles/nomes acessíveis, foco,44px, reflow, texto secundário, semântica de tabelas e persistência de estado. Findings corrigidos: largura da busca em640/768, situação ainda presente nas campanhas, aria-busy nas consultas coletivas e quebra nos jogos da equipe. Rótulos completos dos recordes dispensam tooltip; legendas finais e títulos existentes preservados. Catálogo confirma suas amostras; páginas reais possuem evidência própria.
 
 ## Publicação e limites
 
-A fonte2d21f20 substitui1d6ce17 com a correção final de quebra; HTTP/assets e108combinações publicadas repetidos após a atualização.
+Fonte980aec794746e7fdc36d6afa44a2e65050527a54 em admin/preview, conforme autorização vigente do responsável. Admin versão3b751330-6d3c-4a5d-a210-dad3d666fe60, deploymentacc2bac5-00b7-4dee-b57d-02b5e9ae1cf6. Preview versão91d83674-65fb-49e7-bc26-4901f04b542e, deployment4b7fdab7-79ee-4eed-93e7-8876dbfac1f0.
+[HTTP/assets](evidencias/2026-11-30-publico-enxuto/publicacao-http.json) · [serviços](evidencias/2026-11-30-publico-enxuto/servicos.json) · [páginas reais](evidencias/2026-11-30-publico-enxuto/paginas-reais-publicadas.json).
 
-Admin versãobdaf4cad-994f-4a9f-90bb-ebfc7234c6e0, deploymentfa4fff45-59aa-48cb-88aa-27a360910ee1.
-Preview versão5fdeddce-37b1-4d6d-a3c1-1a662522309c, deployment29d2c9d7-22af-49bd-af55-3df5640dd90a.
-Fonte2d21f20 nos dois serviços. [Conferência HTTP](evidencias/2026-11-27-tabelas-mobile/publicacao-http.json)
-e [preservação dos serviços](evidencias/2026-11-27-tabelas-mobile/servicos.json).
-
-admin-publicacao permaneceu na versão7c5830cf-6770-4cc6-84a2-7c47b1cdeb5f, deployment0550af8b-8e47-45ef-9d7d-5714a14e1ba9.
-Sessões, vínculos, segredos/aliases/configurações preservados; sem escrita em dados humanos, banco remoto,
-migration, alteração estatística ou merge. Fonte e arquivos da avaliação mudaram com autorização vigente.
-Revisão autoral, sem ferramenta de subagente; sem leitor de tela humano ou aceite humano presumidos.
+admin-publicacao preservado: versão7c5830cf-6770-4cc6-84a2-7c47b1cdeb5f, deployment0550af8b-8e47-45ef-9d7d-5714a14e1ba9, namespace2f3752c7b23049e0a4dec04ba7b05e8f. Configurações e bindings comparados antes/depois, desconsiderando somente fonte e anotações esperadas; sessões preservadas. Sem banco remoto, migration, escrita de dados humanos, alteração de cálculos ou merge. Revisão autoral; sem parecer independente, leitor de tela humano ou aceite humano presumidos.
