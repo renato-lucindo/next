@@ -1,6 +1,6 @@
 {
   "source": "Published preview PR89",
-  "sha": "980aec794746e7fdc36d6afa44a2e65050527a54",
+  "sha": "2e332c290475641ccec4b1d6b314a6c5060c6974",
   "requests": [
     {
       "path": "/api/public/catalog?disputeId=b5433b13-a8f9-4baa-b4d9-08066ebf3e96",
@@ -43,19 +43,7 @@
       "status": 200
     },
     {
-      "path": "/api/public/games/a4a0c11d-dd7c-407a-ab30-1e2f58cc17da",
-      "status": 200
-    },
-    {
       "path": "/api/public/games/fb45e799-25a7-4d34-8d56-7eb1289bd0c5",
-      "status": 200
-    },
-    {
-      "path": "/api/public/games/34873ca3-fe2f-47d8-9eb8-1b274f18c6e3",
-      "status": 200
-    },
-    {
-      "path": "/api/public/games/84e74597-a99b-4cf9-9f29-ec8bbc56a693",
       "status": 200
     },
     {
@@ -63,11 +51,19 @@
       "status": 200
     },
     {
-      "path": "/api/public/statistics/b5433b13-a8f9-4baa-b4d9-08066ebf3e96?dataset=all&mode=per-game&scope=regular&sort=points&dir=desc&page=1&preset=all&columns=games%2Cminutes%2Cpoints%2Crebounds%2CoffensiveRebounds%2CdefensiveRebounds%2Cassists%2Cturnovers%2Cblocks%2Csteals%2CfoulsCommitted%2CfoulsReceived%2CfieldGoalsMade%2CfieldGoalsAttempted%2CthreePointersMade%2CthreePointersAttempted%2CfreeThrowsMade%2CfreeThrowsAttempted%2Cefficiency%2CplusMinus%2CfieldGoalPercentage%2CthreePointPercentage%2CfreeThrowPercentage%2CpointsShare%2CtechnicalFouls%2CunsportsmanlikeFouls%2CfiveFouls%2CpointsPerGame%2Cdisqualifications%2CtwoMade%2CthreeMade%2CfreeMade&pageSize=100&registrationId=49d02a08-17af-4bf7-b7f7-5ae1ee55eb2c",
+      "path": "/api/public/games/a4a0c11d-dd7c-407a-ab30-1e2f58cc17da",
       "status": 200
     },
     {
-      "path": "/api/public/games/1f26961c-05c1-482a-be28-e85b858c35d6",
+      "path": "/api/public/games/84e74597-a99b-4cf9-9f29-ec8bbc56a693",
+      "status": 200
+    },
+    {
+      "path": "/api/public/games/34873ca3-fe2f-47d8-9eb8-1b274f18c6e3",
+      "status": 200
+    },
+    {
+      "path": "/api/public/statistics/b5433b13-a8f9-4baa-b4d9-08066ebf3e96?dataset=all&mode=per-game&scope=regular&sort=points&dir=desc&page=1&preset=all&columns=games%2Cminutes%2Cpoints%2Crebounds%2CoffensiveRebounds%2CdefensiveRebounds%2Cassists%2Cturnovers%2Cblocks%2Csteals%2CfoulsCommitted%2CfoulsReceived%2CfieldGoalsMade%2CfieldGoalsAttempted%2CthreePointersMade%2CthreePointersAttempted%2CfreeThrowsMade%2CfreeThrowsAttempted%2Cefficiency%2CplusMinus%2CfieldGoalPercentage%2CthreePointPercentage%2CfreeThrowPercentage%2CpointsShare%2CtechnicalFouls%2CunsportsmanlikeFouls%2CfiveFouls%2CpointsPerGame%2Cdisqualifications%2CtwoMade%2CthreeMade%2CfreeMade&pageSize=100&registrationId=49d02a08-17af-4bf7-b7f7-5ae1ee55eb2c",
       "status": 200
     },
     {
@@ -76,6 +72,10 @@
     },
     {
       "path": "/api/public/games/60a92b8b-5fef-4d27-a290-816f88800e2e",
+      "status": 200
+    },
+    {
+      "path": "/api/public/games/1f26961c-05c1-482a-be28-e85b858c35d6",
       "status": 200
     },
     {
@@ -449,7 +449,7 @@
       "kind": "classificacao",
       "width": 1318,
       "overflow": 0,
-      "height": 523,
+      "height": 591,
       "legendCount": 1
     },
     {
@@ -489,7 +489,7 @@
       "kind": "perfil-jogador",
       "width": 1260,
       "overflow": 0,
-      "height": 851.859375,
+      "height": 782.265625,
       "legendCount": 1
     },
     {
@@ -881,7 +881,7 @@
       "kind": "classificacao",
       "width": 1318,
       "overflow": 0,
-      "height": 523,
+      "height": 591,
       "legendCount": 1
     },
     {
@@ -921,7 +921,7 @@
       "kind": "perfil-jogador",
       "width": 1260,
       "overflow": 0,
-      "height": 851.859375,
+      "height": 782.265625,
       "legendCount": 1
     },
     {

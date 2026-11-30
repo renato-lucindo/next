@@ -1,5 +1,5 @@
 {
-  "source": "980aec794746e7fdc36d6afa44a2e65050527a54",
+  "source": "2e332c290475641ccec4b1d6b314a6c5060c6974",
   "widths": [320, 375, 390, 430, 639, 640, 768, 1366],
   "chromiumRelease": {
     "passed": 82,
@@ -42,5 +42,13 @@
     "chromiumSelectors": 2,
     "webkitSelectors": 2,
     "real320Mode": "Por jogo visible"
-  }
+  },
+  "followup": {
+    "chromium": 174,
+    "focused": 51,
+    "uiGate": "PASS",
+    "densityFirstY": 380,
+    "densityLimit": 400
+  },
+  "followupWebkitPassed": 80
 }
