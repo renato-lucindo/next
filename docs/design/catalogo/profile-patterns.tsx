@@ -73,9 +73,6 @@ export function ProfilePatterns() {
             Copa ES · {year} · Masculino · Sub-15
           </a>
         </nav>
-        <span className="public-dispute-status" data-status="in_progress">
-          Em andamento
-        </span>
         <div className="team-profile-tabbar">
           <SectionTabs
             id="catalog-profile-tabs"

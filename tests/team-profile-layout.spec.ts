@@ -149,8 +149,7 @@ test("seleção por nível sobrepõe sem mover conteúdo e devolve foco", async 
   const f = await teamProfileBrowserFixture(page);
   await page.goto(f.url);
   const status = page.locator(".public-dispute-status");
-  await expect(status).toHaveCSS("font-size", "14px");
-  await expect(status).toHaveCSS("border-top-width", "0px");
+  await expect(status).toHaveCount(0);
   const nav = page.getByRole("navigation", { name: "Seções da disputa" });
   const before = await nav.boundingBox();
   const levels = page.locator(".public-dispute-breadcrumb button");
@@ -392,9 +391,9 @@ test("breadcrumb, destaque equivalente e contornos seguem o conteúdo", async ({
   await expect(
     page.getByRole("navigation", { name: "Contexto da disputa" }),
   ).toBeVisible();
-  await expect(page.locator(".public-dispute-status")).toHaveText(
-    "Em andamento",
-  );
+  await expect(
+    page.locator(".public-dispute-status, .team-profile-status"),
+  ).toHaveCount(0);
   const selected = page.locator('tr[data-profile-selected="true"]');
   await expect(selected).toHaveCount(2);
   const styles = await selected.evaluateAll((rows) =>

@@ -1,4 +1,4 @@
-import { useSyncExternalStore, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import "./profile-games.css";
 
 /** Shared confrontation layout for athlete and team profiles. */
@@ -35,19 +35,7 @@ export function ProfileMatch({
   );
 }
 
-const compactQuery = "(max-width: 639px)";
-const subscribeCompact = (notify: () => void) => {
-  const media = window.matchMedia(compactQuery);
-  media.addEventListener("change", notify);
-  return () => media.removeEventListener("change", notify);
-};
-export function useCompactProfileGames() {
-  return useSyncExternalStore(
-    subscribeCompact,
-    () => window.matchMedia(compactQuery).matches,
-    () => false,
-  );
-}
+export { useCompactPublicLayout as useCompactProfileGames } from "./use-compact-layout";
 
 /** Same compact hierarchy for recent games, game history and career records. */
 export function ProfileMatchRow({

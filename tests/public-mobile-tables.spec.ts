@@ -59,7 +59,10 @@ for (const width of [320, 375, 390, 430, 639, 640, 768, 1366]) {
         .getByRole("table")
         .filter({ has: page.locator(".player-matchup") })
         .last();
-      if (width < 640) {
+      if (
+        width < 640 ||
+        (await table.getAttribute("aria-label")) === "Recordes da carreira"
+      ) {
         await expect(table.locator(".profile-match-row").first()).toBeVisible();
         await expect(table.locator(".player-team-full").first()).toBeVisible();
         const geometry = await table
@@ -107,7 +110,7 @@ for (const width of [320, 375, 390, 430, 639, 640, 768, 1366]) {
       exact: true,
     });
     const toggle = records.getByRole("button", {
-      name: "Ver top 5 de PTS",
+      name: "Ver top 5 de Pontos",
       exact: true,
     });
     await toggle.click();
@@ -122,7 +125,7 @@ for (const width of [320, 375, 390, 430, 639, 640, 768, 1366]) {
         ),
       ).toBeVisible();
     await records
-      .getByRole("button", { name: "Recolher top 5 de PTS", exact: true })
+      .getByRole("button", { name: "Recolher top 5 de Pontos", exact: true })
       .click();
     await expect(
       records.locator('[data-metric="points"] [data-game]'),
@@ -197,13 +200,7 @@ for (const width of [320, 375, 390, 430, 639, 640, 768, 1366]) {
       "background-color",
       "rgb(7, 95, 202)",
     );
-    const back = page.locator(".public-return a");
-    await expect(back).toHaveCSS("text-decoration-line", "none");
-    await back.hover();
-    await expect(back).toHaveCSS("text-decoration-line", "none");
-    await page.keyboard.press("Tab");
-    await back.focus();
-    await expect(back).toHaveCSS("outline-style", "solid");
+    await expect(page.locator(".public-return")).toHaveCount(0);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth - innerWidth,

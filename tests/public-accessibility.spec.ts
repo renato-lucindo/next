@@ -73,7 +73,7 @@ for (const name of ["Visão geral", "Estatísticas", "Carreira", "Ver jogos"])
     }
     if (name === "Carreira") {
       await page
-        .getByRole("button", { name: "Ver top 5 de PTS", exact: true })
+        .getByRole("button", { name: "Ver top 5 de Pontos", exact: true })
         .click();
       await expect(page.locator(".player-trajectory")).toBeVisible();
       const team = page.locator(".player-trajectory a").first();

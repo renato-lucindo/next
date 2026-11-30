@@ -1,16 +1,10 @@
 import {
-  useEffect,
   useLayoutEffect,
   useId,
   useRef,
   useState,
   type RefObject,
 } from "react";
-import { api } from "../competition/api";
-import {
-  disputeStatusLabels,
-  disputeStatusSchema,
-} from "../competition/administration-contract";
 import { previewDisputeId } from "./preview";
 import {
   disputeLink,
@@ -52,6 +46,11 @@ export function PublicHeader({
           ) ?? disputeLink(disputeId, section))
         : disputeLink(disputeId, section)
       : siteHome);
+  const returnLabel = publicReturnLabel(returnHref);
+  const redundantReturn = [
+    "← Voltar às equipes",
+    "← Voltar aos jogadores",
+  ].includes(returnLabel);
   return (
     <header className="site-header public-header">
       {previewDisputeId() && (
@@ -67,17 +66,6 @@ export function PublicHeader({
           </span>
           <span>{siteTitle}</span>
         </a>
-        {!siteDisputeId && <PublicSearchForm />}
-        {!siteDisputeId && (
-          <>
-            <a href="/publico.html" className="public-catalog-link">
-              Campeonatos
-            </a>
-            <a href="/foundation.html" className="public-admin">
-              Administração
-            </a>
-          </>
-        )}
       </div>
       {disputeId && section && (
         <DisputeNavigation
@@ -85,47 +73,72 @@ export function PublicHeader({
           disputeId={disputeId}
           section={section}
           context={context}
+          returnHref={detail && redundantReturn ? returnHref : undefined}
         />
       )}
-      {detail && (
+      {detail && !redundantReturn && (
         <nav className="public-return wrap" aria-label="Retorno contextual">
-          <a href={returnHref}>{publicReturnLabel(returnHref)}</a>
+          <a href={returnHref}>{returnLabel}</a>
         </nav>
       )}
+      {!siteDisputeId && <PublicSearchRow />}
     </header>
+  );
+}
+
+function PublicSearchRow() {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const row = ref.current,
+      root = row?.closest("#root");
+    if (!row || !root) return;
+    let frame = 0;
+    const resize = new ResizeObserver(schedule);
+    function measure() {
+      if (!row || !root) return;
+      const target = root.querySelector<HTMLElement>(
+        ".public-main[data-standings] .standings-explorer",
+      );
+      if (target && target.getClientRects().length) {
+        resize.observe(target);
+        row.style.setProperty(
+          "--public-search-width",
+          `${target.getBoundingClientRect().width}px`,
+        );
+      } else row.style.removeProperty("--public-search-width");
+    }
+    function schedule() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    }
+    const mutations = new MutationObserver(schedule);
+    mutations.observe(root, { childList: true, subtree: true });
+    resize.observe(root);
+    measure();
+    return () => {
+      cancelAnimationFrame(frame);
+      resize.disconnect();
+      mutations.disconnect();
+    };
+  }, []);
+  return (
+    <div ref={ref} className="public-search-row">
+      <PublicSearchForm />
+    </div>
   );
 }
 function DisputeNavigation({
   disputeId,
   section,
   context,
+  returnHref,
 }: {
   disputeId: string;
   section: PublicSection;
   context?: PublicContext | null;
+  returnHref?: string;
 }) {
   const catalog = usePublicCatalog(disputeId);
-  const [publicState, setPublicState] = useState<{
-    disputeId: string;
-    status: keyof typeof disputeStatusLabels | null;
-  } | null>(null);
-  const status =
-    publicState?.disputeId === disputeId ? publicState.status : null;
-  useEffect(() => {
-    const controller = new AbortController();
-    void api(
-      "/api/public/dispute-status/" + disputeId,
-      disputeStatusSchema.nullable(),
-      undefined,
-      controller.signal,
-    )
-      .then((value) => {
-        if (!controller.signal.aborted)
-          setPublicState({ disputeId, status: value });
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, [disputeId]);
   const [selecting, setSelecting] = useState<
     "championship" | "edition" | "gender" | null
   >(null);
@@ -173,11 +186,6 @@ function DisputeNavigation({
   }, [selecting]);
   const c =
     context ?? catalog.disputes[0]?.context ?? catalog.games[0]?.context;
-  const statusText = status && (
-    <span className="public-dispute-status" data-status={status}>
-      {disputeStatusLabels[status]}
-    </span>
-  );
   return (
     <div
       className="public-context wrap"
@@ -241,7 +249,6 @@ function DisputeNavigation({
                 )}
               </ol>
             </nav>
-            {statusText}
           </div>
         ) : (
           <p>
@@ -269,7 +276,14 @@ function DisputeNavigation({
         {publicSections.map((s) => (
           <a
             key={s.id}
-            href={disputeLink(disputeId, s.id)}
+            href={
+              returnHref &&
+              ((s.id === "equipes" && returnHref.startsWith("/equipes.html")) ||
+                (s.id === "jogadores" &&
+                  returnHref.startsWith("/estatisticas.html")))
+                ? returnHref
+                : disputeLink(disputeId, s.id)
+            }
             aria-current={s.id === section ? "page" : undefined}
           >
             {s.label}

@@ -1,7 +1,11 @@
 import "../ui-system/query-controls.css";
 import { QueryTableLayout } from "../ui-system/query-table-layout";
 import { SearchInput } from "../ui-system/query-controls";
-import { ProfileMatch } from "../public-ui/profile-match";
+import {
+  ProfileMatch,
+  ProfileMatchRow,
+  useCompactProfileGames,
+} from "../public-ui/profile-match";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PublicHeader, PublicFooter } from "../public-ui/shell";
 import { publicDetailLink } from "../public-ui/navigation";
@@ -14,7 +18,6 @@ import { PublicStandingsTables } from "../regulation/public-page";
 import { standingsMetricLegend } from "../regulation/standings-metrics";
 import { recentGroupResults } from "../regulation/recent-results";
 import { RecentResultsCell } from "../regulation/recent-results-cell";
-import { disputeStatusLabels } from "../competition/administration-contract";
 import { ScrollableTable } from "../statistics/reference/scrollable-table";
 import { loadTeamProfile } from "./loader";
 import {
@@ -46,15 +49,6 @@ import {
   showNumber,
 } from "./panels";
 const gender = (g: string) => (g === "masculino" ? "Masculino" : "Feminino");
-function Status({ p }: { p: TeamParticipation }) {
-  return p.status ? (
-    <span className="team-profile-status" data-status={p.status}>
-      {disputeStatusLabels[p.status]}
-    </span>
-  ) : (
-    <span>—</span>
-  );
-}
 function Select({
   label,
   value,
@@ -132,7 +126,6 @@ function Campaigns({
       <table className="statistics-table team-profile-campaigns">
         <colgroup>
           <col className="campaign-context" />
-          <col className="campaign-status" />
           <col className="campaign-stage" />
           <col span={3} className="campaign-count" />
           <col className="campaign-percentage" />
@@ -142,7 +135,6 @@ function Campaigns({
         <thead>
           <tr>
             <th scope="col">Disputa</th>
-            <th scope="col">Situação</th>
             <th scope="col">Colocação / etapa</th>
             {["J", "V", "D", "Aprov.", "PP", "PC", "SLD", "Últimos jogos"].map(
               (k) => (
@@ -179,9 +171,6 @@ function Campaigns({
                   ) && <small>{p.name}</small>}
                 </th>
                 <td>
-                  <Status p={p} />
-                </td>
-                <td>
                   <strong>{position.label}</strong>
                   <small>{position.detail}</small>
                 </td>
@@ -209,52 +198,85 @@ function Campaigns({
   );
 }
 function GamesTable({ games }: { games: TeamGame[] }) {
+  const compact = useCompactProfileGames();
   return games.length ? (
     <ScrollableTable label="Jogos da equipe">
-      <table className="profile-games-table team-profile-games">
-        <colgroup>
-          <col className="player-game-date-col" />
-          <col />
-        </colgroup>
-        <thead>
-          <tr>
-            <th scope="col">Data</th>
-            <th scope="col">Confronto</th>
-          </tr>
+      <table
+        className={`profile-games-table team-profile-games${compact ? " profile-games-compact" : ""}`}
+      >
+        {!compact && (
+          <colgroup>
+            <col className="player-game-date-col" />
+            <col />
+          </colgroup>
+        )}
+        <thead className={compact ? "public-visually-hidden" : undefined}>
+          {compact ? (
+            <tr>
+              <th scope="col">Data e confronto</th>
+            </tr>
+          ) : (
+            <tr>
+              <th scope="col">Data</th>
+              <th scope="col">Confronto</th>
+            </tr>
+          )}
         </thead>
         <tbody>
           {games.map((g) => {
-            const match = (
+            const date = g.date
+              ? new Intl.DateTimeFormat("pt-BR", {
+                  day: "2-digit",
+                  month: "2-digit",
+                  timeZone: "UTC",
+                }).format(new Date(`${g.date}T12:00:00Z`))
+              : "A definir";
+            const matchup = (
+              <ProfileMatch
+                home={{ name: g.home, abbreviation: g.homeAbbreviation }}
+                away={{ name: g.away, abbreviation: g.awayAbbreviation }}
+                fullNames={compact}
+                score={
+                  g.score
+                    ? `${showNumber(g.score.home)} × ${showNumber(g.score.away)}`
+                    : "—"
+                }
+              />
+            );
+            const context = (
+              <small className="player-game-context">
+                {g.context.name} · {g.context.year} · {g.context.category} ·{" "}
+                {gender(g.context.gender)}
+                {g.context.division ? ` · ${g.context.division}` : ""}
+                {!g.score ? " · Agendado" : ""}
+              </small>
+            );
+            const match = compact ? (
+              <ProfileMatchRow
+                metadata={
+                  <>
+                    <span>{date}</span>
+                    <span>{g.time ?? "Horário a definir"}</span>
+                  </>
+                }
+                context={context}
+              >
+                {matchup}
+              </ProfileMatchRow>
+            ) : (
               <>
-                <ProfileMatch
-                  home={{ name: g.home, abbreviation: g.homeAbbreviation }}
-                  away={{ name: g.away, abbreviation: g.awayAbbreviation }}
-                  score={
-                    g.score
-                      ? `${showNumber(g.score.home)} × ${showNumber(g.score.away)}`
-                      : "—"
-                  }
-                />
-                <small className="player-game-context">
-                  {g.context.name} · {g.context.year} · {g.context.category} ·{" "}
-                  {gender(g.context.gender)}
-                  {g.context.division ? ` · ${g.context.division}` : ""}
-                  {!g.score ? " · Agendado" : ""}
-                </small>
+                {matchup}
+                {context}
               </>
             );
             return (
               <tr key={g.id}>
-                <td>
-                  {g.date
-                    ? new Intl.DateTimeFormat("pt-BR", {
-                        day: "2-digit",
-                        month: "2-digit",
-                        timeZone: "UTC",
-                      }).format(new Date(`${g.date}T12:00:00Z`))
-                    : "A definir"}
-                  <small>{g.time ?? "Horário a definir"}</small>
-                </td>
+                {!compact && (
+                  <td>
+                    {date}
+                    <small>{g.time ?? "Horário a definir"}</small>
+                  </td>
+                )}
                 <td>
                   {g.published ? (
                     <a
@@ -773,7 +795,6 @@ export function TeamProfilePage() {
                         <QueryTableLayout>
                           <div className="team-profile-section-head">
                             <h2>Classificação</h2>
-                            <Status p={selected} />
                           </div>
                           {selected.standings ? (
                             <PublicStandingsTables

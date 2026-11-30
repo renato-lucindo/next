@@ -201,7 +201,7 @@ Na classificação, manter PTS após Equipe; AVG por divisão PP/PC vem logo ap�
 
 Breadcrumb na ordem Ano › Campeonato › Naipe › Categoria › Divisão, somente com níveis existentes. Campeonato, ano e naipe abrem seleção por nível em sobreposição; categoria/divisão identifica a atual. Campeonato consulta o catálogo público; ano restringe ao campeonato; naipe restringe à edição. Um painel por vez, sem deslocar a navegação nem a página; limitar ao viewport com rolagem interna. Preservar seção atual, destinos reais, Escape, clique externo e retorno de foco. Sites restritos a uma disputa não oferecem troca de contexto.
 
-Situação abaixo da hierarquia, sem badge, fundo ou borda: texto de14px, menor que breadcrumb16px, acompanhado de ponto com anel externo e cor semântica. Cor não substitui o texto. Estes refinamentos substituem o painel expandido no fluxo e o status em badge do cabeçalho; não alteram badges administrativos.
+A revisão de30/11/2026 remove a situação do campeonato da área pública, inclusive do cabeçalho e das campanhas do perfil de equipe. Estados das partidas e badges administrativos permanecem específicos de seus contextos.
 
 O perfil geral e o da disputa seguem [PERFIS-EQUIPES.md](PERFIS-EQUIPES.md#refinamento-permanente-aprovado-em-24112026). Ano na barra de abas e Participação central são padrões específicos do perfil geral; identificação textual de outras tabelas continua à esquerda.
 
@@ -210,13 +210,15 @@ Filtros, buscas, métricas e resultados seguem o [padrão compartilhado aprovado
 ## Navegação e classificação — refinamento aprovado em26/11/2026
 
 O contexto começa pelo ano: **Ano → Campeonato → Naipe → Categoria → Divisão**,
-omitindo níveis ausentes. O cabeçalho reúne caminho, situação textual logo abaixo
-e abas; os seletores continuam em sobreposição. Perfis e detalhes usam um único
-link de retorno contextual, sem repetir seu nome no caminho: ← Voltar aos jogadores,
-← Voltar à busca, ← Voltar às equipes ou destino equivalente. A URL preserva filtros,
-ordem e página; acesso direto tem destino público válido. Perfil geral não inventa disputa.
+omitindo níveis ausentes. O cabeçalho reúne caminho e abas; os seletores continuam
+em sobreposição. Não apresentar status do campeonato nem atalhos Administração e
+Campeonatos no cabeçalho público. Remover os retornos Voltar às equipes e Voltar aos
+jogadores: a aba correspondente da disputa conserva filtros, ordem e página da lista
+de origem. Outros retornos contextuais, como Voltar à equipe e Voltar à busca,
+permanecem. Acesso direto tem destino público válido. Perfil geral não inventa disputa.
 
-A busca global mantém Autocomplete, lupa compartilhada e nome acessível completo
+A busca global ocupa uma linha própria abaixo do cabeçalho, alinhada à largura e
+às bordas da classificação principal. Mantém Autocomplete, lupa compartilhada e nome acessível completo
 para jogadores, equipes e campeonatos. Até639px usa placeholder **Buscar na base**
 e oculta somente o botão textual Buscar. A partir de640px preserva o botão e o
 placeholder desktop. Enter seleciona a sugestão ativa ou submete a pesquisa uma vez.
@@ -244,8 +246,12 @@ A cor principal pública é **#075FCA**, compartilhada pelo design system; hover
 
 Em Jogadores e Elencos do perfil da equipe, Atleta reúne nome e camisa secundária (`Nome #23`), sem coluna Camisa. Ausente: apenas nome. Zero e00 são preservados como cadastrados. A coluna acompanha o maior conteúdo exibido, limitada à região visível; nomes quebram entre palavras e a camisa fica junto ao último trecho do nome. Estatísticas excedentes rolam na região da tabela, sem alargar a página. O seletor conta somente as métricas disponíveis.
 
-Nos últimos jogos, Ver jogos e recordes do atleta, até639px, utilizar a linha compacta compartilhada. Data e PTS ocupam a primeira linha dos jogos; posição, marca e data ocupam a primeira linha dos recordes. Em seguida, nomes completos do mandante e visitante em espaços iguais, placar central sem quebra, campeonato/categoria secundários abaixo. Quebra apenas entre palavras; preservar nomes como IVV/Cetaf. A partir de640px manter as tabelas desktop. No mobile, Ver top5/Recolher fica no cabeçalho de cada grupo; a marca principal usa maior peso/destaque sem cartão adicional. Não duplicar controles focáveis entre apresentações.
+Nos últimos jogos, Ver jogos e recordes do atleta, até639px, utilizar a linha compacta compartilhada. Data e PTS ocupam a primeira linha dos jogos; posição, marca e data ocupam a primeira linha dos recordes. Em seguida, nomes completos do mandante e visitante em espaços iguais, placar central sem quebra, campeonato/categoria secundários abaixo. Quebra apenas entre palavras; preservar nomes como IVV/Cetaf. A partir de640px manter as tabelas desktop dos jogos. Nos recordes, a revisão de30/11 aplica a estrutura de três linhas em todas as larguras: colocação e marca imediatamente à esquerda, data à direita; confronto centralizado; campeonato/categoria secundários. Usar os títulos Pontos, 2 Pontos Convertidos, 3 Pontos Convertidos e Lances Livres Convertidos. A marca usa azul/negrito, sem sigla junto do valor; colocação secundária e alternância sutil de fundo nos registros expandidos. Ver top5/Recolher fica no cabeçalho do grupo. A principal mantém destaque sem cartão adicional. Não duplicar controles focáveis entre apresentações.
 
 O retorno contextual, incluindo Voltar à equipe, segue a ação discreta da seção05 do catálogo: sem sublinhado permanente ou no hover, azul principal, hover suave, foco visível, destino e contexto preservados.
 
 Todas as prorrogações usam tinta azul, independentemente da quantidade. Vermelho/azul alternam somente nos quatro quartos regulamentares. Reutilizar a função compartilhada de cor, sem alterar validação, pontuação ou estatísticas.
+
+## Controles de Equipes — revisão de30/11/2026
+
+Até639px, Equipe, Fase e Total/Por jogo usam três selects nativos na mesma linha, com alvo de44px e fonte16px. Equipe conserva múltipla seleção e comandos Todas/Nenhuma; o resumo visual acompanha a seleção sem ocultar o controle da acessibilidade. Fase e modo mantêm opções e valores existentes. A partir de640px, manter seletor de equipes e grupos segmentados atuais. Preservar filtros, URL, armazenamento e rolagem ao navegar pelos perfis. Não exibir Consultando estatísticas durante carregamento; manter aria-busy, erros e nova tentativa.

@@ -128,9 +128,7 @@ function ResourceMessage({
   error: string;
   retry: () => void;
 }) {
-  return loading ? (
-    <p role="status">Consultando estatísticas…</p>
-  ) : error ? (
+  return loading ? null : error ? (
     <div role="alert">
       <p>{error}</p>
       <button onClick={retry}>Tentar novamente</button>
@@ -364,7 +362,10 @@ export function CollectivePanel({
     change(serializeTeamsListQuery({ ...q, ...patch }).toString());
   return (
     <>
-      <section className="team-profile-section team-profile-collective">
+      <section
+        className="team-profile-section team-profile-collective"
+        aria-busy={resource.loading}
+      >
         <QueryTableLayout>
           <div className="team-profile-section-head">
             <h2>Estatísticas coletivas</h2>
@@ -501,75 +502,80 @@ export function ParticipationStatistics({
   }, [key, participations, mode, attempt]);
   return (
     <>
-      <ResourceMessage
-        loading={result.key !== key}
-        error={result.key === key ? result.error : ""}
-        retry={() => retry((n) => n + 1)}
-      />
-      {result.key === key && !result.error && (
-        <ScrollableTable label="Estatísticas por participação">
-          <table className="statistics-table team-profile-participation-table">
-            <thead>
-              <tr>
-                <th scope="col">Participação</th>
-                {globalColumns.map((k) => (
-                  <th
-                    scope="col"
-                    key={k}
-                    className="bb-metric-column"
-                    style={metricColumnStyle(
-                      result.rows.map((row) => ({
-                        value: row.values?.statistics[k].value ?? null,
-                        averageDivisor: listMetric(k).normalizable
-                          ? row.values?.metricCoverage[k]
-                          : undefined,
-                        totalFactor:
-                          mode === "per-game" && listMetric(k).normalizable
-                            ? row.values?.metricCoverage[k]
-                            : 1,
-                      })),
-                      listMetric(k).label.includes("%"),
-                    )}
-                  >
-                    {listMetric(k).label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {result.rows.map(({ p, values }) => (
-                <tr key={`${p.disputeId}/${p.registrationId}`}>
-                  <th scope="row">
-                    <a href={link(p)}>{p.context.name}</a>
-                    <small>
-                      {p.context.year} · {p.context.category} ·{" "}
-                      {p.context.gender}
-                      {p.context.division ? ` · ${p.context.division}` : ""}
-                    </small>
-                  </th>
+      <div
+        aria-busy={result.key !== key}
+        className="team-profile-participation-results"
+      >
+        <ResourceMessage
+          loading={result.key !== key}
+          error={result.key === key ? result.error : ""}
+          retry={() => retry((n) => n + 1)}
+        />
+        {result.key === key && !result.error && (
+          <ScrollableTable label="Estatísticas por participação">
+            <table className="statistics-table team-profile-participation-table">
+              <thead>
+                <tr>
+                  <th scope="col">Participação</th>
                   {globalColumns.map((k) => (
-                    <td key={k} className="bb-metric-value">
-                      {formatStatistic(
-                        values?.statistics[k].value,
-                        (mode === "per-game" && listMetric(k).normalizable) ||
-                          columnHasDecimal(
-                            result.rows.map(
-                              (row) => row.values?.statistics[k].value,
-                            ),
-                          ),
+                    <th
+                      scope="col"
+                      key={k}
+                      className="bb-metric-column"
+                      style={metricColumnStyle(
+                        result.rows.map((row) => ({
+                          value: row.values?.statistics[k].value ?? null,
+                          averageDivisor: listMetric(k).normalizable
+                            ? row.values?.metricCoverage[k]
+                            : undefined,
+                          totalFactor:
+                            mode === "per-game" && listMetric(k).normalizable
+                              ? row.values?.metricCoverage[k]
+                              : 1,
+                        })),
+                        listMetric(k).label.includes("%"),
                       )}
-                      {values?.statistics[k].value != null &&
-                      k === "freeThrowPercentage"
-                        ? "%"
-                        : ""}
-                    </td>
+                    >
+                      {listMetric(k).label}
+                    </th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </ScrollableTable>
-      )}
+              </thead>
+              <tbody>
+                {result.rows.map(({ p, values }) => (
+                  <tr key={`${p.disputeId}/${p.registrationId}`}>
+                    <th scope="row">
+                      <a href={link(p)}>{p.context.name}</a>
+                      <small>
+                        {p.context.year} · {p.context.category} ·{" "}
+                        {p.context.gender}
+                        {p.context.division ? ` · ${p.context.division}` : ""}
+                      </small>
+                    </th>
+                    {globalColumns.map((k) => (
+                      <td key={k} className="bb-metric-value">
+                        {formatStatistic(
+                          values?.statistics[k].value,
+                          (mode === "per-game" && listMetric(k).normalizable) ||
+                            columnHasDecimal(
+                              result.rows.map(
+                                (row) => row.values?.statistics[k].value,
+                              ),
+                            ),
+                        )}
+                        {values?.statistics[k].value != null &&
+                        k === "freeThrowPercentage"
+                          ? "%"
+                          : ""}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </ScrollableTable>
+        )}
+      </div>
       <Legend entries={globalColumns.map((k) => listMetric(k))} />
     </>
   );

@@ -1,3 +1,4 @@
+import { teamOptions, noTeams } from "./fixtures/team-list-controls";
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import {
@@ -36,7 +37,7 @@ test("aproveitamento de vitórias não se confunde com pontuação do campeonato
   });
   await expect(
     page.locator(".public-dispute-identity > .public-dispute-status"),
-  ).toHaveText("Em andamento");
+  ).toHaveCount(0);
   const winner = table.locator("tbody tr").filter({ hasText: "Lobos" });
   await expect(winner.getByRole("cell").nth(1)).toHaveText("5");
   await expect(winner.getByRole("cell").nth(9)).toHaveText("1,14");
@@ -189,11 +190,8 @@ test("disputa confirmada sem resultados aparece no catálogo, tabela J=0, agenda
   await expect(
     page.getByRole("searchbox", { name: "Buscar equipe ou inscrição" }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: /Equipe Todas as equipes/ }).click();
-  await expect(page.getByRole("checkbox")).toHaveCount(s.registrations.length);
-  await page
-    .getByRole("button", { name: "Não selecionar nenhuma equipe" })
-    .click();
+  await teamOptions(page, s.registrations.length);
+  await noTeams(page);
   await page.keyboard.press("Escape");
   await expect(participants.getByRole("listitem")).toHaveCount(0);
   await page

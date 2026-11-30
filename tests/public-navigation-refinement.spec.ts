@@ -137,8 +137,8 @@ for (const width of [320, 375, 390, 430, 639, 640, 768, 1366, 1920]) {
         ),
       ),
     ).toBeLessThan(2);
-    await expect(page.locator(".public-return a")).toHaveCount(1);
-    await expect(page.locator(".public-return")).not.toContainText("Lobos");
+    await expect(page.locator(".public-return a")).toHaveCount(0);
+    await expect(page.locator(".public-return")).toHaveCount(0);
   });
 }
 
@@ -154,14 +154,17 @@ test("refinamento público: retorno de jogadores conserva filtros e histórico",
   await expect(table).toBeVisible();
   const from = page.url();
   await table.locator('a[href^="/atleta.html"]').first().click();
-  await expect(page.locator(".public-return a")).toHaveCount(1);
+  await expect(page.locator(".public-return a")).toHaveCount(0);
   await page
-    .getByRole("link", { name: "← Voltar aos jogadores", exact: true })
+    .getByRole("navigation", { name: "Seções da disputa" })
+    .getByRole("link", { name: "Jogadores", exact: true })
     .click();
   expect(page.url()).toBe(from);
   await page.goBack();
   await expect(
-    page.getByRole("link", { name: "← Voltar aos jogadores", exact: true }),
+    page
+      .getByRole("navigation", { name: "Seções da disputa" })
+      .getByRole("link", { name: "Jogadores", exact: true }),
   ).toBeVisible();
 });
 
@@ -285,7 +288,9 @@ test("refinamento público: acesso direto tem destino e toque abre sugestão", a
   direct.search = "";
   await page.goto(direct.href);
   await expect(
-    page.getByRole("link", { name: "← Voltar aos jogadores", exact: true }),
+    page
+      .getByRole("navigation", { name: "Seções da disputa" })
+      .getByRole("link", { name: "Jogadores", exact: true }),
   ).toHaveAttribute(
     "href",
     `/estatisticas.html#${f.source.disputeId}?scope=all`,

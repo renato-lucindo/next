@@ -107,7 +107,10 @@ test("detalhes de atletas, equipes e jogos retornam à consulta compartilhável"
   ).toBeVisible();
   await expect(page).toHaveURL(/returnTo=/);
   await page.reload();
-  await page.locator(".public-return a").click();
+  await page
+    .getByRole("navigation", { name: "Seções da disputa" })
+    .getByRole("link", { name: "Jogadores", exact: true })
+    .click();
   await expect(table).toBeVisible();
   const source = page.url();
   await table.locator('a[href^="/equipe.html"]').first().click();
@@ -115,7 +118,10 @@ test("detalhes de atletas, equipes e jogos retornam à consulta compartilhável"
     page.getByRole("tablist", { name: "Seções do perfil da equipe" }),
   ).toBeVisible();
   await page.reload();
-  await page.locator(".public-return a").click();
+  await page
+    .getByRole("navigation", { name: "Seções da disputa" })
+    .getByRole("link", { name: "Jogadores", exact: true })
+    .click();
   expect(page.url()).toBe(source);
   await page.goto(origin + disputeLink(f.source.disputeId, "jogos"));
   await expect(

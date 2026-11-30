@@ -1,3 +1,9 @@
+import {
+  noTeams,
+  selectTeam,
+  teamMode,
+  teamPhase,
+} from "./fixtures/team-list-controls";
 import { test, expect } from "@playwright/test";
 import { teamPublicFixture } from "./fixtures/team-public-browser";
 import { pubId } from "./fixtures/publication";
@@ -25,10 +31,7 @@ test("tabela por inscrição preserva duas linhas e alterna totais/médias por t
   await expect(
     table.getByRole("link", { name: "Lobos B", exact: true }),
   ).toBeVisible();
-  const totals = page.getByRole("button", { name: "Total", exact: true });
-  await totals.focus();
-  await page.keyboard.press("Enter");
-  await expect(totals).toBeFocused();
+  await teamMode(page, "total", true);
   const total = await columns();
   total.forEach((value, index) => {
     expect(Math.abs(value.width - average[index].width)).toBeLessThan(1);
@@ -62,7 +65,10 @@ test("busca/ordem/página da lista reaparecem no retorno do detalhe", async ({
   await expect(
     page.getByRole("heading", { name: "Inscrição 20", exact: true }),
   ).toBeVisible();
-  await page.getByRole("link", { name: /Voltar às equipes$/ }).click();
+  await page
+    .getByRole("navigation", { name: "Seções da disputa" })
+    .getByRole("link", { name: "Equipes", exact: true })
+    .click();
   await expect(page).toHaveURL(/sort=name/);
   await expect(table.getByRole("row")).toHaveCount(27);
   await expect(
@@ -71,13 +77,8 @@ test("busca/ordem/página da lista reaparecem no retorno do detalhe", async ({
       exact: true,
     }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: /Equipe Todas as equipes/ }).click();
-  await page
-    .getByRole("button", { name: "Não selecionar nenhuma equipe" })
-    .click();
-  await page
-    .getByRole("checkbox", { name: "Inscrição 25", exact: true })
-    .check();
+  await noTeams(page);
+  await selectTeam(page, "Inscrição 25");
   await page.keyboard.press("Escape");
   await expect(table.getByRole("row")).toHaveCount(2);
   await page.reload();
@@ -175,13 +176,13 @@ test("escopo vazio, erro e contaminação têm estados próprios sem placar fict
   const f = await teamPublicFixture(page);
   for (const g of f.source.games) g.phase = null;
   await page.goto(f.listUrl);
-  await page.getByRole("button", { name: "Fase regular", exact: true }).click();
+  await teamPhase(page, "regular");
   await expect(
     page.getByText("Nenhuma inscrição neste recorte.", { exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("table")).toHaveCount(0);
   f.state.corrupt = true;
-  await page.getByRole("button", { name: "Todos", exact: true }).click();
+  await teamPhase(page, "all");
   await expect(page.getByRole("alert")).toContainText("Não foi possível");
   await expect(page.getByText("do-not-display")).toHaveCount(0);
   f.state.corrupt = false;

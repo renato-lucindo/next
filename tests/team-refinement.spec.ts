@@ -1,3 +1,11 @@
+import {
+  compactTeams,
+  expectTeamMode,
+  noTeams,
+  teamMode,
+  teamOptions,
+  teamPhase,
+} from "./fixtures/team-list-controls";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { teamPublicFixture } from "./fixtures/team-public-browser";
@@ -11,42 +19,51 @@ test("Equipes alinha Total/Por jogo à direita em qualquer largura", async ({
     await expect(
       page.getByRole("table", { name: "Estatísticas das equipes" }),
     ).toBeVisible();
-    const group = page.locator(".team-list-segments");
-    // A resize can settle between protocol calls. Read every rectangle in one
-    // browser task, then wait for the complete layout contract together.
-    await expect
-      .poll(() =>
-        group.evaluate((el, width) => {
-          const bar = el.getBoundingClientRect();
-          const scope = el
-            .querySelector('[aria-label="Escopo"]')!
-            .getBoundingClientRect();
-          const mode = el
-            .querySelector('[aria-label="Modo"]')!
-            .getBoundingClientRect();
-          return {
-            leftAligned: Math.abs(scope.left - bar.left) < 1,
-            rightAligned: Math.abs(mode.right - bar.right) < 1,
-            desktopRow:
-              width < 640 ||
-              (Math.abs(
-                scope.top + scope.height / 2 - mode.top - mode.height / 2,
-              ) < 1 &&
-                mode.left > scope.right),
-            wrappedRow:
-              width >= 640 ||
-              mode.top <= scope.top + 1 ||
-              mode.top >= scope.bottom,
-          };
-        }, width),
-      )
-      .toEqual({
-        leftAligned: true,
-        rightAligned: true,
-        desktopRow: true,
-        wrappedRow: true,
-      });
-    await expect(group).toBeVisible();
+    if (width < 640) {
+      const controls = compactTeams(page);
+      await expect(controls.locator("select")).toHaveCount(3);
+      const boxes = await controls
+        .locator("select")
+        .evaluateAll((es) => es.map((e) => e.getBoundingClientRect().toJSON()));
+      for (const box of boxes) expect(box.y).toBe(boxes[0].y);
+    } else {
+      const group = page.locator(".team-list-segments");
+      // A resize can settle between protocol calls. Read every rectangle in one
+      // browser task, then wait for the complete layout contract together.
+      await expect
+        .poll(() =>
+          group.evaluate((el, width) => {
+            const bar = el.getBoundingClientRect();
+            const scope = el
+              .querySelector('[aria-label="Escopo"]')!
+              .getBoundingClientRect();
+            const mode = el
+              .querySelector('[aria-label="Modo"]')!
+              .getBoundingClientRect();
+            return {
+              leftAligned: Math.abs(scope.left - bar.left) < 1,
+              rightAligned: Math.abs(mode.right - bar.right) < 1,
+              desktopRow:
+                width < 640 ||
+                (Math.abs(
+                  scope.top + scope.height / 2 - mode.top - mode.height / 2,
+                ) < 1 &&
+                  mode.left > scope.right),
+              wrappedRow:
+                width >= 640 ||
+                mode.top <= scope.top + 1 ||
+                mode.top >= scope.bottom,
+            };
+          }, width),
+        )
+        .toEqual({
+          leftAligned: true,
+          rightAligned: true,
+          desktopRow: true,
+          wrappedRow: true,
+        });
+      await expect(group).toBeVisible();
+    }
     await expect(page.locator(".team-list-page .statistics-public")).toHaveCSS(
       "background-color",
       "rgba(0, 0, 0, 0)",
@@ -67,9 +84,7 @@ test("Equipes abre completa, filtra sem tirar foco e mantém opções e retorno"
   ).toBeVisible();
   const table = page.getByRole("table", { name: "Estatísticas das equipes" });
   await expect(table.locator("tbody tr")).toHaveCount(26);
-  await expect(
-    page.getByRole("button", { name: "Por jogo", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
+  await expectTeamMode(page, "per-game");
   await expect(
     page.getByRole("button", { name: "Colunas", exact: false }),
   ).toHaveCount(0);
@@ -79,11 +94,8 @@ test("Equipes abre completa, filtra sem tirar foco e mantém opções e retorno"
   await expect(
     page.getByRole("searchbox", { name: "Buscar equipe ou inscrição" }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: /Equipe Todas as equipes/ }).click();
-  await expect(page.getByRole("checkbox")).toHaveCount(26);
-  await page
-    .getByRole("button", { name: "Não selecionar nenhuma equipe" })
-    .click();
+  await teamOptions(page, 26);
+  await noTeams(page);
   await page.keyboard.press("Escape");
   await expect(
     page.getByText("Nenhuma inscrição neste recorte."),
@@ -242,9 +254,7 @@ test("Equipes: consulta explícita e retorno do perfil conservam seleção e rol
   );
   const table = page.getByRole("table", { name: "Estatísticas das equipes" });
   await expect(table.locator("tbody tr")).toHaveCount(26);
-  await expect(
-    page.getByRole("button", { name: "Total", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
+  await expectTeamMode(page, "total");
   const region = page.getByRole("region", {
     name: "Tabela de equipes",
     exact: true,
@@ -258,7 +268,10 @@ test("Equipes: consulta explícita e retorno do perfil conservam seleção e rol
   await expect(
     page.getByRole("heading", { name: "Inscrição 20", exact: true }),
   ).toBeVisible();
-  await page.getByRole("link", { name: /Voltar às equipes$/ }).click();
+  await page
+    .getByRole("navigation", { name: "Seções da disputa" })
+    .getByRole("link", { name: "Equipes", exact: true })
+    .click();
   await expect(table.locator("tbody tr")).toHaveCount(26);
   await expect(
     page.getByRole("searchbox", { name: "Buscar equipe ou inscrição" }),
@@ -324,7 +337,10 @@ test("Equipes: seleção extensa usa referência local e consulta POST sem corta
   await expect(
     page.getByRole("heading", { name: "Inscrição 000", exact: true }),
   ).toBeVisible();
-  await page.getByRole("link", { name: /Voltar às equipes$/ }).click();
+  await page
+    .getByRole("navigation", { name: "Seções da disputa" })
+    .getByRole("link", { name: "Equipes", exact: true })
+    .click();
   await expect(table.locator("tbody tr")).toHaveCount(999);
   await expect(page).toHaveURL(/stateRef=/);
 });
@@ -352,16 +368,14 @@ test("Equipes: última resposta prevalece e máximos positivos preservam empates
       .evaluate((el) => getComputedStyle(el).fontWeight),
   ).toBe("400");
   f.state.delayNext = 700;
-  await page.getByRole("button", { name: "Fase regular", exact: true }).click();
+  await teamPhase(page, "regular");
   await expect
     .poll(() => f.state.queries.some((q) => q.includes("scope=regular")))
     .toBe(true);
-  await page.getByRole("button", { name: "Todos", exact: true }).click();
+  await teamPhase(page, "all");
   await expect(table.locator("tbody tr")).toHaveCount(26);
-  await page.getByRole("button", { name: "Total", exact: true }).click();
-  await expect(
-    page.getByRole("button", { name: "Total", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
+  await teamMode(page, "total");
+  await expectTeamMode(page, "total");
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
@@ -380,10 +394,7 @@ test("Equipes: armazenamento indisponível preserva consultas curtas e foco", as
   await page.goto(f.listUrl);
   const table = page.getByRole("table", { name: "Estatísticas das equipes" });
   await expect(table.locator("tbody tr")).toHaveCount(2);
-  const totals = page.getByRole("button", { name: "Total", exact: true });
-  await totals.focus();
-  await page.keyboard.press("Enter");
-  await expect(totals).toBeFocused();
+  await teamMode(page, "total", true);
   await expect(page).toHaveURL(/mode=total/);
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
@@ -416,12 +427,25 @@ test("Equipes: seleção grande que não pode ser guardada mantém a escolha ant
   await page.goto(f.listUrl);
   const table = page.getByRole("table", { name: "Estatísticas das equipes" });
   await expect(table.locator("tbody tr")).toHaveCount(80);
-  await page.getByRole("button", { name: /Equipe Todas as equipes/ }).click();
-  await page.getByRole("checkbox").first().click();
+  const compact = compactTeams(page).getByRole("listbox", {
+    name: "Equipe",
+    exact: true,
+  });
+  if (await compact.count()) {
+    const values = await compact
+      .locator("option:checked")
+      .evaluateAll((es) => es.map((e) => (e as HTMLOptionElement).value));
+    await compact.selectOption(values.slice(1));
+  } else {
+    await page.getByRole("button", { name: /Equipe Todas as equipes/ }).click();
+    await page.getByRole("checkbox").first().click();
+  }
   await expect(
     page.getByRole("status").filter({ hasText: "Não foi possível guardar" }),
   ).toBeVisible();
-  await expect(page.getByRole("checkbox").first()).toBeChecked();
+  if (await compact.count())
+    await expect(compact.locator("option:checked")).toHaveCount(80);
+  else await expect(page.getByRole("checkbox").first()).toBeChecked();
   await expect(table.locator("tbody tr")).toHaveCount(80);
   await expect(page).not.toHaveURL(/stateRef=|registrationId=/);
   await page.keyboard.press("Escape");

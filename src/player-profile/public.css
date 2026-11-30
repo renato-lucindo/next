@@ -914,7 +914,7 @@ body:has(.player-page) #metric-tooltip[hidden] {
   }
 }
 
-/* Only athlete compact rows adopt the new match layout; team games are unchanged. */
+/* Compact athlete confrontations keep equal space on both sides of the score. */
 .player-page .profile-match-row .player-matchup {
   display: grid;
   grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
@@ -924,14 +924,6 @@ body:has(.player-page) #metric-tooltip[hidden] {
 .player-page .profile-match-row .player-match-team {
   font-size: 0.9375rem;
   line-height: 1.3;
-}
-.player-page .profile-games-compact td {
-  padding: 0;
-  white-space: normal;
-}
-.player-page .profile-games-compact .player-game-link {
-  padding: 0.5rem 0.25rem;
-  min-height: 0;
 }
 .player-records-compact table {
   width: 100%;
@@ -964,4 +956,51 @@ body:has(.player-page) #metric-tooltip[hidden] {
 }
 .player-records-compact .player-record-empty {
   padding: 0.5rem 0.25rem;
+}
+
+/* Career groups use full names and the same three-line hierarchy on every screen. */
+.player-records-compact .player-record-heading-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  line-height: 1.35;
+}
+.player-record-heading-content > span {
+  min-width: 0;
+}
+.player-records-compact .player-record-heading-content button {
+  flex: none;
+  float: none;
+}
+.player-records-compact .profile-match-metadata {
+  display: grid;
+  grid-template-columns: max-content max-content minmax(0, 1fr);
+  justify-content: normal;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.player-records-compact .player-record-date {
+  text-align: right;
+}
+.player-records-compact .player-record-position {
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--bb-muted);
+}
+.player-records-compact .player-record-value,
+.player-records-compact .player-record-ranking .player-record-value {
+  color: var(--bb-blue);
+  font-weight: 700;
+  font-size: 1.125rem;
+}
+.player-records-compact .player-record-ranking {
+  background: transparent;
+}
+.player-records-compact .player-record-main .player-record-value {
+  font-size: 1.25rem;
+}
+.player-records-compact .player-record-ranking:nth-child(odd) {
+  background: #f5f8fc;
 }

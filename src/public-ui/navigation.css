@@ -73,38 +73,7 @@
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-.public-dispute-status {
-  --status-accent: var(--bb-status-planned);
-  display: inline-flex;
-  align-items: center;
-  gap: 0.625rem;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--bb-text);
-  font-size: 0.875rem;
-  font-weight: 400;
-}
-.public-dispute-status::before {
-  content: "";
-  box-sizing: border-box;
-  width: 0.875rem;
-  height: 0.875rem;
-  flex: none;
-  border: 2px solid var(--status-accent);
-  border-radius: 50%;
-  background: var(--status-accent);
-  box-shadow: inset 0 0 0 2px var(--bb-surface, white);
-}
-.public-dispute-status[data-status="in_progress"] {
-  --status-accent: var(--bb-status-in-progress);
-}
-.public-dispute-status[data-status="completed"] {
-  --status-accent: var(--bb-status-completed);
-}
-.public-dispute-status[data-status="cancelled"] {
-  --status-accent: var(--bb-status-cancelled);
-}
+
 .public-header .public-context-line > a {
   flex-shrink: 0;
   font-size: calc(0.875rem + 0.125rem);
@@ -846,10 +815,7 @@ body:has(:is(.team-list-page, .public-main[data-standings])) {
 .public-dispute-breadcrumb [aria-current="page"] {
   font-weight: 600;
 }
-.public-dispute-identity > .public-dispute-status {
-  display: flex;
-  margin: 0 0 0.25rem;
-}
+
 .public-footer {
   display: flex;
   justify-content: space-between;
@@ -981,4 +947,22 @@ body:has(:is(.team-list-page, .public-main[data-standings])) {
   color: var(--bb-blue-hover);
   background: var(--public-blue-soft);
   text-decoration: none;
+}
+
+/* Public search has its own row and follows the natural standings block. */
+.public-header.site-header .public-search-row {
+  width: var(--public-search-width, calc(100% - 3rem));
+  max-width: min(100rem, calc(100% - 1.5rem));
+  margin-inline: auto;
+  padding-block: 0.375rem;
+}
+.public-header.site-header .public-search-row .public-header-search {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+@media (max-width: 639px) {
+  .public-header.site-header .public-search-row {
+    width: var(--public-search-width, calc(100% - 1.5rem));
+  }
 }

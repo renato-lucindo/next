@@ -37,7 +37,7 @@ test("v9: toque ou teclado expandem recordes sem abrir o confronto", async ({
     await page.keyboard.press("Space");
   }
   await expect(
-    page.getByRole("button", { name: "Recolher top 5 de PTS", exact: true }),
+    page.getByRole("button", { name: "Recolher top 5 de Pontos", exact: true }),
   ).toHaveAttribute("aria-expanded", "true");
   const target = await action.boundingBox();
   expect(target!.width).toBeGreaterThanOrEqual(44);
@@ -45,11 +45,11 @@ test("v9: toque ou teclado expandem recordes sem abrir o confronto", async ({
   expect(page.url()).toContain("secao=historico");
   await page.goBack();
   await expect(
-    page.getByRole("button", { name: "Ver top 5 de PTS", exact: true }),
+    page.getByRole("button", { name: "Ver top 5 de Pontos", exact: true }),
   ).toBeVisible();
   await page.goForward();
   await expect(
-    page.getByRole("button", { name: "Recolher top 5 de PTS", exact: true }),
+    page.getByRole("button", { name: "Recolher top 5 de Pontos", exact: true }),
   ).toBeVisible();
 });
 
@@ -111,7 +111,7 @@ test("v9: recordes independentes, somente 2º–5º e restauração de expansão
       .first()
       .evaluate((e) => getComputedStyle(e).color),
   ).toBe("rgb(7, 95, 202)");
-  for (const label of ["PTS", "2P"])
+  for (const label of ["Pontos", "2 Pontos Convertidos"])
     await table
       .getByRole("button", { name: `Ver top 5 de ${label}`, exact: true })
       .click();
@@ -132,7 +132,7 @@ test("v9: recordes independentes, somente 2º–5º e restauração de expansão
       .evaluate((e) => getComputedStyle(e).backgroundColor),
   ).toBe("rgb(245, 248, 252)");
   await table
-    .getByRole("button", { name: "Recolher top 5 de PTS", exact: true })
+    .getByRole("button", { name: "Recolher top 5 de Pontos", exact: true })
     .click();
   await expect(
     table.locator('[data-metric="twoMade"] [data-game]'),
@@ -248,7 +248,7 @@ test("v9: confronto inteiro abre a partida; equipe fora dele abre a equipe", asy
   const markSelector = `.player-record-value a[href*="${knownId}"], a.player-record-game[href*="${knownId}"]:has(.player-record-value)`;
   if (!(await page.locator(markSelector).count()))
     await page
-      .getByRole("button", { name: "Ver top 5 de PTS", exact: true })
+      .getByRole("button", { name: "Ver top 5 de Pontos", exact: true })
       .click();
   const mark = page.locator(markSelector).first(),
     match = mark.locator("xpath=ancestor::tr").locator(".player-record-game");
@@ -341,7 +341,7 @@ for (const width of [320, 390, 1366, 1920])
     );
     await page.getByRole("tab", { name: "Carreira", exact: true }).click();
     const table = page.locator(".player-records table");
-    for (const label of ["PTS", "2P"])
+    for (const label of ["Pontos", "2 Pontos Convertidos"])
       await page
         .getByRole("button", { name: `Ver top 5 de ${label}`, exact: true })
         .click();
@@ -353,24 +353,8 @@ for (const width of [320, 390, 1366, 1920])
         [...e.children].map((c) => c.getBoundingClientRect().toJSON()),
       ),
     }));
-    if (width < 640) {
-      for (const row of geometry.rows) expect(row).toHaveLength(1);
-      await expect(table.locator(".profile-match-row").first()).toBeVisible();
-    } else
-      for (const row of geometry.rows)
-        for (const [h, c] of [
-          [1, 2],
-          [2, 3],
-          [3, 4],
-        ])
-          expect(
-            Math.abs(
-              geometry.head[h].x +
-                geometry.head[h].width / 2 -
-                row[c].x -
-                row[c].width / 2,
-            ),
-          ).toBeLessThan(1);
+    for (const row of geometry.rows) expect(row).toHaveLength(1);
+    await expect(table.locator(".profile-match-row").first()).toBeVisible();
     expect(
       await page.evaluate(
         () =>

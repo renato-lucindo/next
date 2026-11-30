@@ -296,10 +296,7 @@ async function checkProfilePatterns(page) {
     await year.evaluate((el) => el.closest('[role="tablist"]') === null),
     true,
   );
-  await expect(sample.locator(".public-dispute-status")).toHaveCSS(
-    "font-size",
-    "14px",
-  );
+  await expect(sample.locator(".public-dispute-status")).toHaveCount(0);
   const bar = sample.locator(".team-profile-tabbar");
   const before = await bar.evaluate(
     (el) => el.getBoundingClientRect().top + window.scrollY,

@@ -1,3 +1,4 @@
+import { useCompactPublicLayout } from "../public-ui/use-compact-layout";
 import "../ui-system/query-controls.css";
 import { QueryTableLayout } from "../ui-system/query-table-layout";
 import { useEffect, useRef, useState } from "react";
@@ -185,6 +186,7 @@ export function TeamsListPublicPage() {
       );
     }
   }, [id, key, route.local, route.query]);
+  const compact = useCompactPublicLayout();
   const q = route.query;
   const selected =
     q.selection === "all"
@@ -215,45 +217,139 @@ export function TeamsListPublicPage() {
           <div className="public-site statistics-public">
             <QueryTableLayout>
               <div className="team-list-filters">
-                <TeamFilter
-                  options={options.map((o) => ({
-                    id: o.registrationId,
-                    name: o.name,
-                  }))}
-                  value={selected}
-                  onChange={(ids) =>
-                    change({
-                      selection:
-                        ids.length === options.length
-                          ? "all"
-                          : ids.length
-                            ? "custom"
-                            : "none",
-                      registrationIds: ids.length === options.length ? [] : ids,
-                    })
-                  }
-                />
-                <div className="team-list-segments">
-                  <Segments
-                    label="Escopo"
-                    value={q.scope}
-                    options={[
-                      ["all", "Todos"],
-                      ["regular", "Fase regular"],
-                      ["playoffs", "Eliminatórias"],
-                    ]}
-                    onChange={(scope) => change({ scope })}
-                  />
-                  <Segments
-                    label="Modo"
-                    value={q.mode}
-                    options={[
-                      ["total", "Total"],
-                      ["per-game", "Por jogo"],
-                    ]}
-                    onChange={(mode) => change({ mode })}
-                  />
-                </div>
+                {compact ? (
+                  <div
+                    className="team-list-mobile-controls"
+                    role="group"
+                    aria-label="Consulta de equipes"
+                  >
+                    <label className="bb-query-field mobile-team-select">
+                      <span className="bb-query-label">Equipe</span>
+                      <select
+                        multiple
+                        size={1}
+                        value={selected}
+                        disabled={!options.length}
+                        onChange={(e) => {
+                          const values = Array.from(
+                            e.currentTarget.selectedOptions,
+                            (o) => o.value,
+                          );
+                          const ids = values.includes("none")
+                            ? []
+                            : values.includes("all")
+                              ? options.map((o) => o.registrationId)
+                              : values;
+                          change({
+                            selection:
+                              ids.length === options.length
+                                ? "all"
+                                : ids.length
+                                  ? "custom"
+                                  : "none",
+                            registrationIds:
+                              ids.length === options.length ? [] : ids,
+                          });
+                        }}
+                      >
+                        <option value="all">Todas as equipes</option>
+                        <option value="none">Nenhuma equipe</option>
+                        {options.map((o) => (
+                          <option
+                            key={o.registrationId}
+                            value={o.registrationId}
+                          >
+                            {o.name}
+                          </option>
+                        ))}
+                      </select>
+                      <span className="mobile-team-summary" aria-hidden="true">
+                        <span>
+                          {selected.length === options.length
+                            ? "Todas as equipes"
+                            : selected.length === 0
+                              ? "Nenhuma equipe"
+                              : `Equipes · ${selected.length} de ${options.length}`}
+                        </span>
+                        <span>⌄</span>
+                      </span>
+                    </label>
+                    <label className="bb-query-field">
+                      <span className="bb-query-label">Fase</span>
+                      <select
+                        value={q.scope}
+                        onChange={(e) =>
+                          change({
+                            scope: e.currentTarget
+                              .value as TeamsListQuery["scope"],
+                          })
+                        }
+                      >
+                        <option value="all">Todos</option>
+                        <option value="regular">Fase regular</option>
+                        <option value="playoffs">Eliminatórias</option>
+                      </select>
+                    </label>
+                    <label className="bb-query-field">
+                      <span className="bb-query-label">Modo</span>
+                      <select
+                        value={q.mode}
+                        onChange={(e) =>
+                          change({
+                            mode: e.currentTarget
+                              .value as TeamsListQuery["mode"],
+                          })
+                        }
+                      >
+                        <option value="total">Total</option>
+                        <option value="per-game">Por jogo</option>
+                      </select>
+                    </label>
+                  </div>
+                ) : (
+                  <>
+                    <TeamFilter
+                      options={options.map((o) => ({
+                        id: o.registrationId,
+                        name: o.name,
+                      }))}
+                      value={selected}
+                      onChange={(ids) =>
+                        change({
+                          selection:
+                            ids.length === options.length
+                              ? "all"
+                              : ids.length
+                                ? "custom"
+                                : "none",
+                          registrationIds:
+                            ids.length === options.length ? [] : ids,
+                        })
+                      }
+                    />
+                    <div className="team-list-segments">
+                      <Segments
+                        label="Escopo"
+                        value={q.scope}
+                        options={[
+                          ["all", "Todos"],
+                          ["regular", "Fase regular"],
+                          ["playoffs", "Eliminatórias"],
+                        ]}
+                        onChange={(scope) => change({ scope })}
+                      />
+                      <Segments
+                        label="Modo"
+                        value={q.mode}
+                        options={[
+                          ["total", "Total"],
+                          ["per-game", "Por jogo"],
+                        ]}
+                        onChange={(mode) => change({ mode })}
+                      />
+                    </div>
+                  </>
+                )}
                 {data?.hasBoxscore && (
                   <label className="bb-query-field">
                     <span className="bb-query-label">Dados</span>

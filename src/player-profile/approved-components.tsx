@@ -392,6 +392,13 @@ export function CareerHonors({
     </aside>
   );
 }
+const recordNames: Record<RecordMetric, string> = {
+  points: "Pontos",
+  twoMade: "2 Pontos Convertidos",
+  threeMade: "3 Pontos Convertidos",
+  freeMade: "Lances Livres Convertidos",
+};
+
 export function CareerRecords({
   career,
   scores,
@@ -403,175 +410,92 @@ export function CareerRecords({
   expanded: RecordMetric[];
   onChange: (expanded: RecordMetric[]) => void;
 }) {
-  const compact = useCompactProfileGames();
   return (
     <section
-      className={`player-records${compact ? " player-records-compact" : ""}`}
+      className="player-records player-records-compact"
       aria-labelledby="recordes"
       tabIndex={0}
     >
       <h2 id="recordes">Recordes da carreira</h2>
       <table aria-label="Recordes da carreira">
-        {!compact && (
-          <colgroup>
-            <col className="player-record-metric-col" />
-            <col className="player-record-value-col" />
-            <col className="player-record-date-col" />
-            <col />
-            <col className="player-record-action-col" />
-          </colgroup>
-        )}
-        <thead className={compact ? "player-sr-only" : undefined}>
-          {compact ? (
-            <tr>
-              <th scope="col">Marca, data e confronto</th>
-            </tr>
-          ) : (
-            <tr>
-              <th colSpan={2} scope="colgroup">
-                Marca
-              </th>
-              <th scope="col">Data</th>
-              <th scope="col">Confronto</th>
-              <th scope="col">
-                <span className="player-sr-only">Ações</span>
-              </th>
-            </tr>
-          )}
+        <thead className="player-sr-only">
+          <tr>
+            <th scope="col">Marca, data e confronto</th>
+          </tr>
         </thead>
         {RECORD_METRICS.map((metric) => {
           const covered = rankCareerGames(career.games, metric),
-            ranking = covered.filter((game) => game.fact.scoring![metric] > 0),
+            ranking = covered.filter((g) => g.fact.scoring![metric] > 0),
             open = expanded.includes(metric),
-            label = metricLabel(metric);
+            label = recordNames[metric];
           return (
             <tbody key={metric} data-metric={metric}>
-              {compact ? (
-                <>
-                  <tr className="player-record-group-heading">
-                    <th scope="rowgroup">
-                      <span>{label}</span>
-                      {ranking.length > 1 && (
-                        <button
-                          type="button"
-                          aria-expanded={open}
-                          aria-label={`${open ? "Recolher" : "Ver"} top 5 de ${label}`}
-                          onClick={() =>
-                            onChange(
-                              open
-                                ? expanded.filter((m) => m !== metric)
-                                : [...expanded, metric],
-                            )
-                          }
-                        >
-                          {open ? "Recolher" : "Ver top 5"}
-                        </button>
-                      )}
-                    </th>
-                  </tr>
-                  {!ranking.length ? (
-                    <tr>
-                      <td className="player-record-empty">
-                        {covered.length
-                          ? "Nenhuma marca positiva."
-                          : "Nenhuma marca registrada."}
-                      </td>
-                    </tr>
-                  ) : (
-                    (open ? ranking : ranking.slice(0, 1)).map((g, i) => (
-                      <tr
-                        key={g.fact.gameId}
-                        data-game={g.fact.gameId}
-                        className={
-                          i === 0
-                            ? "player-record-main"
-                            : "player-record-ranking"
+              <tr className="player-record-group-heading">
+                <th scope="rowgroup">
+                  <div className="player-record-heading-content">
+                    <span>{label}</span>
+                    {ranking.length > 1 && (
+                      <button
+                        type="button"
+                        aria-expanded={open}
+                        aria-label={`${open ? "Recolher" : "Ver"} top 5 de ${label}`}
+                        onClick={() =>
+                          onChange(
+                            open
+                              ? expanded.filter((m) => m !== metric)
+                              : [...expanded, metric],
+                          )
                         }
                       >
-                        <td>
-                          <a href={gameHref(g)} className="player-record-game">
-                            <ProfileMatchRow
-                              metadata={
-                                <>
-                                  <span>{i + 1}º</span>
-                                  <span className="player-record-value">
-                                    {g.fact.scoring![metric]} {label}
-                                  </span>
-                                  <span className="player-record-date">
-                                    {profileDate(g.game.date)}
-                                  </span>
-                                </>
-                              }
-                              context={<GameContext game={g} />}
-                            >
-                              <MatchTeams
-                                game={g}
-                                score={scores[scoreKey(g)]}
-                                fullNames
-                              />
-                            </ProfileMatchRow>
-                          </a>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </>
-              ) : !ranking.length ? (
+                        {open ? "Recolher" : "Ver top 5"}
+                      </button>
+                    )}
+                  </div>
+                </th>
+              </tr>
+              {!ranking.length ? (
                 <tr>
-                  <th scope="row">{label}</th>
-                  <td>—</td>
-                  <td>—</td>
                   <td className="player-record-empty">
                     {covered.length
                       ? "Nenhuma marca positiva."
                       : "Nenhuma marca registrada."}
                   </td>
-                  <td />
                 </tr>
               ) : (
                 (open ? ranking : ranking.slice(0, 1)).map((g, i) => (
                   <tr
                     key={g.fact.gameId}
                     data-game={g.fact.gameId}
+                    data-record-rank={i + 1}
                     className={
                       i === 0 ? "player-record-main" : "player-record-ranking"
                     }
                   >
-                    <th scope="row">{i === 0 ? label : `${i + 1}º`}</th>
-                    <td className="player-record-value">
-                      <a
-                        href={gameHref(g)}
-                        aria-label={`${g.fact.scoring![metric]} ${label}, ver jogo de ${profileDate(g.game.date)}`}
-                      >
-                        {g.fact.scoring![metric]}
-                      </a>
-                    </td>
-                    <td className="player-record-date">
-                      {profileDate(g.game.date)}
-                    </td>
-                    <td className="player-record-match">
-                      <a href={gameHref(g)} className="player-record-game">
-                        <MatchTeams game={g} score={scores[scoreKey(g)]} />
-                        <GameContext game={g} />
-                      </a>
-                    </td>
                     <td>
-                      {i === 0 && ranking.length > 1 && (
-                        <button
-                          type="button"
-                          aria-expanded={open}
-                          aria-label={`${open ? "Recolher" : "Ver"} top 5 de ${label}`}
-                          onClick={() =>
-                            onChange(
-                              open
-                                ? expanded.filter((m) => m !== metric)
-                                : [...expanded, metric],
-                            )
+                      <a href={gameHref(g)} className="player-record-game">
+                        <ProfileMatchRow
+                          metadata={
+                            <>
+                              <span className="player-record-position">
+                                {i + 1}º
+                              </span>
+                              <span className="player-record-value">
+                                {g.fact.scoring![metric]}
+                              </span>
+                              <span className="player-record-date">
+                                {profileDate(g.game.date)}
+                              </span>
+                            </>
                           }
+                          context={<GameContext game={g} />}
                         >
-                          {open ? "Recolher" : "Ver top 5"}
-                        </button>
-                      )}
+                          <MatchTeams
+                            game={g}
+                            score={scores[scoreKey(g)]}
+                            fullNames
+                          />
+                        </ProfileMatchRow>
+                      </a>
                     </td>
                   </tr>
                 ))

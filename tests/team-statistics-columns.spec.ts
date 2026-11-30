@@ -1,3 +1,4 @@
+import { teamMode, teamPhase } from "./fixtures/team-list-controls";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { teamPublicFixture } from "./fixtures/team-public-browser";
@@ -101,7 +102,7 @@ test("súmula usa a ordem contratada, médias de toda a equipe e ranking; seleç
   await expect(
     table.locator('[data-team-metric="technicalFouls"]'),
   ).toHaveAttribute("aria-sort", "descending");
-  await page.getByRole("button", { name: "Total", exact: true }).click();
+  await teamMode(page, "total");
   await expect(row().locator("td")).toHaveText([
     "1",
     "2",
@@ -187,9 +188,9 @@ test("LL% ponderado, ordenação por cabeçalho e fase conservam fonte e URL", a
   await expect(
     table.locator('[data-team-metric="freeThrowPercentage"]'),
   ).toHaveAttribute("aria-sort", "descending");
-  await page.getByRole("button", { name: "Fase regular", exact: true }).click();
+  await teamPhase(page, "regular");
   await expect(cell()).toHaveText("100");
-  await page.getByRole("button", { name: "Total", exact: true }).click();
+  await teamMode(page, "total");
   await expect(cell()).toHaveText("100");
   await page.reload();
   await expect(cell()).toHaveText("100");
@@ -226,7 +227,10 @@ test("colunas de boxscore mantêm LL% único e retorno do perfil preserva contro
     table.locator("tbody tr").first().locator("td").first(),
   ).toHaveText("1");
   await table.getByRole("link", { name: "Lobos", exact: true }).click();
-  await page.getByRole("link", { name: /Voltar às equipes$/ }).click();
+  await page
+    .getByRole("navigation", { name: "Seções da disputa" })
+    .getByRole("link", { name: "Equipes", exact: true })
+    .click();
   await expect(page).toHaveURL(/dataset=boxscore/);
   await expect(
     page.getByRole("combobox", { name: "Colunas", exact: true }),

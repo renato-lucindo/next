@@ -531,3 +531,53 @@
 .team-list-page .team-list-segments > fieldset:last-child {
   margin-inline-start: auto;
 }
+
+@media (max-width: 639px) {
+  .team-list-page .team-list-mobile-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 0.375rem;
+    width: 100%;
+    min-width: 0;
+  }
+  .team-list-page .team-list-mobile-controls .bb-query-field,
+  .team-list-page .team-list-mobile-controls select {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+  }
+  .team-list-page .team-list-mobile-controls select {
+    padding-inline: 0.375rem;
+    border: 1px solid var(--bb-control-line);
+    border-radius: var(--bb-radius);
+    background-color: var(--bb-surface);
+    color: var(--bb-text);
+    text-overflow: ellipsis;
+  }
+  .mobile-team-select {
+    position: relative;
+  }
+  .mobile-team-summary {
+    position: absolute;
+    inset: 1px;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem;
+    padding-inline: 0.375rem;
+    background: var(--bb-surface);
+    border-radius: var(--bb-radius);
+    font-size: 1rem;
+  }
+  .mobile-team-summary > span:first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .team-list-page .team-list-filters > .team-list-mobile-controls {
+    flex: 0 0 100%;
+    grid-column: 1 / -1;
+  }
+}
