@@ -296,22 +296,36 @@ function timeoutBoxes(
   });
 }
 
-function timeoutSlots(t: PrintTeam) {
-  const first: (PrintTimeout | "closed")[] = [0, 1].map(
-    (i) => t.timeouts.first[i] ?? "closed",
+type Slot = PrintTimeout | "closed" | null;
+
+/** Unused time-outs are ruled out only once their half has finished. */
+function timeoutSlots(t: PrintTeam, partial: boolean, completed: number) {
+  const unused = (done: boolean): Slot => (!partial || done ? "closed" : null);
+  const first: Slot[] = [0, 1].map(
+    (i) => t.timeouts.first[i] ?? unused(completed >= 2),
   );
-  const second: (PrintTimeout | "closed")[] = [];
-  if (t.timeouts.lateSecondHalf) second.push("closed");
+  const second: Slot[] = [];
+  if (t.timeouts.lateSecondHalf && (!partial || completed >= 4))
+    second.push("closed");
   for (const mark of t.timeouts.second)
     if (second.length < 3) second.push(mark);
-  while (second.length < 3) second.push("closed");
-  const extra: (PrintTimeout | "closed")[] = [0, 1, 2].map(
-    (i) => t.timeouts.extra[i] ?? "closed",
+  while (second.length < 3) second.push(unused(completed >= 4));
+  const extra: Slot[] = [0, 1, 2].map(
+    (i) => t.timeouts.extra[i] ?? unused(completed >= 5 + i),
   );
   return { first, second, extra };
 }
 
-function teamBlock(c: Canvas, t: PrintTeam, top: number, played: boolean) {
+function teamBlock(
+  c: Canvas,
+  t: PrintTeam,
+  top: number,
+  played: boolean,
+  partial = false,
+  completed = t.periods.length,
+) {
+  // A partial sheet leaves open what can still be filled in.
+  const closing = played && !partial;
   c.text(`Equipe ${t.label}:`, LEFT + 3, top + 6, 9, { bold: true });
   c.text(t.name, LEFT + 53, top + 6, 9, {
     bold: true,
@@ -325,8 +339,8 @@ function teamBlock(c: Canvas, t: PrintTeam, top: number, played: boolean) {
     align: "center",
   });
   const tb = 11;
-  const slots = timeoutSlots(t);
-  const rows: [string, (PrintTimeout | "closed")[]][] = [
+  const slots = timeoutSlots(t, partial, completed);
+  const rows: [string, Slot[]][] = [
     ["1º Tempo", slots.first],
     ["2º Tempo", slots.second],
     ["P.E.", slots.extra],
@@ -341,7 +355,7 @@ function teamBlock(c: Canvas, t: PrintTeam, top: number, played: boolean) {
     align: "center",
   });
   // After a forfeit nothing was played: every space is ruled out.
-  const quarters = played ? Math.min(t.periods.length, 4) : 4;
+  const quarters = played ? Math.min(completed, 4) : 4;
   t.teamFouls.forEach((count, q) => {
     const col = q % 2,
       row = Math.floor(q / 2);
@@ -435,9 +449,9 @@ function teamBlock(c: Canvas, t: PrintTeam, top: number, played: boolean) {
       // Starting five: the scorer circles the x in red.
       if (p.starter) c.circle(cx, mid, 4.6, RED);
       foulCells(c, p.fouls, 5, xs.fouls, y, foulW);
-      if (played)
+      if (closing)
         closeFouls(c, Math.min(p.fouls.length, 5), 5, xs.fouls, y, foulW);
-    } else {
+    } else if (!partial) {
       // Did not enter the court: line through the unused boxes.
       c.line(xs.e + 2, mid, right - 2, mid, 0.9, BLUE);
     }
@@ -465,7 +479,7 @@ function teamBlock(c: Canvas, t: PrintTeam, top: number, played: boolean) {
     }
   }
   const sy = gy + ROW * (lines + 1);
-  staffRow(c, "Técnico", t.coach, sy, staffX, foulW, right, played);
+  staffRow(c, "Técnico", t.coach, sy, staffX, foulW, right, closing);
   staffRow(
     c,
     "Ass. Técnico",
@@ -474,7 +488,7 @@ function teamBlock(c: Canvas, t: PrintTeam, top: number, played: boolean) {
     staffX,
     foulW,
     right,
-    played,
+    closing,
   );
   const bottom = sy + ROW * 2;
   // Section contours, as on the paper form: the foul boxes are framed, and
@@ -485,7 +499,7 @@ function teamBlock(c: Canvas, t: PrintTeam, top: number, played: boolean) {
   c.rect(LEFT, sy, LEFT_W, ROW * 2, THICK);
   // Half-time (FIBA): a thick line separating the boxes used in the first
   // half from the unused ones, running as a staircase through every row.
-  if (played && t.periods.length >= 2) {
+  if (played && completed >= 2) {
     const stops: [number, number][] = [];
     for (let r = 0; r < lines; r++) {
       const p = t.players[r];
@@ -739,6 +753,7 @@ function footer(c: Canvas, m: PrintModel, y: number) {
     c.text("x", x + 45, yy, 6.5);
     c.line(x + 51, yy + 4, x + 71, yy + 4, 0.4);
     c.text("B", x + 74, yy, 6.5);
+    if ((a === null || b === null) && m.partial) return;
     if (a === null || b === null) {
       // Not played (e.g. no overtime): a diagonal stroke in each field.
       c.line(x + 22, yy + 3.5, x + 40, yy - 4, 0.9, BLUE);
@@ -765,18 +780,20 @@ function footer(c: Canvas, m: PrintModel, y: number) {
   c.text("Pontuação Final", RS_X, py + 4, 7.5, { bold: true });
   c.text("A", RS_X + 80, py + 4, 7);
   c.line(RS_X + 88, py + 8, RS_X + 130, py + 8, 0.4);
-  c.text(String(t.home.total), RS_X + 109, py + 4, 10, {
-    bold: true,
-    color: FILL,
-    align: "center",
-  });
+  if (!m.partial)
+    c.text(String(t.home.total), RS_X + 109, py + 4, 10, {
+      bold: true,
+      color: FILL,
+      align: "center",
+    });
   c.text("x", RS_X + 136, py + 4, 7);
   c.line(RS_X + 144, py + 8, RS_X + 186, py + 8, 0.4);
-  c.text(String(t.away.total), RS_X + 165, py + 4, 10, {
-    bold: true,
-    color: FILL,
-    align: "center",
-  });
+  if (!m.partial)
+    c.text(String(t.away.total), RS_X + 165, py + 4, 10, {
+      bold: true,
+      color: FILL,
+      align: "center",
+    });
   c.text("B", RS_X + 190, py + 4, 7);
   labelled(
     c,
@@ -827,7 +844,7 @@ function footer(c: Canvas, m: PrintModel, y: number) {
 
 /** Second page: technical summary per team (no playing time). */
 function scoutPage(c: Canvas, m: PrintModel, logo?: PDFImage) {
-  header(c, m, logo, "SCOUT", true);
+  header(c, m, logo, m.partial ? "SCOUT PARCIAL" : "SCOUT", true);
 
   const periods = Math.max(
     m.teams.home.periods.length,
@@ -959,10 +976,12 @@ export async function renderScoresheetPdf(
   };
   const logo = await embedLogo(pdf, options.logo);
   const c = new Canvas(pdf.addPage([W, H]), fonts);
-  header(c, m, logo);
+  header(c, m, logo, m.partial ? "SÚMULA PARCIAL" : "SÚMULA");
   const played = m.forfeit === null;
-  const aEnd = teamBlock(c, m.teams.home, 122, played);
-  const bEnd = teamBlock(c, m.teams.away, aEnd + 6, played);
+  const block = (t: PrintTeam, top: number) =>
+    teamBlock(c, t, top, played, m.partial, m.completedPeriods);
+  const aEnd = block(m.teams.home, 122);
+  const bEnd = block(m.teams.away, aEnd + 6);
   const rsEnd = runningScore(c, m.running, 0, m.scorelessStart);
   footer(c, m, Math.max(bEnd, rsEnd) + 6);
   c.rect(M - 4, 14, W - 2 * M + 8, H - 28, THICK);
@@ -970,7 +989,7 @@ export async function renderScoresheetPdf(
   const max = Math.max(m.teams.home.total, m.teams.away.total);
   for (let offset = 160; played && offset < max; offset += 160) {
     const extra = new Canvas(pdf.addPage([W, H]), fonts);
-    header(extra, m, logo);
+    header(extra, m, logo, m.partial ? "SÚMULA PARCIAL" : "SÚMULA");
     runningScore(extra, m.running, offset, m.scorelessStart);
     extra.rect(M - 4, 14, W - 2 * M + 8, H - 28, THICK);
   }

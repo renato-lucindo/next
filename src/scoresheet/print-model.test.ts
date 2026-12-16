@@ -382,6 +382,42 @@ describe("printable scoresheet model", () => {
     expect(m.notes).toContain("W.O.");
   });
 
+  it("keeps a partial sheet open from the current period on", async () => {
+    const events: Ev[] = [
+      ["home", 1, "4", "2"],
+      ["away", 2, "5", "3"],
+      ["home", 3, "4", "2"],
+      ["home", 3, "4", "1"],
+    ];
+    const m = buildPrintModel(input(events), { partial: true });
+    expect(m.partial).toBe(true);
+    expect(m.completedPeriods).toBe(2);
+    // Periods 1 and 2 are closed; the 3rd is running: no closure, no end.
+    expect(m.running.home.map((r) => [r.periodEnd, r.gameEnd])).toEqual([
+      [true, false],
+      [false, false],
+      [false, false],
+    ]);
+    expect(m.scorelessStart).toEqual({ home: [], away: ["red"] });
+    expect(m.running.away.map((r) => r.scoreless)).toEqual([[]]);
+    expect(m.partials.map((p) => [p.home, p.away])).toEqual([
+      [2, 0],
+      [0, 3],
+      [null, null],
+      [null, null],
+      [null, null],
+    ]);
+    expect(m.winner).toBe("");
+    expect(m.header.endTime).toBe("");
+    const closed = buildPrintModel(input(events));
+    expect(closed.partial).toBe(false);
+    expect(closed.completedPeriods).toBe(4);
+    expect(closed.running.home.at(-1)?.gameEnd).toBe(true);
+    expect(closed.winner).toBe("Mandante");
+    const doc = await PDFDocument.load(await renderScoresheetPdf(m));
+    expect(doc.getPageCount()).toBe(2);
+  });
+
   it("renders the scoresheet and the scout on A4, continuing above 160", async () => {
     const short = await renderScoresheetPdf(
       buildPrintModel(input([["home", 1, "4", "2"]])),

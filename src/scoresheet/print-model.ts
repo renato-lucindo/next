@@ -99,6 +99,13 @@ export interface PrintModel {
   /** Side that lost by forfeit, when the game was not played. */
   forfeit: Side | null;
   notes: string;
+  /**
+   * Game still open (not published): only the periods already finished are
+   * closed; the current one, the final score and the winner stay blank.
+   */
+  partial: boolean;
+  /** Periods already finished (all of them for a closed game). */
+  completedPeriods: number;
 }
 
 export interface PrintOptions {
@@ -106,6 +113,8 @@ export interface PrintOptions {
   rules?: PrintRules;
   /** Game lost by forfeit: the absent side (FIBA 4.4.4, 20-0 to the other). */
   forfeit?: Side;
+  /** Partial sheet of a game not yet published (in progress or unchecked). */
+  partial?: boolean;
 }
 
 interface Classified {
@@ -390,6 +399,10 @@ export function buildPrintModel(
     });
   }
   const scorelessStart = { home: [] as Ink[], away: [] as Ink[] };
+  const partial = options.partial === true && !options.forfeit;
+  // In a partial sheet the period of the latest entry is still running.
+  const current = Math.max(1, ...events.map((e) => e.period));
+  const completed = partial ? current - 1 : doc.periods;
   // Mark the last basket of each period per team.
   for (const side of sides) {
     const scoring = events.filter(
@@ -398,13 +411,14 @@ export function buildPrintModel(
     );
     scoring.forEach((e, i) => {
       const next = scoring[i + 1];
-      if (!next || next.period !== e.period) running[side][i].periodEnd = true;
+      if ((!next || next.period !== e.period) && e.period <= completed)
+        running[side][i].periodEnd = true;
     });
     const last = running[side][running[side].length - 1];
-    if (last) last.gameEnd = true;
+    if (last && !partial) last.gameEnd = true;
     // A period without points still gets its closing line, stacked under
     // the line of the period before it (or under the header).
-    for (let period = 1; period <= doc.periods; period++) {
+    for (let period = 1; period <= completed; period++) {
       if (scoring.some((e) => e.period === period)) continue;
       let i = -1;
       scoring.forEach((e, k) => {
@@ -449,10 +463,10 @@ export function buildPrintModel(
   }
   const partials: PrintModel["partials"] = [1, 2, 3, 4].map((p) => ({
     label: String(p),
-    home: forfeit ? null : (home.periods[p - 1] ?? null),
-    away: forfeit ? null : (away.periods[p - 1] ?? null),
+    home: forfeit || p > completed ? null : (home.periods[p - 1] ?? null),
+    away: forfeit || p > completed ? null : (away.periods[p - 1] ?? null),
   }));
-  const extra = !forfeit && doc.periods > 4;
+  const extra = !forfeit && doc.periods > 4 && completed >= doc.periods;
   partials.push({
     label: "P.E.",
     home: extra ? home.periods.slice(4).reduce((a, b) => a + b, 0) : null,
@@ -475,7 +489,7 @@ export function buildPrintModel(
       time: g.time ?? clock(g.startedAt),
       venue: g.venue ?? "",
       number: g.number ?? "",
-      endTime: clock(g.endedAt),
+      endTime: partial ? "" : clock(g.endedAt),
     },
     officials: {
       referee: o.referee ?? "",
@@ -490,7 +504,7 @@ export function buildPrintModel(
     scorelessStart,
     partials,
     winner:
-      home.total === away.total
+      partial || home.total === away.total
         ? ""
         : home.total > away.total
           ? home.name
@@ -498,5 +512,7 @@ export function buildPrintModel(
     rules,
     forfeit: forfeit ?? null,
     notes,
+    partial,
+    completedPeriods: completed,
   };
 }

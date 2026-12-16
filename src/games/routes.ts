@@ -12,6 +12,7 @@ import { saveGameVisibilitySchema } from "./visibility-contract";
 import type { SheetPrint } from "./sheet-print-contract";
 import { buildPrintModel } from "../scoresheet/print-model";
 import { renderScoresheetPdf } from "../scoresheet/print-pdf";
+import { SupabasePublications } from "../publication/provider";
 export async function gamesRoute(request: Request, env: Env, url: URL) {
   const name = await sessionName(request, env.SESSION_ENCRYPTION_KEY);
   if (!name)
@@ -179,7 +180,14 @@ export async function gamesRoute(request: Request, env: Env, url: URL) {
       throw new HttpError(405, "invalid_method", "Método não permitido.");
     const r = await session.getGameSheetPrint(id.data);
     if (!r.ok) throw new HttpError(r.status, r.code, r.message);
-    const bytes = await renderScoresheetPdf(buildPrintModel(r.value), {
+    // Until the game is published the sheet is partial: only finished
+    // periods are closed; final score, winner and end time stay blank.
+    const published = await new SupabasePublications({
+      url: env.SUPABASE_URL,
+      key: env.SUPABASE_PUBLISHABLE_KEY,
+    }).getPublic(id.data);
+    const model = buildPrintModel(r.value, { partial: published === null });
+    const bytes = await renderScoresheetPdf(model, {
       logo: await organizerLogo(env, url, r.value),
     });
     return new Response(bytes, {
