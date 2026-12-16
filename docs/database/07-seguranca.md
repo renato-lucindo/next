@@ -43,5 +43,5 @@ Do ADR 011/017 e das constraints: documento original da súmula, data completa d
 
 - Uma função `private.*` com `EXECUTE` para `authenticated` não é chamável pela API hoje, mas passaria a ser se alguém expuser o schema `private`. Não faça isso.
 - `admin_access` é singleton: adicionar um segundo administrador exige mudança de modelo (migration), não um `insert`.
-- Advisors citados nos ADRs: proteção contra senha vazada indisponível no plano Free; RLS sem política em tabelas privadas é intencional (bloqueio total).
+- Advisors citados nos ADRs: proteção contra senha vazada indisponível no plano Free; RLS sem política em tabelas privadas era intencional (bloqueio total); desde 16/12 essas 9 tabelas têm política explícita `deny_direct_access`.
 - Prévia de disputa de teste usa o GUC `bdb.preview_dispute` (`private.preview_dispute_id()`); quando definido, as leituras públicas passam a enxergar **só** aquela disputa de teste. Só deve ser definido pelo caminho autenticado `read_test_dispute`.

@@ -101,7 +101,7 @@ Placar, parciais, faltas, exclusões e situação disciplinar **vêm daqui** (ou
 - Cadastro: `private.game_officials` (nome). Designação: `private.game_official_assignments` (`role`, `official_id`, `name_snapshot`).
 - Papéis da API: `referee` (crew chief), `umpire1`, `umpire2`, `scorer` (apontador), `timer` (cronometrista), `shotClock` (24 s). Não há fiscal nem representante.
 - Escrita só por `save_game_editor` / `save_flexible_game_editor`; leitura por `get_game_editor`; busca por `list_game_officials`.
-- Ver alerta `referee`/`crewchief` em [04-catalogo-private.md](04-catalogo-private.md#cadastros-complementares).
+- Histórico do caso `referee`/`crewchief` (resolvido em 16/12) em [04-catalogo-private.md](04-catalogo-private.md#cadastros-complementares).
 
 ## E9. Publicação de partidas
 

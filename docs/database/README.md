@@ -2,6 +2,8 @@
 
 Auditoria de **somente leitura** feita em 16/12/2026 no Supabase de desenvolvimento (`nizmasjddyrhmevvfviz`, PostgreSQL 17.12), cruzada com as 86 migrations da `main` (`5c9605b`), as ADRs em `docs/decisoes/` e o código em `src/`. Nenhum dado, schema, função, política ou permissão foi alterado. Este é o **único banco em uso**: o projeto `yjnbemfeyjhxhomprlnm` está abandonado (confirmado pelo responsável em 16/12/2026) e não foi auditado.
 
+> **Atualização 16/12/2026 (PR #94, aplicada no banco):** papel do árbitro normalizado para `referee`, migrations do repo reconciliadas com o banco (versões e `es_*`), políticas explícitas nas tabelas privadas sem política, índices de FK e `save_*_administration` no padrão wrapper → `private`. Os trechos abaixo já refletem isso. A e-súmula atual (`es_*`) será descontinuada.
+
 | capítulo                                                  | arquivo                                                      |
 | --------------------------------------------------------- | ------------------------------------------------------------ |
 | A. Visão geral, I. Guia, J. Lacunas, resumo de riscos     | este arquivo                                                 |
@@ -32,7 +34,7 @@ Não há views nos schemas `public`/`private`.
 
 ### Princípios de arquitetura (ADR 005 e seguintes)
 
-1. **Escrita só por comando**: cada operação é uma RPC `public.<ação>(p_command jsonb)`; quase todas delegam para `private.<ação>` `SECURITY DEFINER` (exceções: `save_competition_administration`/`save_dispute_administration`, DEFINER direto em `public`, e as `es_*`, invoker com RLS do dono). Ela autoriza (admin fresco), valida, trava, confere versão, grava recibo idempotente e aplica tudo numa transação.
+1. **Escrita só por comando**: cada operação é uma RPC `public.<ação>(p_command jsonb)`; quase todas delegam para `private.<ação>` `SECURITY DEFINER` (exceção: as `es_*`, invoker com RLS do dono). Ela autoriza (admin fresco), valida, trava, confere versão, grava recibo idempotente e aplica tudo numa transação.
 2. **Leitura administrativa** por RPC ou RLS "admin lê"; **leitura pública** só de projeções explicitamente publicadas (`published_*`) ou de RPCs públicas que filtram por visibilidade.
 3. **Histórico imutável**: publicações, regulamentos, ocorrências, desistências, conquistas, perfis, estatísticas e recibos nunca são editados; criam nova versão e movem um _head_.
 4. **Snapshots da ocasião**: nomes, camisas e participantes ficam congelados em cada súmula/publicação; o cadastro atual não reescreve o passado.
@@ -122,10 +124,10 @@ POST /rest/v1/rpc/save_game_sheet
 ## J. Lacunas e pontos não esclarecidos
 
 1. **Projeto `yjnbemfeyjhxhomprlnm` abandonado.** Não é usado e não foi auditado (a conexão também não tinha permissão). O único banco é `nizmasjddyrhmevvfviz`.
-2. **`referee` × `crewchief`** em `private.game_official_assignments` (DEV): CHECK alterado fora das migrations; funções do editor ainda usam `referee`. Origem da mudança e dos 37 registros `crewchief` (provável carga direta) não confirmada. Efeito provável: editor não mostra o árbitro e falha ao salvar com árbitro. Não testado (seria escrita).
-3. **Subsistema `es_*`**: as migrations e o aplicativo cliente não estão no repositório next. Não há fluxo de transferência para `games`/`game_sheets` encontrado no banco; se existir, está fora do banco (outro app/Worker). `es_catalog` foi semeado uma vez a partir de um campeonato.
+2. ~~`referee` × `crewchief`~~: **resolvido** em 16/12 (migration `20261216173637_official_role_referee`). Origem da carga com `crewchief` continua desconhecida; uma nova carga com esse valor será recusada pelo CHECK.
+3. **Subsistema `es_*`**: será descontinuado (decisão do responsável, 16/12). As migrations agora estão no repositório; o aplicativo cliente não. Não há fluxo de transferência para `games`/`game_sheets` encontrado no banco; se existir, está fora do banco (outro app/Worker). `es_catalog` foi semeado uma vez a partir de um campeonato.
 4. **`game_sheet_print`** só no DEV e na branch `codex/sumula-pdf`, com timestamp de arquivo diferente do registrado.
-5. **Diferença de 5 caracteres** entre o arquivo `20261025001835_game_occurrences.sql` e o SQL registrado no DEV: não investigada.
+5. ~~Diferença de 5 caracteres em `game_occurrences`~~: era só fim de linha (CRLF); conteúdo idêntico.
 6. Assinaturas exatas de payload/retorno de cada uma das 134 RPCs não foram transcritas: os contratos completos estão nos schemas Zod de `src/<módulo>/*contract.ts` e nas funções `private.valid_*`. Este documento detalha só os contratos críticos.
 7. Algumas funções públicas não são usadas pelo app atual (lista em D); não se sabe se Workers antigos ainda dependem delas.
 8. Semântica completa de `compute_sheet_facts_v1` × `_v2` (cada código de evento, regras de exclusão, cotas de tempo debitado) foi resumida a partir da estrutura de saída e das ADRs, não auditada linha a linha.
@@ -155,7 +157,7 @@ POST /rest/v1/rpc/save_game_sheet
 **Riscos para quem for desenvolver**
 
 1. Usar o projeto abandonado `yjnbemfeyjhxhomprlnm` por engano: o único banco é `nizmasjddyrhmevvfviz`.
-2. Arbitragem no DEV com `crewchief` × `referee`: salvar árbitro pelo editor tende a falhar; ler pelo editor esconde o árbitro.
+2. Gravar papéis de arbitragem fora de `referee`/`umpire1`/`umpire2`/`scorer`/`timer`/`shotClock`: o CHECK recusa.
 3. Confundir `registration_id` com registro federativo, ou `played` com `starter`.
 4. Recalcular placar/faltas em TS e divergir do banco.
 5. Converter documentos de súmula legados para v2.
