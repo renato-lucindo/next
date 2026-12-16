@@ -1,5 +1,12 @@
 # Progresso atual
 
+## Súmula em PDF — 16/12/2026
+
+- Unidade `codex/sumula-pdf` a partir de `5c9605b`, [PR #92](https://github.com/renato-lucindo/next/pull/92) em rascunho. Gera o PDF A4 da súmula dos jogos com súmula lançada (layout da súmula em papel, cores por período), rota `GET /api/games/:id/sheet.pdf` e botão **Baixar súmula (PDF)** no admin. Scout, assinaturas e logos ficam fora desta unidade.
+- Migration de leitura `20261216040000_game_sheet_print` aplicada no DEV como `20261216035251`, com autorização do responsável nesta unidade. Execução restrita a `authenticated` com checagem de admin, sem execução para `anon`. Os 40 jogos com súmula retornaram contexto (35 com arbitragem, 796 de 907 atletas com registro federativo). Advisors sem apontamento novo.
+- O DEV tem migrations fora do repositório (`esumula_isolated_schema`, `copa_es_catalog`, `operation_protocol`, `refinement_v3`, `transfer_constraints`). Uma delas trocou `referee` por `crewchief` na tabela de arbitragem, mas `game_officiating_snapshot`/`save_game_editor` ainda usam `referee`. A função do PDF aceita os dois nomes.
+- Próximo passo: CI da PR, conferência do PDF no Worker administrativo (sem deploy autorizado nesta unidade) e aceite do responsável.
+
 ## Limpeza de referências — 22/11/2026
 
 - Mesma branch `codex/limpeza-referencias-design` e [PR #88](https://github.com/renato-lucindo/base-do-basquete-next/pull/88), base `824a3d5`. Escopo reduzido por instrução do responsável: exclusão de 96 capturas anteriores ao padrão aprovado, quatro guias visuais superados e duas evidências auxiliares sem uso, sem arquivamento nem reorganização de pastas.
