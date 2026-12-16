@@ -1,0 +1,447 @@
+{
+  "sha": "2e332c290475641ccec4b1d6b314a6c5060c6974",
+  "checks": [
+    {
+      "name": "admin",
+      "path": "/api/health",
+      "status": 200,
+      "source": "2e332c290475641ccec4b1d6b314a6c5060c6974"
+    },
+    {
+      "name": "admin",
+      "path": "/",
+      "status": 200,
+      "source": "2e332c290475641ccec4b1d6b314a6c5060c6974"
+    },
+    {
+      "name": "admin",
+      "path": "/api/competitions",
+      "status": 401,
+      "source": "2e332c290475641ccec4b1d6b314a6c5060c6974"
+    },
+    {
+      "name": "preview",
+      "path": "/api/health",
+      "status": 200,
+      "source": "2e332c290475641ccec4b1d6b314a6c5060c6974"
+    },
+    {
+      "name": "preview",
+      "path": "/",
+      "status": 200,
+      "source": "2e332c290475641ccec4b1d6b314a6c5060c6974"
+    },
+    {
+      "name": "preview",
+      "path": "/api/competitions",
+      "status": 403,
+      "source": "2e332c290475641ccec4b1d6b314a6c5060c6974"
+    }
+  ],
+  "assets": [
+    {
+      "name": "admin",
+      "path": "/assets/publico-JnBrXb19.js",
+      "sha256": "2ab66ea892be21bb4d095c5b8903dd9f2f305b7fdd223645422154bb69041c02"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/shell-C6I5rj38.js",
+      "sha256": "021f9a05a81442678cf78d943c375b8efd93bb19de38fdbdfff2de2eab10a1cb"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/boxscore-statistics-contract-BBoFfCDQ.js",
+      "sha256": "97346e2f8f4545198474652fe945849ebd65b5184dfc9dd72b22e81e48058c98"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/reference-C8t2NBCW.js",
+      "sha256": "e12a684043e6eceab42f1850852f2cfda6058dd09e36a0723cd453d4ee18ccdf"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/tooltip-CjlAekM5.js",
+      "sha256": "0c1feaaf23ba82aaf0d1758a7df8a013b63520c6994053b5869661928adfd857"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/standings-metrics-BI3t5g_P.js",
+      "sha256": "6554386dccd8b7b3e9e3069e6addca57ac50e13d7f647fc80ec35b0b15ee4d06"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/public-page-F7UBX1wd.js",
+      "sha256": "ffe96b1ddc9eff90ac381daa9164ff909b972f3631b9034ca93d8e2450954628"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/shell-CIlCwtBg.css",
+      "sha256": "78c377f064466e608cd255556a71ea43032958eab5bc497cfc362bf3df3e11e3"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/boxscore-statistics-contract-BbrQQ_-n.css",
+      "sha256": "755596ec1fdf161f8ea3004f7c060a18a0450f0cda63bec87ffcc56f8a2cfc4f"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/reference-CljPwhh_.css",
+      "sha256": "741c1e39664ab109719883d4bc478eb65192d3364254d66628ef10a2f721c67a"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/public-page-DRx_dD2q.css",
+      "sha256": "a4672130894a63c3700159c0d3ba239252466bfbfe2985bca930a4c640817e4d"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/legacy-BbYuMgc3.css",
+      "sha256": "8f837dcdca5050fe9c99233103786d4f13d27f9b4e2fe86d13867a0a7d87ee19"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/estatisticas-BpRvOOZO.js",
+      "sha256": "2f0527b743d0fa0956db7e297dd2ed52a9bb80545e4de01c309be4a5a1a1a782"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/player-name-DSieFT_I.js",
+      "sha256": "48b0bc17fb13bd906d6ed76c6dfcbf0d2e421d825280dabb9cf25240ebdff4c9"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/metric-layout-C4V-pthu.js",
+      "sha256": "156c13ed5717e5541049d2bb2e7e7b237b84df532aca06769283f610b094c055"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/sort-header-BWCUiNYx.js",
+      "sha256": "0be3832df4bc70a508b2ba0b46b0a12e8c53c14b6d2071f4b076c945210328c4"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/scoresheet-statistics-table-fm9efgoU.js",
+      "sha256": "afd69bc8672289eba525f0213356d9fe4928c588bd41f0ee13062492c5deb438"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/team-filter-Cyc4145B.js",
+      "sha256": "63e8aaf8c78d63e6d2b52a772696073a218bb79182bc9c799fbd3c8e453070ed"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/estatisticas-CP_Wi8g3.css",
+      "sha256": "aa13ab042e2870dc43aa3994b0f4f9fac2883a78d42c415aea9de291cc538d97"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/equipes-CoEvuRah.js",
+      "sha256": "671431f90780317d066c7fc7070c3a11222ac51cb74e95083ba8e76cd10321b9"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/screen-hWYzfSXX.js",
+      "sha256": "d988d9669413519efc22e179481425b1a0be3bc144ea6312a61236404fed82ca"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/screen-CqSbHvCY.js",
+      "sha256": "fad4e2c83edd0ce9388a82abdbc63626b34b2b270d7e79d6e1c40cec9937d3a5"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/screen-yCG7UjWL.css",
+      "sha256": "8e46cb0430bfb6720a777a454566a72d644b4e701171d19fd3e79f628950db28"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/screen-BhixmpFc.css",
+      "sha256": "86bf00807c4a770c4b89baa97438f99ab69b72257e5c451b5b81e086d79ea5bc"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/screen-CCnY_p4Y.css",
+      "sha256": "865ded88ba1837015d9eb030f0970a2184d11bad36306649ac985d55dbc57060"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/equipe-CWjCLOpI.js",
+      "sha256": "5643dae0d379c48e0d9d301302c4e1ce7710767ab15301fcd408b62a2c8db479"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/administration-contract-C0VuC0dj.js",
+      "sha256": "ca4fa1a7aecc70aa4547dfae6eb242da80ed8e90c4ea9d87970610ab8b5455d1"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/publication-contract-B7q_uMyB.js",
+      "sha256": "a3b01f3419d22207367cec7f97a61ed49a90e40644e4107d57e61ec3975eaae4"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/profile-match-5l9CnfBJ.js",
+      "sha256": "31cef5e16e86e8c9a711bd9a5cb74be676ec93af1f5e2cb683657469f0ac6bb1"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/profile-match-CMRIfA3Y.css",
+      "sha256": "e0f86c4e65f34815220afbfc301a39ccf0d018e46db1b7525981a9a8db66335d"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/equipe-BY0WbZTz.css",
+      "sha256": "4a2cc6ce58c1cd779f4f149dea0e4ce505448997cb0520c1bcd2ceecdf7a44ab"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/atleta-CNwpbxU5.js",
+      "sha256": "52c52cc3094af62f6fbe559c0440451659c04355b4818ee4e52b8a6ef38f4a0b"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/jersey-fLbim3OG.js",
+      "sha256": "a51dc658524fa09753c547321107c37531bacb2c4bafd9e3799829ac2a2d7405"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/profile-card-D052uZs-.js",
+      "sha256": "015da5e4026b8a97a494e127aefcfc6b2797d32834bcd064428a5ec4dd5c7191"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/atleta-Bwg2azfe.css",
+      "sha256": "2737edf57082e259a5babd393a6f148d978b030dc2c86a8f6910e67b67a8385f"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/resultado-BiEfZK8Z.js",
+      "sha256": "2df0db47ba3e1ca94aafa1b1183b9134ee8ed6d9a5b06be2291cc0a078bd8853"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/public-view-gttiqMWV.js",
+      "sha256": "e7e938db0c378b67c87eded213e1b449cbbe0223be4765517410323dd371e54c"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/public-view-DRpe3NL_.css",
+      "sha256": "e3fee11c4e61c99754a44e7e3cd15b678d930bac95555e9bb4a4d8a1d41fb427"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/foundation-Liu4eX5P.js",
+      "sha256": "499d02035aec9c056390047d21a52d70965cddfd9d04d657ba88adc55c4ac224"
+    },
+    {
+      "name": "admin",
+      "path": "/assets/foundation-Dyoomr7N.css",
+      "sha256": "2a8f1fcd7ff1f562b8572bda8d8290b4b7c5f24db7992e804279e4999101524d"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/publico-JnBrXb19.js",
+      "sha256": "2ab66ea892be21bb4d095c5b8903dd9f2f305b7fdd223645422154bb69041c02"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/shell-C6I5rj38.js",
+      "sha256": "021f9a05a81442678cf78d943c375b8efd93bb19de38fdbdfff2de2eab10a1cb"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/boxscore-statistics-contract-BBoFfCDQ.js",
+      "sha256": "97346e2f8f4545198474652fe945849ebd65b5184dfc9dd72b22e81e48058c98"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/reference-C8t2NBCW.js",
+      "sha256": "e12a684043e6eceab42f1850852f2cfda6058dd09e36a0723cd453d4ee18ccdf"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/tooltip-CjlAekM5.js",
+      "sha256": "0c1feaaf23ba82aaf0d1758a7df8a013b63520c6994053b5869661928adfd857"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/standings-metrics-BI3t5g_P.js",
+      "sha256": "6554386dccd8b7b3e9e3069e6addca57ac50e13d7f647fc80ec35b0b15ee4d06"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/public-page-F7UBX1wd.js",
+      "sha256": "ffe96b1ddc9eff90ac381daa9164ff909b972f3631b9034ca93d8e2450954628"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/shell-CIlCwtBg.css",
+      "sha256": "78c377f064466e608cd255556a71ea43032958eab5bc497cfc362bf3df3e11e3"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/boxscore-statistics-contract-BbrQQ_-n.css",
+      "sha256": "755596ec1fdf161f8ea3004f7c060a18a0450f0cda63bec87ffcc56f8a2cfc4f"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/reference-CljPwhh_.css",
+      "sha256": "741c1e39664ab109719883d4bc478eb65192d3364254d66628ef10a2f721c67a"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/public-page-DRx_dD2q.css",
+      "sha256": "a4672130894a63c3700159c0d3ba239252466bfbfe2985bca930a4c640817e4d"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/legacy-BbYuMgc3.css",
+      "sha256": "8f837dcdca5050fe9c99233103786d4f13d27f9b4e2fe86d13867a0a7d87ee19"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/estatisticas-BpRvOOZO.js",
+      "sha256": "2f0527b743d0fa0956db7e297dd2ed52a9bb80545e4de01c309be4a5a1a1a782"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/player-name-DSieFT_I.js",
+      "sha256": "48b0bc17fb13bd906d6ed76c6dfcbf0d2e421d825280dabb9cf25240ebdff4c9"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/metric-layout-C4V-pthu.js",
+      "sha256": "156c13ed5717e5541049d2bb2e7e7b237b84df532aca06769283f610b094c055"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/sort-header-BWCUiNYx.js",
+      "sha256": "0be3832df4bc70a508b2ba0b46b0a12e8c53c14b6d2071f4b076c945210328c4"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/scoresheet-statistics-table-fm9efgoU.js",
+      "sha256": "afd69bc8672289eba525f0213356d9fe4928c588bd41f0ee13062492c5deb438"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/team-filter-Cyc4145B.js",
+      "sha256": "63e8aaf8c78d63e6d2b52a772696073a218bb79182bc9c799fbd3c8e453070ed"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/estatisticas-CP_Wi8g3.css",
+      "sha256": "aa13ab042e2870dc43aa3994b0f4f9fac2883a78d42c415aea9de291cc538d97"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/equipes-CoEvuRah.js",
+      "sha256": "671431f90780317d066c7fc7070c3a11222ac51cb74e95083ba8e76cd10321b9"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/screen-hWYzfSXX.js",
+      "sha256": "d988d9669413519efc22e179481425b1a0be3bc144ea6312a61236404fed82ca"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/screen-CqSbHvCY.js",
+      "sha256": "fad4e2c83edd0ce9388a82abdbc63626b34b2b270d7e79d6e1c40cec9937d3a5"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/screen-yCG7UjWL.css",
+      "sha256": "8e46cb0430bfb6720a777a454566a72d644b4e701171d19fd3e79f628950db28"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/screen-BhixmpFc.css",
+      "sha256": "86bf00807c4a770c4b89baa97438f99ab69b72257e5c451b5b81e086d79ea5bc"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/screen-CCnY_p4Y.css",
+      "sha256": "865ded88ba1837015d9eb030f0970a2184d11bad36306649ac985d55dbc57060"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/equipe-CWjCLOpI.js",
+      "sha256": "5643dae0d379c48e0d9d301302c4e1ce7710767ab15301fcd408b62a2c8db479"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/administration-contract-C0VuC0dj.js",
+      "sha256": "ca4fa1a7aecc70aa4547dfae6eb242da80ed8e90c4ea9d87970610ab8b5455d1"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/publication-contract-B7q_uMyB.js",
+      "sha256": "a3b01f3419d22207367cec7f97a61ed49a90e40644e4107d57e61ec3975eaae4"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/profile-match-5l9CnfBJ.js",
+      "sha256": "31cef5e16e86e8c9a711bd9a5cb74be676ec93af1f5e2cb683657469f0ac6bb1"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/profile-match-CMRIfA3Y.css",
+      "sha256": "e0f86c4e65f34815220afbfc301a39ccf0d018e46db1b7525981a9a8db66335d"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/equipe-BY0WbZTz.css",
+      "sha256": "4a2cc6ce58c1cd779f4f149dea0e4ce505448997cb0520c1bcd2ceecdf7a44ab"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/atleta-CNwpbxU5.js",
+      "sha256": "52c52cc3094af62f6fbe559c0440451659c04355b4818ee4e52b8a6ef38f4a0b"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/jersey-fLbim3OG.js",
+      "sha256": "a51dc658524fa09753c547321107c37531bacb2c4bafd9e3799829ac2a2d7405"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/profile-card-D052uZs-.js",
+      "sha256": "015da5e4026b8a97a494e127aefcfc6b2797d32834bcd064428a5ec4dd5c7191"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/atleta-Bwg2azfe.css",
+      "sha256": "2737edf57082e259a5babd393a6f148d978b030dc2c86a8f6910e67b67a8385f"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/resultado-BiEfZK8Z.js",
+      "sha256": "2df0db47ba3e1ca94aafa1b1183b9134ee8ed6d9a5b06be2291cc0a078bd8853"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/public-view-gttiqMWV.js",
+      "sha256": "e7e938db0c378b67c87eded213e1b449cbbe0223be4765517410323dd371e54c"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/public-view-DRpe3NL_.css",
+      "sha256": "e3fee11c4e61c99754a44e7e3cd15b678d930bac95555e9bb4a4d8a1d41fb427"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/foundation-Liu4eX5P.js",
+      "sha256": "499d02035aec9c056390047d21a52d70965cddfd9d04d657ba88adc55c4ac224"
+    },
+    {
+      "name": "preview",
+      "path": "/assets/foundation-Dyoomr7N.css",
+      "sha256": "2a8f1fcd7ff1f562b8572bda8d8290b4b7c5f24db7992e804279e4999101524d"
+    }
+  ],
+  "fixed": {
+    "status": 200,
+    "source": "pr91-53e177d-on-039d78a"
+  }
+}

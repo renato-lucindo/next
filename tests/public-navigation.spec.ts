@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { publicNavigationFixture } from "./fixtures/public-navigation";
+import {
+  publicNavigationFixture,
+  submitPublicSearch,
+} from "./fixtures/public-navigation";
 import { disputeLink, publicSections } from "../src/public-ui/catalog-contract";
 const origin = "http://127.0.0.1:5174";
 
@@ -52,9 +55,7 @@ test("descoberta hierárquica, teclado e quatro seções preservam a disputa", a
     fullPage: true,
   });
   await page.getByRole("combobox", { name: /Buscar competições/ }).fill(c.name);
-  await page
-    .getByRole("button", { name: "Buscar na base", exact: true })
-    .click();
+  await submitPublicSearch(page);
   const target = page.locator(
     `.public-search-entity a[href="${disputeLink(f.source.disputeId)}"]`,
   );
@@ -106,15 +107,21 @@ test("detalhes de atletas, equipes e jogos retornam à consulta compartilhável"
   ).toBeVisible();
   await expect(page).toHaveURL(/returnTo=/);
   await page.reload();
-  await page.getByRole("link", { name: /^Voltar à origem/ }).click();
+  await page
+    .getByRole("navigation", { name: "Seções da disputa" })
+    .getByRole("link", { name: "Jogadores", exact: true })
+    .click();
   await expect(table).toBeVisible();
   const source = page.url();
   await table.locator('a[href^="/equipe.html"]').first().click();
   await expect(
-    page.getByRole("navigation", { name: "Seções da equipe" }),
+    page.getByRole("tablist", { name: "Seções do perfil da equipe" }),
   ).toBeVisible();
   await page.reload();
-  await page.getByRole("link", { name: /^Voltar à origem/ }).click();
+  await page
+    .getByRole("navigation", { name: "Seções da disputa" })
+    .getByRole("link", { name: "Jogadores", exact: true })
+    .click();
   expect(page.url()).toBe(source);
   await page.goto(origin + disputeLink(f.source.disputeId, "jogos"));
   await expect(
@@ -135,7 +142,7 @@ test("detalhes de atletas, equipes e jogos retornam à consulta compartilhável"
     fullPage: false,
   });
   await page.reload();
-  await page.getByRole("link", { name: /^Voltar à origem/ }).click();
+  await page.locator(".public-return a").click();
   await expect(
     page.getByRole("heading", { name: "Jogos publicados", exact: true }),
   ).toBeVisible();
@@ -146,9 +153,9 @@ test("detalhes de atletas, equipes e jogos retornam à consulta compartilhável"
   for (const side of ["home", "away"]) {
     await row.locator(`.public-game-${side} a`).click();
     await expect(
-      page.getByRole("navigation", { name: "Seções da equipe" }),
+      page.getByRole("tablist", { name: "Seções do perfil da equipe" }),
     ).toBeVisible();
-    await page.getByRole("link", { name: /^Voltar à origem/ }).click();
+    await page.locator(".public-return a").click();
     expect(page.url()).toBe(gamesSource);
   }
 });
@@ -170,16 +177,13 @@ test("busca pública repete o mesmo termo após falha transitória", async ({
   await page.goto(origin + "/publico.html");
   const name = f.source.games[0].snapshot.facts.players[0].person.name;
   await page.getByRole("combobox", { name: /Buscar competições/ }).fill(name);
-  const submit = page.getByRole("button", {
-    name: "Buscar na base",
-    exact: true,
-  });
-  await submit.click();
+  const submit = () => submitPublicSearch(page);
+  await submit();
   await expect(page.getByRole("alert")).toContainText(
     "Não foi possível buscar agora",
   );
   const failedUrl = page.url();
-  await submit.click();
+  await submit();
   await expect(
     page.locator('.public-search-entity-list a[href^="/atleta.html"]').first(),
   ).toBeVisible();
@@ -195,9 +199,7 @@ test("busca global encontra equipes e jogadores sem buscar jogos", async ({
   await page.goto(origin + "/publico.html");
   const name = f.source.games[0].snapshot.facts.players[0].person.name;
   await page.getByRole("combobox", { name: /Buscar competições/ }).fill(name);
-  await page
-    .getByRole("button", { name: "Buscar na base", exact: true })
-    .click();
+  await submitPublicSearch(page);
   await expect(
     page.locator('.public-search-entity-list a[href^="/atleta.html"]').first(),
   ).toBeVisible();
@@ -211,9 +213,7 @@ test("busca global encontra equipes e jogadores sem buscar jogos", async ({
   await page
     .getByRole("combobox", { name: /Buscar competições/ })
     .fill(f.games[0].game.home.name);
-  await page
-    .getByRole("button", { name: "Buscar na base", exact: true })
-    .click();
+  await submitPublicSearch(page);
   await expect(
     page.locator('.public-search-entity-list a[href^="/equipe.html"]').first(),
   ).toBeVisible();
@@ -226,7 +226,7 @@ test("painel da edição atual preserva cada aba e o histórico", async ({
   page,
 }, info) => {
   const f = await publicNavigationFixture(page);
-  const toggle = page.locator(".public-competition-trigger");
+  const toggle = page.locator(".public-competition-trigger").nth(2);
   const panel = page.getByRole("navigation", { name: "Disputas da edição" });
   const nav = page.getByRole("navigation", { name: "Seções da disputa" });
   const alternative = f.games.find((g) => g.context.category === "Sub-14")!;
@@ -252,7 +252,7 @@ test("painel da edição atual preserva cada aba e o histórico", async ({
     await expect(
       panel.getByRole("link", { name: "Ver todos os campeonatos" }),
     ).toHaveAttribute("href", "/publico.html");
-    expect((await nav.boundingBox())!.y).toBeGreaterThan(before!.y);
+    expect((await nav.boundingBox())!.y).toBe(before!.y);
     const link = panel.getByRole("link", { name: "Sub-14", exact: true });
     await link.focus();
     await page.keyboard.press("Escape");
@@ -291,17 +291,13 @@ test("vazio, erro e contexto inválido oferecem recuperação sem bloquear outra
   await page
     .getByRole("combobox", { name: /Buscar competições/ })
     .fill(f.source.games[0].snapshot.facts.players[0].person.name);
-  await page
-    .getByRole("button", { name: "Buscar na base", exact: true })
-    .click();
+  await submitPublicSearch(page);
   await expect(
     page.locator('.public-search-entity-list a[href^="/atleta.html"]').first(),
   ).toBeVisible();
   f.state.failed = false;
   await page.getByRole("combobox", { name: /Buscar competições/ }).fill("");
-  await page
-    .getByRole("button", { name: "Buscar na base", exact: true })
-    .click();
+  await submitPublicSearch(page);
   await page.getByRole("button", { name: "Tentar novamente" }).click();
   await expect(page.locator(".competition-catalog")).toBeVisible();
   f.state.missing = true;
@@ -330,9 +326,7 @@ test("perfil independente pode ser descoberto e retornar à busca sem catálogo 
   await page.goto(origin + "/publico.html");
   const name = f.source.games[0].snapshot.facts.players[0].person.name;
   await page.getByRole("combobox", { name: /Buscar competições/ }).fill(name);
-  await page
-    .getByRole("button", { name: "Buscar na base", exact: true })
-    .click();
+  await submitPublicSearch(page);
   await page
     .locator('.public-search-entity-list a[href^="/atleta.html"]')
     .first()
@@ -344,7 +338,7 @@ test("perfil independente pode ser descoberto e retornar à busca sem catálogo 
     page.getByRole("navigation", { name: "Seções da disputa" }),
   ).toHaveCount(0);
   await page.reload();
-  await page.getByRole("link", { name: /^Voltar à origem/ }).click();
+  await page.locator(".public-return a").click();
   await expect(
     page.getByRole("combobox", { name: /Buscar competições/ }),
   ).toHaveValue(name);
@@ -363,7 +357,7 @@ test("axe, foco visível, reflow 320px e zoom 200%", async ({ page }, info) => {
     .analyze();
   expect(scan.violations).toEqual([]);
   await page.goto(origin + disputeLink(f.source.disputeId));
-  await page.locator(".public-competition-trigger").click();
+  await page.locator(".public-competition-trigger").first().click();
   const catalogLink = page.getByRole("link", {
     name: "Ver todos os campeonatos",
   });

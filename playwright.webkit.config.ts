@@ -4,18 +4,18 @@ import base from "./playwright.config";
 // WebKit on Windows does not expose CSS overscroll-behavior. CI uses macOS.
 export default defineConfig({
   ...base,
-  grep: /Equipes|bordas|barra superior|súmula desktop|boxscore conserva|rótulos PP%|partida aceita|recortes atualizam|máximos e totais|alinhamento, DNP/,
+  grep: /refinamento público|Equipes|bordas|barra superior|súmula desktop|boxscore conserva|rótulos PP%|partida aceita|recortes atualizam|máximos e totais|alinhamento, DNP/,
   projects: [
     {
       name: "webkit-desktop",
       testMatch:
-        /(?:player-statistics-(boundaries|refinement|desktop)|team-refinement|public-game-detail)\.spec\.ts/,
+        /(?:public-interface-cleanup|public-mobile-tables|public-navigation-refinement|player-statistics-(boundaries|refinement|desktop)|team-refinement|public-game-detail)\.spec\.ts/,
       use: { browserName: "webkit", viewport: { width: 1366, height: 768 } },
     },
     {
       name: "webkit-mobile",
       testMatch:
-        /(?:player-statistics-refinement|team-refinement|public-game-detail)\.spec\.ts/,
+        /(?:public-interface-cleanup|public-mobile-tables|public-navigation-refinement|player-statistics-refinement|team-refinement|public-game-detail)\.spec\.ts/,
       use: {
         browserName: "webkit",
         viewport: { width: 390, height: 844 },
