@@ -1,0 +1,37 @@
+{
+  "head": "394b3a359b70f94c471c2d30ea37bbc2993abf36",
+  "run": 46429143363,
+  "conclusion": "failure",
+  "gate": "success",
+  "unitPassed": 867,
+  "design": "success",
+  "chromium": {
+    "passed": 1017,
+    "failed": 6,
+    "preExistingSkipped": 125
+  },
+  "webkit": {
+    "passed": 139,
+    "failed": 1
+  },
+  "fixSource": "2e332c290475641ccec4b1d6b314a6c5060c6974",
+  "density": {
+    "before": 448,
+    "after": 380,
+    "limitUnchanged": 400
+  },
+  "localFollowup": {
+    "focused": 51,
+    "consumersChromium": 174,
+    "preExistingSkipped": 8,
+    "uiGate": "PASS"
+  },
+  "causes": [
+    "removed Campeonatos shortcut",
+    "compact team game header and campaign column",
+    "extra brand header row",
+    "bounded panel height and natural content flow",
+    "macOS native select Home key automation"
+  ],
+  "followupWebkitPassed": 80
+}
