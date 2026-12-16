@@ -309,6 +309,17 @@ describe("printable scoresheet model", () => {
     expect(m.running.away.map((r) => r.scoreless)).toEqual([["red"], []]);
   });
 
+  it("orders jerseys 0, 1 ... 99 and 00 last", () => {
+    const data = input([]);
+    const jerseys = ["00", "99", "0"];
+    data.sheet.document.participants
+      .filter((p) => p.side === "home")
+      .forEach((p, i) => (p.jersey = jerseys[i]));
+    expect(
+      buildPrintModel(data).teams.home.players.map((p) => p.jersey),
+    ).toEqual(["0", "99", "00"]);
+  });
+
   it("collects scout points per period and foul counts", () => {
     const m = buildPrintModel(
       input(

@@ -174,8 +174,10 @@ function brDate(iso: string | null): string {
 function clock(iso: string | null): string {
   return iso ? iso.slice(11, 16) : "";
 }
+// Basketball jersey order: 0, 1, 2 ... 98, 99, 00.
+const jerseyRank = (j: string) => (j === "00" ? 100 : Number(j));
 function jerseyOrder(a: string, b: string): number {
-  return Number(a) - Number(b) || a.length - b.length;
+  return jerseyRank(a) - jerseyRank(b);
 }
 
 export function buildPrintModel(
