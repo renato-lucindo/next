@@ -120,6 +120,7 @@ describe("printable scoresheet model", () => {
         ink: "red",
         periodEnd: false,
         gameEnd: false,
+        scoreless: [],
       },
       {
         score: 5,
@@ -128,6 +129,7 @@ describe("printable scoresheet model", () => {
         ink: "red",
         periodEnd: true,
         gameEnd: false,
+        scoreless: [],
       },
       {
         score: 6,
@@ -136,6 +138,8 @@ describe("printable scoresheet model", () => {
         ink: "blue",
         periodEnd: true,
         gameEnd: true,
+        // Quarters 3 and 4 without points: stacked closing lines.
+        scoreless: ["red", "blue"],
       },
     ]);
     expect(m.running.away.map((r) => [r.score, r.periodEnd])).toEqual([
@@ -237,6 +241,72 @@ describe("printable scoresheet model", () => {
       "GD",
     ]);
     expect(m.teams.home.players[0].fouls.map((f) => f.code)).toEqual(["D2"]);
+  });
+
+  it("writes GD after the fifth foul and fills fights with F", () => {
+    const m = buildPrintModel(
+      input([
+        ["home", 1, "4", "T1"],
+        ["home", 1, "4", "P"],
+        ["home", 2, "4", "P"],
+        ["home", 2, "4", "P2"],
+        ["home", 4, "4", "T1"],
+        ["home", 3, "7", "P"],
+        ["home", 3, "7", "F"],
+        ["away", 3, "5", "D2"],
+        ["away", 3, "5", "F"],
+        ["away", 3, "C", "B2"],
+        ["away", 3, "C", "F"],
+      ]),
+    );
+    const codes = (marks: { code: string }[]) => marks.map((x) => x.code);
+    const [ana, bia] = m.teams.home.players;
+    expect(codes(ana.fouls)).toEqual(["T1", "P", "P", "P2", "T1", "GD"]);
+    expect(ana.halfFouls).toBe(4);
+    // Left the bench (Art. 39): D, then F in every remaining space.
+    expect(codes(bia.fouls)).toEqual(["P", "D", "F", "F", "F"]);
+    expect(codes(m.teams.away.players[0].fouls)).toEqual([
+      "D2",
+      "F",
+      "F",
+      "F",
+      "F",
+    ]);
+    expect(codes(m.teams.away.coach.fouls)).toEqual(["B2", "D", "F"]);
+    // Fighting disqualifications are not team fouls.
+    expect(m.teams.home.teamFouls).toEqual([2, 2, 1, 1]);
+    expect(m.teams.away.teamFouls).toEqual([0, 0, 0, 0]);
+    expect(bia.foulCount).toBe(2);
+  });
+
+  it("writes DF after the last box for an excluded player in a fight", () => {
+    const five: Ev[] = Array.from({ length: 5 }, () => ["home", 2, "4", "P"]);
+    const m = buildPrintModel(input([...five, ["home", 3, "4", "F"]]));
+    expect(m.teams.home.players[0].fouls.map((x) => x.code)).toEqual([
+      "P",
+      "P",
+      "P",
+      "P",
+      "P",
+      "DF",
+    ]);
+  });
+
+  it("closes scoreless periods, also before the first basket", () => {
+    const m = buildPrintModel(
+      input([
+        ["home", 1, "4", "2"],
+        ["home", 3, "4", "2"],
+        ["away", 2, "5", "2"],
+        ["away", 4, "5", "2"],
+      ]),
+    );
+    expect(m.running.home.map((r) => r.scoreless)).toEqual([
+      ["blue"],
+      ["blue"],
+    ]);
+    expect(m.scorelessStart).toEqual({ home: [], away: ["red"] });
+    expect(m.running.away.map((r) => r.scoreless)).toEqual([["red"], []]);
   });
 
   it("collects scout points per period and foul counts", () => {

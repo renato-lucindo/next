@@ -63,6 +63,11 @@ export interface RunningMark {
   periodEnd: boolean;
   /** Final basket of the game: two lines and a diagonal closing the column. */
   gameEnd: boolean;
+  /**
+   * Scoreless periods right after this basket: each one gets its own closing
+   * line, drawn right under the previous one, in the colour of that period.
+   */
+  scoreless: Ink[];
 }
 export interface PrintModel {
   title: string;
@@ -86,6 +91,8 @@ export interface PrintModel {
   };
   teams: { home: PrintTeam; away: PrintTeam };
   running: { home: RunningMark[]; away: RunningMark[] };
+  /** Scoreless periods before a team's first basket (lines under the header). */
+  scorelessStart: { home: Ink[]; away: Ink[] };
   partials: { label: string; home: number | null; away: number | null }[];
   winner: string;
   rules: PrintRules;
@@ -118,6 +125,12 @@ export function classifyFoul(
   target: string,
   rules: PrintRules,
 ): Classified | null {
+  // Art. 39 (fighting): "F" disqualifies a person who left the bench area.
+  // The scoresheet shows a D and fills the remaining spaces with F.
+  if (code.trim().toUpperCase() === "F")
+    return JERSEY.test(target) || target === "C" || target === "AT"
+      ? { kind: "F", counts: false }
+      : null;
   if (rules === "FIBA_2024") {
     const foul = parseFoul(code, target);
     if (!foul) return null;
@@ -186,8 +199,73 @@ export function buildPrintModel(
   );
   const events = [...doc.events].sort((a, b) => a.period - b.period);
 
+  /**
+   * Marks of one row of boxes (FIBA 4.5.4): a GD goes in the space after the
+   * fouls; after a fighting disqualification every remaining space gets an F.
+   * When the boxes are full, one more mark is written right after the last
+   * box (e.g. GD or DF after five fouls).
+   */
+  type Event = (typeof events)[number];
+  type Slot = PrintMark & { period: number; fight?: boolean; team?: boolean };
+  const plain = ({ code, ink: i, circled }: Slot): PrintMark => ({
+    code,
+    ink: i,
+    ...(circled ? { circled } : {}),
+  });
+  const rowMarks = (
+    own: Event[],
+    boxes: number,
+    disqualified: (kinds: Classified[]) => boolean,
+  ) => {
+    const seq: Slot[] = [];
+    const kinds: Classified[] = [];
+    for (const e of own) {
+      const k = foul(e.code, e.target);
+      if (!k) continue;
+      if (k.kind === "F") {
+        const prev = seq[seq.length - 1];
+        // A D in the same period followed by F: actively involved in the
+        // fight. Art. 39 fouls do not count as team fouls.
+        if (prev && /^D/u.test(prev.code) && prev.period === e.period) {
+          prev.fight = true;
+          prev.team = false;
+        } else
+          seq.push({
+            code: "D",
+            ink: ink(e.period),
+            period: e.period,
+            fight: true,
+          });
+        continue;
+      }
+      kinds.push(k);
+      seq.push({ ...mark(e), period: e.period, team: true });
+    }
+    const last = seq[seq.length - 1];
+    if (last && disqualified(kinds))
+      seq.push({ code: "GD", ink: last.ink, period: last.period });
+    const out: Slot[] = [];
+    for (const m of seq) {
+      if (out.length > boxes) break;
+      out.push(m);
+      if (!m.fight) continue;
+      const at = out.length - 1;
+      const f = { code: "F", ink: m.ink, period: m.period };
+      if (at < boxes - 1) while (out.length < boxes) out.push(f);
+      else if (at === boxes - 1) out.push(f);
+      else out[at] = { ...m, code: `${m.code}F` };
+    }
+    return {
+      marks: out.slice(0, boxes + 1).map(plain),
+      half: out.slice(0, boxes).filter((m) => m.period <= 2).length,
+      count: seq.filter((m) => m.code !== "GD").length,
+      teamFoulPeriods: seq.filter((m) => m.team).map((m) => m.period),
+    };
+  };
+
   const team = (side: Side): PrintTeam => {
     const staffIds = doc.staff[side];
+    const teamFouls: [number, number, number, number] = [0, 0, 0, 0];
     const snapshot = sheet.staff[side];
     const players = doc.participants
       .filter((p) => p.side === side)
@@ -201,18 +279,18 @@ export function buildPrintModel(
               e.playerRosterEntryId === p.rosterEntryId),
         );
         const own = mine.filter((e) => foul(e.code, e.target) !== null);
-        const fouls: PrintMark[] = own.map(mark);
-        const kinds = own.map((e) => foul(e.code, e.target));
         // GD follows a combination of two fouls that count towards it
         // (2024: technical/unsportsmanlike; 2026: technical/flagrant).
-        const ejected = kinds.filter((k) => k?.counts).length >= 2;
+        const row = rowMarks(
+          own,
+          5,
+          (k) => k.filter((x) => x.counts).length >= 2,
+        );
+        for (const period of row.teamFoulPeriods)
+          teamFouls[Math.min(period, 4) - 1]++;
         const points = Array<number>(doc.periods).fill(0);
         for (const e of mine)
           if (/^[123]$/u.test(e.code)) points[e.period - 1] += Number(e.code);
-        if (ejected && fouls.length < 5) {
-          const last = own[own.length - 1];
-          fouls.push({ code: "GD", ink: ink(last?.period ?? 1) });
-        }
         return {
           registration: person
             ? (input.federationRegistrations[person.id] ?? "")
@@ -222,43 +300,36 @@ export function buildPrintModel(
           captain: staffIds.captainRosterEntryId === p.rosterEntryId,
           starter: p.starter,
           played: p.played,
-          fouls: fouls.slice(0, 5),
-          halfFouls: Math.min(own.filter((e) => e.period <= 2).length, 5),
-          foulCount: own.length,
+          fouls: row.marks,
+          halfFouls: row.half,
+          foulCount: row.count,
           points,
         };
       })
       .sort((a, b) => jerseyOrder(a.jersey, b.jersey));
     const staffRow = (name: string, targets: string[]): PrintStaffRow => {
       const own = events.filter(
-        (e) => e.side === side && targets.includes(e.target),
+        (e) =>
+          e.side === side &&
+          targets.includes(e.target) &&
+          foul(e.code, e.target) !== null,
       );
-      const fouls = own.map(mark);
-      const kinds = own.map((e) => foul(e.code, e.target)?.kind);
-      const c = kinds.filter((k) => k === "C").length,
-        b = kinds.filter((k) => k === "B").length;
-      if ((c >= 2 || c + b >= 3) && !kinds.includes("D") && fouls.length < 3)
-        fouls.push({ code: "GD", ink: ink(own[own.length - 1].period) });
-      return {
-        name,
-        fouls: fouls.slice(0, 3),
-        halfFouls: Math.min(own.filter((e) => e.period <= 2).length, 3),
-      };
+      const row = rowMarks(own, 3, (k) => {
+        const c = k.filter((x) => x.kind === "C").length,
+          b = k.filter((x) => x.kind === "B").length;
+        return (c >= 2 || c + b >= 3) && !k.some((x) => x.kind === "D");
+      });
+      return { name, fouls: row.marks, halfFouls: row.half };
     };
     const timeouts = events.filter((e) => e.side === side && e.target === "TO");
     const to = (keep: (period: number) => boolean) =>
       timeouts
         .filter((e) => keep(e.period))
         .map((e) => ({ minute: e.code, ink: ink(e.period) }));
-    const teamFouls: [number, number, number, number] = [0, 0, 0, 0];
     const periods = Array<number>(doc.periods).fill(0);
-    for (const e of events) {
-      if (e.side !== side) continue;
-      if (/^[123]$/u.test(e.code) && JERSEY.test(e.target))
+    for (const e of events)
+      if (e.side === side && /^[123]$/u.test(e.code) && JERSEY.test(e.target))
         periods[e.period - 1] += Number(e.code);
-      else if (JERSEY.test(e.target) && foul(e.code, e.target))
-        teamFouls[Math.min(e.period, 4) - 1]++;
-    }
     return {
       label: side === "home" ? "A" : "B",
       name: input[side].name,
@@ -313,8 +384,10 @@ export function buildPrintModel(
       ink: ink(e.period),
       periodEnd: false,
       gameEnd: false,
+      scoreless: [],
     });
   }
+  const scorelessStart = { home: [] as Ink[], away: [] as Ink[] };
   // Mark the last basket of each period per team.
   for (const side of sides) {
     const scoring = events.filter(
@@ -327,6 +400,17 @@ export function buildPrintModel(
     });
     const last = running[side][running[side].length - 1];
     if (last) last.gameEnd = true;
+    // A period without points still gets its closing line, stacked under
+    // the line of the period before it (or under the header).
+    for (let period = 1; period <= doc.periods; period++) {
+      if (scoring.some((e) => e.period === period)) continue;
+      let i = -1;
+      scoring.forEach((e, k) => {
+        if (e.period < period) i = k;
+      });
+      if (i < 0) scorelessStart[side].push(ink(period));
+      else running[side][i].scoreless.push(ink(period));
+    }
   }
 
   const home = team("home"),
@@ -357,6 +441,8 @@ export function buildPrintModel(
     present.total = 20;
     running.home = [];
     running.away = [];
+    scorelessStart.home = [];
+    scorelessStart.away = [];
     notes = `Jogo perdido por W.O.: a equipe ${absent.label} (${absent.name}) não se apresentou. Resultado 20 x 0 para a equipe ${present.label}.`;
   }
   const partials: PrintModel["partials"] = [1, 2, 3, 4].map((p) => ({
@@ -399,6 +485,7 @@ export function buildPrintModel(
     },
     teams: { home, away },
     running,
+    scorelessStart,
     partials,
     winner:
       home.total === away.total

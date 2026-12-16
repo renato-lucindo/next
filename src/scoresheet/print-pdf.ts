@@ -221,10 +221,16 @@ function labelled(
   });
 }
 
-function header(c: Canvas, m: PrintModel, logo?: PDFImage) {
+function header(
+  c: Canvas,
+  m: PrintModel,
+  logo?: PDFImage,
+  subtitle = "SÚMULA",
+  endTime = false,
+) {
   if (logo) c.image(logo, M + 4, 17, 38);
   c.text(m.title, W / 2, 30, 16, { bold: true, align: "center" });
-  c.text("SÚMULA", W / 2, 46, 8, { bold: true, align: "center" });
+  c.text(subtitle, W / 2, 46, 8, { bold: true, align: "center" });
   labelled(c, "Equipe A:", m.teams.home.name, M, 64, 262, 9);
   labelled(c, "Equipe B:", m.teams.away.name, 296, 64, W - M - 296, 9);
   c.line(M, 72, W - M, 72, 0.8, BLACK);
@@ -238,7 +244,10 @@ function header(c: Canvas, m: PrintModel, logo?: PDFImage) {
   labelled(c, "Sexo:", h.gender, 250, 96, 75);
   labelled(c, "Jogo:", h.number, 330, 96, 90);
   labelled(c, "Fiscal 1:", o.umpire1, 425, 96, W - M - 425, 7, true);
-  labelled(c, "Local:", h.venue, M, 110, 400);
+  if (endTime) {
+    labelled(c, "Local:", h.venue, M, 110, 300);
+    labelled(c, "Hora final:", h.endTime, 330, 110, 90, 7, true);
+  } else labelled(c, "Local:", h.venue, M, 110, 400);
   labelled(c, "Fiscal 2:", o.umpire2, 425, 110, W - M - 425, 7, true);
   c.line(M, 118, W - M, 118, 0.8, BLACK);
 }
@@ -419,8 +428,9 @@ function teamBlock(c: Canvas, t: PrintTeam, top: number, played: boolean) {
       c.line(cx + 2.6, mid - 2.6, cx - 2.6, mid + 2.6, 0.9, BLUE);
       // Starting five: the scorer circles the x in red.
       if (p.starter) c.circle(cx, mid, 4.6, RED);
-      foulCells(c, p.fouls, xs.fouls, y, foulW);
-      if (played) closeFouls(c, p.fouls.length, 5, xs.fouls, y, foulW);
+      foulCells(c, p.fouls, 5, xs.fouls, y, foulW);
+      if (played)
+        closeFouls(c, Math.min(p.fouls.length, 5), 5, xs.fouls, y, foulW);
     } else {
       // Did not enter the court: line through the unused boxes.
       c.line(xs.e + 2, mid, right - 2, mid, 0.9, BLUE);
@@ -493,11 +503,20 @@ function teamBlock(c: Canvas, t: PrintTeam, top: number, played: boolean) {
 function foulCells(
   c: Canvas,
   marks: PrintMark[],
+  boxes: number,
   x: number,
   y: number,
   w: number,
 ) {
   marks.forEach((m, i) => {
+    if (i >= boxes) {
+      // Full row: written right after the last box (e.g. GD, DF).
+      c.text(m.code, x + w * boxes + 1.2, y + ROW / 2, 5, {
+        bold: true,
+        color: color(m.ink),
+      });
+      return;
+    }
     const cx = x + w * i + w / 2,
       cy = y + ROW / 2;
     // Free throws are written small beside the letter, as on paper (P₂).
@@ -565,8 +584,8 @@ function staffRow(
     bold: true,
     maxWidth: foulsX - nameX - 3,
   });
-  foulCells(c, row.fouls, foulsX, y, foulW);
-  if (played) closeFouls(c, row.fouls.length, 3, foulsX, y, foulW);
+  foulCells(c, row.fouls, 3, foulsX, y, foulW);
+  if (played) closeFouls(c, Math.min(row.fouls.length, 3), 3, foulsX, y, foulW);
 }
 
 // Running score: 4 groups of 40 rows, each group [A jersey | A | B | B jersey].
@@ -578,6 +597,7 @@ function runningScore(
   c: Canvas,
   running: { home: RunningMark[]; away: RunningMark[] },
   offset: number,
+  scorelessStart: PrintModel["scorelessStart"],
 ) {
   c.text("CONTAGEM DE PONTOS", RS_X + RS_W / 2, RS_TOP + 5, 8, {
     bold: true,
@@ -647,25 +667,27 @@ function runningScore(
       });
       if (m.points === 3) c.circle(jerX + cell / 2, midY, 4.8, ink);
       if (m.periodEnd || m.gameEnd) {
-        // Closure: thick circle on the score and thick line under the
-        // score and the player's number.
+        // Closure: thick circle on the score and thick lines under the
+        // score and the player's number, one per period closed here (a
+        // scoreless period gets its own line right under the previous one).
+        // On the last row of a column the lines stack upwards, inside it.
         c.circle(numX + cell / 2, midY, 5.2, ink);
         c.circle(numX + cell / 2, midY, 5.6, ink);
-        const x1 = half(at.gx);
-        c.line(x1, at.y + RS_ROW, x1 + groupW / 2, at.y + RS_ROW, 1.6, ink);
-      }
-      if (m.gameEnd) {
-        // End of game: second line and a diagonal closing the rest of this
-        // column only.
-        const x1 = half(at.gx);
-        // On the last row of a column the second line goes just above the
-        // first one, inside the table.
-        const y2 = at.r === 39 ? at.y + RS_ROW - 2.2 : at.y + RS_ROW + 2.2;
-        c.line(x1, y2, x1 + groupW / 2, y2, 1.6, BLUE);
-        if (at.r < 39)
+        const x1 = half(at.gx),
+          base = at.y + RS_ROW,
+          dir = at.r === 39 ? -1 : 1;
+        const inks: RGB[] = [ink, ...m.scoreless.map(color)];
+        // End of game: a second line in the colour of the last period.
+        if (m.gameEnd) inks.push(inks[inks.length - 1]);
+        inks.forEach((lineInk, k) => {
+          const y = base + dir * k * 1.9;
+          c.line(x1, y, x1 + groupW / 2, y, 1.6, lineInk);
+        });
+        // ...and a diagonal closing the rest of this column only.
+        if (m.gameEnd && at.r < 39)
           c.line(
             x1 + 1,
-            at.y + RS_ROW + 3.5,
+            base + (inks.length - 1) * 1.9 + 1.4,
             x1 + groupW / 2 - 1,
             bottom - 1,
             1.2,
@@ -673,6 +695,12 @@ function runningScore(
           );
       }
     }
+    if (offset === 0)
+      scorelessStart[side].forEach((lineInk, k) => {
+        const x1 = half(RS_X),
+          y = top + RS_ROW + 0.8 + k * 1.9;
+        c.line(x1, y, x1 + groupW / 2, y, 1.6, color(lineInk));
+      });
     // A team that never scored closes its first column.
     if (running[side].length === 0 && offset === 0) {
       const gx = half(RS_X);
@@ -795,30 +823,7 @@ function footer(c: Canvas, m: PrintModel, y: number) {
 
 /** Second page: technical summary per team (no playing time). */
 function scoutPage(c: Canvas, m: PrintModel, logo?: PDFImage) {
-  if (logo) c.image(logo, M + 4, 17, 38);
-  c.text(m.title, W / 2, 30, 16, { bold: true, align: "center" });
-  c.text("SCOUT", W / 2, 46, 9, { bold: true, align: "center" });
-  const h = m.header,
-    o = m.officials;
-  labelled(c, "Equipe A:", m.teams.home.name, M, 66, 200, 7.5);
-  labelled(c, "Equipe B:", m.teams.away.name, 226, 66, 170, 7.5);
-  labelled(
-    c,
-    "Categoria:",
-    `${h.category} ${h.gender}`.trim(),
-    402,
-    66,
-    W - M - 402,
-    7.5,
-  );
-  labelled(c, "Competição:", h.competition, M, 82, 200, 7.5);
-  labelled(c, "Data:", h.date, 226, 82, 80, 7.5);
-  labelled(c, "Hora:", h.time, 312, 82, 84, 7.5);
-  labelled(c, "Árbitro:", o.referee, 402, 82, W - M - 402, 7.5);
-  labelled(c, "Local:", h.venue, M, 98, 200, 7.5);
-  labelled(c, "Jogo:", h.number, 226, 98, 80, 7.5);
-  labelled(c, "Fiscal 1:", o.umpire1, 312, 98, 140, 7.5, true);
-  labelled(c, "Fiscal 2:", o.umpire2, 458, 98, W - M - 458, 7.5, true);
+  header(c, m, logo, "SCOUT", true);
 
   const periods = Math.max(
     m.teams.home.periods.length,
@@ -926,7 +931,7 @@ function scoutPage(c: Canvas, m: PrintModel, logo?: PDFImage) {
     c.line(X, ty, X + TW, ty, THICK, BLACK);
     return hy + rows * R;
   };
-  const end = table(m.teams.home, 124);
+  const end = table(m.teams.home, 132);
   table(m.teams.away, end + 16);
 }
 
@@ -953,7 +958,7 @@ export async function renderScoresheetPdf(
   const played = m.forfeit === null;
   const aEnd = teamBlock(c, m.teams.home, 122, played);
   const bEnd = teamBlock(c, m.teams.away, aEnd + 6, played);
-  const rsEnd = runningScore(c, m.running, 0);
+  const rsEnd = runningScore(c, m.running, 0, m.scorelessStart);
   footer(c, m, Math.max(bEnd, rsEnd) + 6);
   c.rect(M - 4, 14, W - 2 * M + 8, H - 28, THICK);
   // Scores above 160 continue on another sheet with only the running score.
@@ -961,7 +966,7 @@ export async function renderScoresheetPdf(
   for (let offset = 160; played && offset < max; offset += 160) {
     const extra = new Canvas(pdf.addPage([W, H]), fonts);
     header(extra, m, logo);
-    runningScore(extra, m.running, offset);
+    runningScore(extra, m.running, offset, m.scorelessStart);
     extra.rect(M - 4, 14, W - 2 * M + 8, H - 28, THICK);
   }
   scoutPage(new Canvas(pdf.addPage([W, H]), fonts), m, logo);
