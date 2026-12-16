@@ -23,7 +23,7 @@ Browser ──HTTP──▶ Worker (src/server/worker.ts, providers em src/<mód
 
 Três formas de função pública coexistem:
 
-1. **Wrapper → `private` DEFINER**: todas as escritas e as leituras administrativas que precisam de tabelas `private`.
+1. **Wrapper → `private` DEFINER**: quase todas as escritas e as leituras administrativas que precisam de tabelas `private`. Exceções de escrita: `save_competition_administration` e `save_dispute_administration` são `SECURITY DEFINER` diretamente em `public` (forma 3), e `es_sync_operation`/`es_transfer_match` são invoker sobre as tabelas `es_*` com RLS do dono.
 2. **Invoker puro sobre tabelas `public`**: leituras administrativas simples (`get_game`, `get_game_sheet`, `list_teams`, `list_roster`…). Dependem da RLS "admin lê"; um usuário autenticado sem admin recebe vazio/nulo ou `PT403`, conforme a função.
 3. **DEFINER público**: leituras anônimas que precisam cruzar visibilidade (`get_public_game_detail`, `get_public_standings`, `search_public_entities*`, `list_public_disputes`, `get_live_competition_source`…) e algumas administrativas (`get_dispute_administration`, `list_admin_*`, `save_*_administration`).
 

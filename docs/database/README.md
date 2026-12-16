@@ -32,7 +32,7 @@ Não há views nos schemas `public`/`private`.
 
 ### Princípios de arquitetura (ADR 005 e seguintes)
 
-1. **Escrita só por comando**: cada operação é uma RPC `public.<ação>(p_command jsonb)` que delega para `private.<ação>` `SECURITY DEFINER`. Ela autoriza (admin fresco), valida, trava, confere versão, grava recibo idempotente e aplica tudo numa transação.
+1. **Escrita só por comando**: cada operação é uma RPC `public.<ação>(p_command jsonb)`; quase todas delegam para `private.<ação>` `SECURITY DEFINER` (exceções: `save_competition_administration`/`save_dispute_administration`, DEFINER direto em `public`, e as `es_*`, invoker com RLS do dono). Ela autoriza (admin fresco), valida, trava, confere versão, grava recibo idempotente e aplica tudo numa transação.
 2. **Leitura administrativa** por RPC ou RLS "admin lê"; **leitura pública** só de projeções explicitamente publicadas (`published_*`) ou de RPCs públicas que filtram por visibilidade.
 3. **Histórico imutável**: publicações, regulamentos, ocorrências, desistências, conquistas, perfis, estatísticas e recibos nunca são editados; criam nova versão e movem um _head_.
 4. **Snapshots da ocasião**: nomes, camisas e participantes ficam congelados em cada súmula/publicação; o cadastro atual não reescreve o passado.
@@ -85,7 +85,7 @@ Contagens diretas: 3 campeonatos, 11 disputas (1 pública `legacy` em andamento,
 
 ### Antes de implementar
 
-1. Procure a RPC existente no [catálogo D](05-funcoes-rpc.md#6-catálogo-das-funções-públicas) e o fluxo em [E](06-fluxos-e-regras.md). Para impressão de súmula, use `get_game_sheet_print` antes de criar outra consulta.
+1. Procure a RPC existente no [catálogo D](05-funcoes-rpc.md#6-catálogo-das-funções-públicas) e o fluxo em [E](06-fluxos-e-regras.md). Para impressão de súmula, avalie `get_game_sheet_print` antes de criar outra consulta, mas ela só existe onde a migration `game_sheet_print` foi aplicada (hoje: DEV e branch `codex/sumula-pdf`, não a `main`); confira com `select to_regprocedure('public.get_game_sheet_print(uuid)')` no ambiente alvo.
 2. Antes de dizer que um dado não existe, procure: colunas `public` **e** `private`, chaves dentro de `document`/`snapshot`/`payload` JSONB, `*_snapshot`, versões históricas e funções `private.*`.
 3. Não confunda: pessoa (`persons`) × atleta (`athletes`) × inscrição (`registrations`) × vínculo (`roster_entries`) × participação no jogo (`participants`/`game_sheet_entries`) × participação publicada (`game_publication_entries`); comissão (`staff_entries`) × arbitragem (`game_official_assignments`); `registration_id` (UUID da inscrição) × registro federativo (6 dígitos) × camisa.
 4. Escreva sempre pela RPC. Nunca faça `insert/update/delete` direto em tabela de domínio, nem com `service_role`.
