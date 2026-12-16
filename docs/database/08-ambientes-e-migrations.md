@@ -2,14 +2,9 @@
 
 ## H1. Ambientes
 
-|                        | DEV                                                  | PROD                                                                                                                                                                                          |
-| ---------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Projeto                | `base-do-basquete-next-dev` (`nizmasjddyrhmevvfviz`) | `base-do-basquete` (`yjnbemfeyjhxhomprlnm`)                                                                                                                                                   |
-| PostgreSQL             | 17.12 (conferido)                                    | não verificado                                                                                                                                                                                |
-| Migrations registradas | 93 (até `20261216035251_game_sheet_print`)           | **não verificado**                                                                                                                                                                            |
-| Inspeção em 16/12/2026 | completa (catálogo, funções, RLS, dados agregados)   | **recusada**: a conexão Supabase desta auditoria respondeu "You do not have permission to perform this action" para `list_migrations` e `execute_sql`. Antes, outro agente registrou timeout. |
+O **único banco em uso** é `base-do-basquete-next-dev` (`nizmasjddyrhmevvfviz`), PostgreSQL 17.12, com 93 migrations registradas (até `20261216035251_game_sheet_print`). Apesar do sufixo `-dev`, é ele que guarda os dados reais.
 
-**Nenhuma diferença DEV × PROD está confirmada.** Não presuma que PROD tem as tabelas `es_*`, `get_game_sheet_print`, o CHECK `crewchief` ou qualquer migration posterior à última aplicada lá. Para comparar, rode no PROD (somente leitura): `select version, name from supabase_migrations.schema_migrations order by 1`, a contagem de tabelas/políticas/funções por schema e o CHECK de `private.game_official_assignments`.
+O projeto `base-do-basquete` (`yjnbemfeyjhxhomprlnm`) está **abandonado** (confirmado pelo responsável em 16/12/2026). Não foi auditado: a conexão Supabase desta auditoria também não tinha permissão nele. Não aplique migrations nem aponte o app para ele.
 
 Extensões no DEV: `plpgsql`, `pg_stat_statements`, `uuid-ossp`, `pgcrypto`, `supabase_vault`. Schemas: `public`, `private`, `auth`, `storage`, `extensions`, `vault`, `realtime`, `graphql`, `graphql_public`, `pgbouncer`, `supabase_migrations`. Bucket: `boxscore-sources` (privado, 10 MiB, `application/pdf`).
 

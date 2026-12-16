@@ -1,6 +1,6 @@
 # Arquitetura do banco — Base do Basquete
 
-Auditoria de **somente leitura** feita em 16/12/2026 no Supabase de desenvolvimento (`nizmasjddyrhmevvfviz`, PostgreSQL 17.12), cruzada com as 86 migrations da `main` (`5c9605b`), as ADRs em `docs/decisoes/` e o código em `src/`. Nenhum dado, schema, função, política ou permissão foi alterado. **Produção (`yjnbemfeyjhxhomprlnm`) não pôde ser consultada** (permissão negada à conexão usada); nada aqui está confirmado para PROD.
+Auditoria de **somente leitura** feita em 16/12/2026 no Supabase de desenvolvimento (`nizmasjddyrhmevvfviz`, PostgreSQL 17.12), cruzada com as 86 migrations da `main` (`5c9605b`), as ADRs em `docs/decisoes/` e o código em `src/`. Nenhum dado, schema, função, política ou permissão foi alterado. Este é o **único banco em uso**: o projeto `yjnbemfeyjhxhomprlnm` está abandonado (confirmado pelo responsável em 16/12/2026) e não foi auditado.
 
 | capítulo                                                  | arquivo                                                      |
 | --------------------------------------------------------- | ------------------------------------------------------------ |
@@ -91,10 +91,10 @@ Contagens diretas: 3 campeonatos, 11 disputas (1 pública `legacy` em andamento,
 4. Escreva sempre pela RPC. Nunca faça `insert/update/delete` direto em tabela de domínio, nem com `service_role`.
 5. Nova regra de cálculo da súmula: implemente no SQL (`compute_sheet_facts_v2` via migration nova) e no motor TS juntos, com testes de paridade; nunca só no TypeScript.
 6. Não altere o formato de `document` sem nova `formatVersion` e compatibilidade com documentos antigos.
-7. Mudança de schema = migration nova (nunca editar aplicada). Funções de leitura no DEV têm autorização permanente (CONTRIBUTING.md); qualquer outra DDL, dado, PROD ou deploy exige autorização explícita.
+7. Mudança de schema = migration nova (nunca editar aplicada). Funções de leitura no DEV têm autorização permanente (CONTRIBUTING.md); qualquer outra DDL, dado ou deploy exige autorização explícita.
 8. Novas RPCs: wrapper `public` invoker + `private` DEFINER com `search_path=''`, `revoke all … from public, anon, authenticated, service_role` e `grant execute` mínimo; `PT403` antes de qualquer leitura; `PT409` para conflito.
 9. Ao ler dados para o público, passe por `game_is_public`/`dispute_is_visible` e nunca inclua campos da lista de [G4](07-seguranca.md#g4-o-que-nunca-sai-para-o-público).
-10. Confirme o ambiente: DEV e PROD não estão comprovadamente sincronizados.
+10. Confirme o ambiente: o único banco em uso é `nizmasjddyrhmevvfviz`; o projeto `yjnbemfeyjhxhomprlnm` está abandonado.
 
 ### Exemplos de chamada (Worker → PostgREST)
 
@@ -121,7 +121,7 @@ POST /rest/v1/rpc/save_game_sheet
 
 ## J. Lacunas e pontos não esclarecidos
 
-1. **Produção não inspecionada.** Migrations, funções, CHECKs, políticas e dados de PROD são desconhecidos. Diferenças DEV × PROD: nenhuma confirmada.
+1. **Projeto `yjnbemfeyjhxhomprlnm` abandonado.** Não é usado e não foi auditado (a conexão também não tinha permissão). O único banco é `nizmasjddyrhmevvfviz`.
 2. **`referee` × `crewchief`** em `private.game_official_assignments` (DEV): CHECK alterado fora das migrations; funções do editor ainda usam `referee`. Origem da mudança e dos 37 registros `crewchief` (provável carga direta) não confirmada. Efeito provável: editor não mostra o árbitro e falha ao salvar com árbitro. Não testado (seria escrita).
 3. **Subsistema `es_*`**: as migrations e o aplicativo cliente não estão no repositório next. Não há fluxo de transferência para `games`/`game_sheets` encontrado no banco; se existir, está fora do banco (outro app/Worker). `es_catalog` foi semeado uma vez a partir de um campeonato.
 4. **`game_sheet_print`** só no DEV e na branch `codex/sumula-pdf`, com timestamp de arquivo diferente do registrado.
@@ -154,7 +154,7 @@ POST /rest/v1/rpc/save_game_sheet
 
 **Riscos para quem for desenvolver**
 
-1. Assumir que PROD = DEV (não verificado).
+1. Usar o projeto abandonado `yjnbemfeyjhxhomprlnm` por engano: o único banco é `nizmasjddyrhmevvfviz`.
 2. Arbitragem no DEV com `crewchief` × `referee`: salvar árbitro pelo editor tende a falhar; ler pelo editor esconde o árbitro.
 3. Confundir `registration_id` com registro federativo, ou `played` com `starter`.
 4. Recalcular placar/faltas em TS e divergir do banco.
