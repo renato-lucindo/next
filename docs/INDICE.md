@@ -59,6 +59,7 @@ Este índice orienta agentes iniciando em novas sessões. Leia o documento que c
 
 ### 3.5 Banco de dados e segurança
 
+0. [`docs/database/`](database/README.md) — arquitetura do banco auditada em 16/12/2026 (DEV): onde está cada dado, RPCs, fluxos, segurança e diferenças entre ambientes. Ler antes de criar consulta, RPC ou migration
 1. [`docs/decisoes/`](decisoes/) — decisões arquiteturais numeradas (001–019); ler apenas as relevantes ao contexto
 2. [`historico/documentacao/analises/ACESSO-ADMINISTRATIVO.md`](../historico/documentacao/analises/ACESSO-ADMINISTRATIVO.md) — evidência histórica de bootstrap concluído (consultar somente se necessário; regra vigente nos ADRs 003/004)
 3. `especificacao/BASE-DO-BASQUETE-ARQUITETURA-20261022/docs/ARQUITETURA.md` — módulos, dependências e segurança
