@@ -113,9 +113,30 @@ describe("printable scoresheet model", () => {
       ]),
     );
     expect(m.running.home).toEqual([
-      { score: 2, jersey: "4", points: 2, ink: "red", periodEnd: false },
-      { score: 5, jersey: "7", points: 3, ink: "red", periodEnd: true },
-      { score: 6, jersey: "4", points: 1, ink: "blue", periodEnd: true },
+      {
+        score: 2,
+        jersey: "4",
+        points: 2,
+        ink: "red",
+        periodEnd: false,
+        gameEnd: false,
+      },
+      {
+        score: 5,
+        jersey: "7",
+        points: 3,
+        ink: "red",
+        periodEnd: true,
+        gameEnd: false,
+      },
+      {
+        score: 6,
+        jersey: "4",
+        points: 1,
+        ink: "blue",
+        periodEnd: true,
+        gameEnd: true,
+      },
     ]);
     expect(m.running.away.map((r) => [r.score, r.periodEnd])).toEqual([
       [1, true],
@@ -154,8 +175,8 @@ describe("printable scoresheet model", () => {
     });
     expect(bia.registration).toBe("");
     expect(carla.played).toBe(false);
-    expect(m.teams.home.coach.name).toBe("Ana Clara (CAP)");
-    expect(m.teams.away.coach.name).toBe("Técnica Visitante");
+    expect(m.teams.home.coach.name).toBe("ANA CLARA (CAP)");
+    expect(m.teams.away.coach.name).toBe("TÉCNICA VISITANTE");
     expect(m.winner).toBe("Mandante");
   });
 
@@ -182,13 +203,40 @@ describe("printable scoresheet model", () => {
       { code: "GD", ink: "red" },
     ]);
     expect(home.teamFouls).toEqual([1, 1, 1, 1]);
+    // Overtime uses the dark pen; the only 2nd-half time-out came in the
+    // last two minutes, so the first box of the 2nd half is ruled out.
     expect(home.timeouts).toEqual({
       first: [{ minute: "4", ink: "blue" }],
       second: [{ minute: "9", ink: "blue" }],
-      extra: [{ minute: "3", ink: "red" }],
+      extra: [{ minute: "3", ink: "blue" }],
+      lateSecondHalf: true,
+    });
+    expect(home.players[0].halfFouls).toBe(1);
+    expect(home.players[1]).toMatchObject({
+      halfFouls: 1,
+      fouls: [
+        { code: "P", ink: "blue" },
+        { code: "P1", ink: "blue" },
+      ],
     });
     expect(m.teams.away.coach.fouls).toEqual([{ code: "C1", ink: "red" }]);
     expect(m.teams.away.teamFouls).toEqual([0, 0, 0, 0]);
+  });
+
+  it("adds GD to coaches by combination and never after a D", () => {
+    const m = buildPrintModel(
+      input([
+        ["away", 1, "C", "C1"],
+        ["away", 2, "C", "C1"],
+        ["home", 3, "4", "D2"],
+      ]),
+    );
+    expect(m.teams.away.coach.fouls.map((f) => f.code)).toEqual([
+      "C1",
+      "C1",
+      "GD",
+    ]);
+    expect(m.teams.home.players[0].fouls.map((f) => f.code)).toEqual(["D2"]);
   });
 
   it("renders a one-page A4 PDF and continues scores above 160", async () => {

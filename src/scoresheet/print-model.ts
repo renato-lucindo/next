@@ -1,4 +1,4 @@
-import { parseFoul, periodColor, type Side } from "../domain/scoresheet";
+import { parseFoul, type Side } from "../domain/scoresheet";
 import type { SheetPrint } from "../games/sheet-print-contract";
 
 export type Ink = "red" | "blue";
@@ -15,10 +15,13 @@ export interface PrintPlayer {
   played: boolean;
   /** Up to five foul boxes, already including a trailing GD when applicable. */
   fouls: PrintMark[];
+  /** Fouls recorded by the end of the 2nd quarter (thick separator). */
+  halfFouls: number;
 }
 export interface PrintStaffRow {
   name: string;
   fouls: PrintMark[];
+  halfFouls: number;
 }
 export interface PrintTimeout {
   minute: string;
@@ -33,7 +36,10 @@ export interface PrintTeam {
   timeouts: {
     first: PrintTimeout[];
     second: PrintTimeout[];
-    extra: PrintTimeout[];
+    /** One box per overtime played (up to 3); null when not granted. */
+    extra: (PrintTimeout | null)[];
+    /** No time-out before the last 2 minutes of the 2nd half: first box ruled out. */
+    lateSecondHalf: boolean;
   };
   /** Player fouls per quarter; extra periods count with the fourth quarter. */
   teamFouls: [number, number, number, number];
@@ -47,6 +53,8 @@ export interface RunningMark {
   ink: Ink;
   /** Last basket of a period for this team: circled and underlined. */
   periodEnd: boolean;
+  /** Final basket of the game: two lines and a diagonal closing the column. */
+  gameEnd: boolean;
 }
 export interface PrintModel {
   title: string;
@@ -74,7 +82,10 @@ export interface PrintModel {
   winner: string;
 }
 
-const ink = (period: number): Ink => periodColor(period);
+// FIBA: red pen in the 1st and 3rd quarters, dark pen in the 2nd, 4th and
+// every overtime (an extension of the 4th quarter).
+export const ink = (period: number): Ink =>
+  period === 1 || period === 3 ? "red" : "blue";
 const sides = ["home", "away"] as const;
 
 function brDate(iso: string | null): string {
@@ -117,9 +128,8 @@ export function buildPrintModel(input: SheetPrint): PrintModel {
           ink: ink(e.period),
         }));
         const kinds = own.map((e) => parseFoul(e.code, e.target)?.kind);
-        const ejected =
-          kinds.includes("D") ||
-          kinds.filter((k) => k === "T" || k === "U").length >= 2;
+        // GD follows a combination of two technical/unsportsmanlike fouls.
+        const ejected = kinds.filter((k) => k === "T" || k === "U").length >= 2;
         if (ejected && fouls.length < 5) {
           const last = own[own.length - 1];
           fouls.push({ code: "GD", ink: ink(last?.period ?? 1) });
@@ -134,14 +144,26 @@ export function buildPrintModel(input: SheetPrint): PrintModel {
           starter: p.starter,
           played: p.played,
           fouls: fouls.slice(0, 5),
+          halfFouls: Math.min(own.filter((e) => e.period <= 2).length, 5),
         };
       })
       .sort((a, b) => jerseyOrder(a.jersey, b.jersey));
-    const staffMarks = (targets: string[]) =>
-      events
-        .filter((e) => e.side === side && targets.includes(e.target))
-        .map((e) => ({ code: e.code, ink: ink(e.period) }))
-        .slice(0, 3);
+    const staffRow = (name: string, targets: string[]): PrintStaffRow => {
+      const own = events.filter(
+        (e) => e.side === side && targets.includes(e.target),
+      );
+      const fouls = own.map((e) => ({ code: e.code, ink: ink(e.period) }));
+      const kinds = own.map((e) => parseFoul(e.code, e.target)?.kind);
+      const c = kinds.filter((k) => k === "C").length,
+        b = kinds.filter((k) => k === "B").length;
+      if ((c >= 2 || c + b >= 3) && !kinds.includes("D") && fouls.length < 3)
+        fouls.push({ code: "GD", ink: ink(own[own.length - 1].period) });
+      return {
+        name,
+        fouls: fouls.slice(0, 3),
+        halfFouls: Math.min(own.filter((e) => e.period <= 2).length, 3),
+      };
+    };
     const timeouts = events.filter((e) => e.side === side && e.target === "TO");
     const to = (keep: (period: number) => boolean) =>
       timeouts
@@ -163,23 +185,35 @@ export function buildPrintModel(input: SheetPrint): PrintModel {
       label: side === "home" ? "A" : "B",
       name: input[side].name,
       players,
-      coach: {
-        // Without an own coach, the captain acts as player-coach.
-        name:
+      // Without an own coach, the captain acts as player-coach.
+      coach: staffRow(
+        (
           snapshot.coach?.name ??
-          (snapshot.captain ? `${snapshot.captain.name} (CAP)` : ""),
-        fouls: staffMarks(["C", "B"]),
-      },
-      assistant: {
-        name: staffIds.assistantStaffEntryId
-          ? (snapshot.assistant?.name ?? "")
+          (snapshot.captain ? `${snapshot.captain.name} (CAP)` : "")
+        ).toLocaleUpperCase("pt-BR"),
+        ["C", "B"],
+      ),
+      assistant: staffRow(
+        staffIds.assistantStaffEntryId
+          ? (snapshot.assistant?.name ?? "").toLocaleUpperCase("pt-BR")
           : "",
-        fouls: staffMarks(["AT"]),
-      },
+        ["AT"],
+      ),
       timeouts: {
         first: to((p) => p <= 2).slice(0, 2),
         second: to((p) => p === 3 || p === 4).slice(0, 3),
-        extra: to((p) => p > 4).slice(0, 3),
+        extra: Array.from(
+          { length: Math.min(Math.max(doc.periods - 4, 0), 3) },
+          (_, k) =>
+            timeouts
+              .filter((e) => e.period === 5 + k)
+              .map((e) => ({ minute: e.code, ink: ink(e.period) }))[0] ?? null,
+        ),
+        lateSecondHalf:
+          doc.periods >= 4 &&
+          !timeouts.some(
+            (e) => e.period === 3 || (e.period === 4 && Number(e.code) < 9),
+          ),
       },
       teamFouls,
       periods,
@@ -200,6 +234,7 @@ export function buildPrintModel(input: SheetPrint): PrintModel {
       points,
       ink: ink(e.period),
       periodEnd: false,
+      gameEnd: false,
     });
   }
   // Mark the last basket of each period per team.
@@ -214,6 +249,8 @@ export function buildPrintModel(input: SheetPrint): PrintModel {
       const next = scoring[i + 1];
       if (!next || next.period !== e.period) running[side][i].periodEnd = true;
     });
+    const last = running[side][running[side].length - 1];
+    if (last) last.gameEnd = true;
   }
 
   const home = team("home"),
