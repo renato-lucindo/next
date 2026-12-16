@@ -290,7 +290,7 @@ export async function gamesRoute(request: Request, env: Env, url: URL) {
  * Organizer logos are static assets named after the organizer abbreviation
  * (`/organizers/<abbreviation>.png`); an organizer without one prints none.
  */
-async function organizerLogo(
+export async function organizerLogo(
   env: Env,
   url: URL,
   p: SheetPrint,
