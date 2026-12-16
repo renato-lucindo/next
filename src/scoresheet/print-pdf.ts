@@ -840,25 +840,20 @@ function scoutPage(c: Canvas, m: PrintModel, logo?: PDFImage) {
   const X = 60,
     TW = W - 2 * X,
     R = 16;
-  const fixed = [
-    { label: "Jogadores", w: 170 },
+  // Column order: Nº, Jogadores, Faltas, parciais por período, Pontos.
+  const lead = [
     { label: "Nº", w: 32 },
+    { label: "Jogadores", w: 170 },
     { label: "Faltas", w: 42 },
-    { label: "Pontos", w: 44 },
   ];
-  const pw = (TW - fixed.reduce((a, f) => a + f.w, 0)) / periods;
-  const xsOf = () => {
-    const out: number[] = [];
-    let x = X;
-    for (const f of fixed) {
-      out.push(x);
-      x += f.w;
-    }
-    for (let i = 0; i < periods; i++) out.push(x + i * pw);
-    out.push(X + TW);
-    return out;
-  };
-  const xs = xsOf();
+  const tail = { label: "Pontos", w: 44 };
+  const pw = (TW - lead.reduce((a, f) => a + f.w, 0) - tail.w) / periods;
+  const widths = [...lead.map((f) => f.w), ...labels.map(() => pw), tail.w];
+  const xs = widths.reduce<number[]>(
+    (out, w) => [...out, out[out.length - 1] + w],
+    [X],
+  );
+  const COL = { no: 0, name: 1, fouls: 2, period: 3, points: 3 + periods };
   const centre = (i: number) => (xs[i] + xs[i + 1]) / 2;
   const table = (t: PrintTeam, top: number) => {
     const players = t.players.filter((p) => p.played);
@@ -870,7 +865,7 @@ function scoutPage(c: Canvas, m: PrintModel, logo?: PDFImage) {
     });
     const hy = top + R + 2;
     const rows = players.length + 2;
-    [...fixed.map((f) => f.label), ...labels].forEach((label, i) =>
+    [...lead.map((f) => f.label), ...labels, tail.label].forEach((label, i) =>
       c.text(label, centre(i), hy + R / 2, 8.5, {
         bold: true,
         align: "center",
@@ -887,21 +882,24 @@ function scoutPage(c: Canvas, m: PrintModel, logo?: PDFImage) {
       const total = p.points.reduce((a, b) => a + b, 0);
       fouls += p.foulCount;
       points += total;
-      c.text(p.name, centre(0), y, 7.5, {
+      c.text(p.name, centre(COL.name), y, 7.5, {
         bold: true,
         align: "center",
-        maxWidth: fixed[0].w - 6,
+        maxWidth: lead[1].w - 6,
       });
-      c.text(p.jersey, centre(1), y, 9, { bold: true, align: "center" });
-      c.text(String(p.foulCount), centre(2), y, 9, {
+      c.text(p.jersey, centre(COL.no), y, 9, { bold: true, align: "center" });
+      c.text(String(p.foulCount), centre(COL.fouls), y, 9, {
         bold: true,
         align: "center",
       });
-      c.text(String(total), centre(3), y, 9, { bold: true, align: "center" });
+      c.text(String(total), centre(COL.points), y, 9, {
+        bold: true,
+        align: "center",
+      });
       for (let q = 0; q < periods; q++) {
         const v = p.points[q] ?? 0;
         sum[q] += v;
-        c.text(String(v), centre(4 + q), y, 9, {
+        c.text(String(v), centre(COL.period + q), y, 9, {
           bold: true,
           align: "center",
           color: color(q === 0 || q === 2 ? "red" : "blue"),
@@ -909,14 +907,17 @@ function scoutPage(c: Canvas, m: PrintModel, logo?: PDFImage) {
       }
     });
     const ty = hy + (players.length + 1) * R;
-    c.text("TOTAL", centre(0), ty + R / 2, 10, { bold: true, align: "center" });
-    c.text(String(fouls), centre(2), ty + R / 2, 9.5, {
+    c.text("TOTAL", centre(COL.name), ty + R / 2, 10, {
+      bold: true,
+      align: "center",
+    });
+    c.text(String(fouls), centre(COL.fouls), ty + R / 2, 9.5, {
       bold: true,
       align: "center",
     });
     c.text(
       String(t.absent || m.forfeit ? t.total : points),
-      centre(3),
+      centre(COL.points),
       ty + R / 2,
       9.5,
       {
@@ -925,7 +926,7 @@ function scoutPage(c: Canvas, m: PrintModel, logo?: PDFImage) {
       },
     );
     sum.forEach((v, q) =>
-      c.text(String(v), centre(4 + q), ty + R / 2, 9.5, {
+      c.text(String(v), centre(COL.period + q), ty + R / 2, 9.5, {
         bold: true,
         align: "center",
         color: color(q === 0 || q === 2 ? "red" : "blue"),
