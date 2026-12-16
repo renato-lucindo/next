@@ -33,6 +33,7 @@
     "gate:ui": "npm run lint && npm run format:check && npm run typecheck && npm run build && npm run build:foundation && node scripts/check-client-boundary.mjs && node scripts/check-secrets.mjs --source-only"
   },
   "dependencies": {
+    "pdf-lib": "1.17.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "unpdf": "1.8.1",

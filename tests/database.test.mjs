@@ -186,6 +186,23 @@ test("G2 persisted sheet preserves identities, occasion jerseys, drafts and auth
     await db.close();
   }
 });
+test("Printable sheet context joins registrations, officials and authorization", async () => {
+  const db = await PGlite.create();
+  try {
+    await db.exec(platform);
+    for (const migration of migrations) await db.exec(migration);
+    await db.exec(
+      await readFile("supabase/tests/game_sheet_print.sql", "utf8"),
+    );
+    assert.equal(
+      (await db.query("select count(*)::int as count from public.game_sheets"))
+        .rows[0].count,
+      0,
+    );
+  } finally {
+    await db.close();
+  }
+});
 test("G1 games enforce contextual registration, schedule, versions and access", async () => {
   const db = await PGlite.create();
   try {

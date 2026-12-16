@@ -901,6 +901,7 @@ export type Database = {
         Returns: Json;
       };
       get_game_sheet: { Args: { p_game_id: string }; Returns: Json };
+      get_game_sheet_print: { Args: { p_game_id: string }; Returns: Json };
       get_game_sheet_preparation: {
         Args: { p_game_id: string };
         Returns: Json;

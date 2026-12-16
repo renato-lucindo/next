@@ -9,6 +9,9 @@ import {
 import { saveSheetSchema } from "./sheet-contract";
 import { saveGameEditorSchema } from "./officiating-contract";
 import { saveGameVisibilitySchema } from "./visibility-contract";
+import type { SheetPrint } from "./sheet-print-contract";
+import { buildPrintModel } from "../scoresheet/print-model";
+import { renderScoresheetPdf } from "../scoresheet/print-pdf";
 export async function gamesRoute(request: Request, env: Env, url: URL) {
   const name = await sessionName(request, env.SESSION_ENCRYPTION_KEY);
   if (!name)
@@ -168,6 +171,24 @@ export async function gamesRoute(request: Request, env: Env, url: URL) {
     if (!r.ok) throw new HttpError(r.status, r.code, r.message);
     return jsonResponse(r.value);
   }
+  const sheetPdf = /^\/api\/games\/([^/]+)\/sheet\.pdf$/u.exec(url.pathname);
+  if (sheetPdf) {
+    const id = z.uuid().safeParse(sheetPdf[1]);
+    if (!id.success || url.search) throw badInput();
+    if (request.method !== "GET")
+      throw new HttpError(405, "invalid_method", "Método não permitido.");
+    const r = await session.getGameSheetPrint(id.data);
+    if (!r.ok) throw new HttpError(r.status, r.code, r.message);
+    const bytes = await renderScoresheetPdf(buildPrintModel(r.value));
+    return new Response(bytes, {
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `attachment; filename="${sheetFileName(r.value)}"`,
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  }
   if (sheet && !url.search) {
     const id = z.uuid().safeParse(sheet[1]);
     if (!id.success) throw badInput();
@@ -262,6 +283,22 @@ export async function gamesRoute(request: Request, env: Env, url: URL) {
     return jsonResponse(r.value);
   }
   throw new HttpError(405, "invalid_method", "Método não permitido.");
+}
+/** ASCII-only download name: "sumula-<date>-<home>-x-<away>.pdf". */
+export function sheetFileName(p: SheetPrint): string {
+  const slug = (v: string) =>
+    v
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/gu, "-")
+      .replace(/^-|-$/gu, "")
+      .slice(0, 40);
+  return (
+    ["sumula", p.game.date ?? "", slug(p.home.name), "x", slug(p.away.name)]
+      .filter(Boolean)
+      .join("-") + ".pdf"
+  );
 }
 function badInput() {
   return new HttpError(

@@ -1,0 +1,52 @@
+-- Printable scoresheet context: synthetic rows, all mutations roll back.
+begin;
+create function pg_temp.sp_id(n integer) returns uuid language sql immutable as $$select ('f9000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid$$;
+create function pg_temp.sp_assert(ok boolean,label text) returns void language plpgsql as $$begin if ok is distinct from true then raise exception 'FAIL: %',label;end if;end$$;
+create function pg_temp.sp_error(statement text,state text) returns void language plpgsql as $$begin begin execute statement;exception when others then if sqlstate=state then return;end if;raise;end;raise exception 'Expected SQLSTATE %',state;end$$;
+create function pg_temp.sp_command() returns jsonb language sql as $$select jsonb_build_object('requestId',pg_temp.sp_id(100),'gameId',pg_temp.sp_id(9),'gameVersion',1,'baseVersion',0,'confirm',false,'reason','','document',jsonb_build_object('rulesVersion','FIBA_2024','periods',4,'participants',jsonb_build_array(
+jsonb_build_object('rosterEntryId',pg_temp.sp_id(21),'side','home','jersey','4','played',true,'starter',true),
+jsonb_build_object('rosterEntryId',pg_temp.sp_id(22),'side','away','jersey','7','played',true,'starter',false)),
+'staff',jsonb_build_object('home',jsonb_build_object('captainRosterEntryId',pg_temp.sp_id(21),'coachStaffEntryId',pg_temp.sp_id(31),'assistantStaffEntryId',null),'away',jsonb_build_object('captainRosterEntryId',null,'coachStaffEntryId',null,'assistantStaffEntryId',null)),'events','[]'::jsonb))$$;
+grant execute on function pg_temp.sp_id(integer),pg_temp.sp_assert(boolean,text),pg_temp.sp_error(text,text),pg_temp.sp_command() to anon,authenticated,service_role;
+delete from public.admin_access;
+insert into auth.users(id) values(pg_temp.sp_id(98)),(pg_temp.sp_id(99));
+insert into public.admin_access(user_id) values(pg_temp.sp_id(98));
+insert into public.championships(id,name) values(pg_temp.sp_id(1),'Copa Impressa');
+insert into public.seasons(id,championship_id,year) values(pg_temp.sp_id(2),pg_temp.sp_id(1),2026);
+insert into public.disputes(id,season_id,gender,category,division) values(pg_temp.sp_id(3),pg_temp.sp_id(2),'masculino','Sub-22','A');
+insert into public.teams(id,name) values(pg_temp.sp_id(4),'Equipe Global'),(pg_temp.sp_id(8),'Visitante Global');
+insert into public.registrations(id,dispute_id,team_id,name) values(pg_temp.sp_id(5),pg_temp.sp_id(3),pg_temp.sp_id(4),'Mandante'),(pg_temp.sp_id(6),pg_temp.sp_id(3),pg_temp.sp_id(8),'Visitante');
+insert into public.games(id,dispute_id,home_registration_id,away_registration_id,scheduled_date,scheduled_time,venue,game_number) values(pg_temp.sp_id(9),pg_temp.sp_id(3),pg_temp.sp_id(5),pg_temp.sp_id(6),'2026-10-22','19:55','Ginásio Teste','SF 2');
+insert into public.persons(id,name) values(pg_temp.sp_id(11),'Atleta Registrado'),(pg_temp.sp_id(12),'Atleta Sem Registro'),(pg_temp.sp_id(14),'Técnico');
+insert into private.athletes(person_id,sex,federation_registration) values(pg_temp.sp_id(11),'male','135498'),(pg_temp.sp_id(12),'male',null);
+insert into public.coaches(person_id) values(pg_temp.sp_id(14));
+insert into public.roster_entries(id,registration_id,dispute_id,person_id,jersey) values(pg_temp.sp_id(21),pg_temp.sp_id(5),pg_temp.sp_id(3),pg_temp.sp_id(11),'4'),(pg_temp.sp_id(22),pg_temp.sp_id(6),pg_temp.sp_id(3),pg_temp.sp_id(12),'7');
+insert into public.staff_entries(id,registration_id,dispute_id,person_id,role) values(pg_temp.sp_id(31),pg_temp.sp_id(5),pg_temp.sp_id(3),pg_temp.sp_id(14),'head');
+set local role anon;
+select pg_temp.sp_error('select public.get_game_sheet_print(pg_temp.sp_id(9))','42501');
+set local role authenticated;
+set local request.jwt.claim.sub='f9000000-0000-4000-8000-000000000099';
+select pg_temp.sp_error('select public.get_game_sheet_print(pg_temp.sp_id(9))','PT403');
+set local request.jwt.claim.sub='f9000000-0000-4000-8000-000000000098';
+select pg_temp.sp_assert(public.get_game_sheet_print(pg_temp.sp_id(9)) is null,'no sheet, no print');
+select public.save_game_sheet(pg_temp.sp_command());
+reset role;
+insert into private.game_officials(id,name,name_key) values(pg_temp.sp_id(41),'Árbitro Um',private.official_name_key('Árbitro Um')),(pg_temp.sp_id(42),'Apontadora',private.official_name_key('Apontadora'));
+insert into private.game_official_assignments(game_id,role,official_id,name_snapshot) values(pg_temp.sp_id(9),'referee',pg_temp.sp_id(41),'Árbitro Um'),(pg_temp.sp_id(9),'scorer',pg_temp.sp_id(42),'Apontadora');
+set local role authenticated;
+set local request.jwt.claim.sub='f9000000-0000-4000-8000-000000000098';
+create temp table sp_print as select public.get_game_sheet_print(pg_temp.sp_id(9)) p;
+select pg_temp.sp_assert((select p->>'championship' from sp_print)='Copa Impressa','championship');
+select pg_temp.sp_assert((select p->'organizer' from sp_print)='null','no organizer printed without link');
+select pg_temp.sp_assert((select p->'dispute'->>'category' from sp_print)='Sub-22','category');
+select pg_temp.sp_assert((select p->'game'->>'time' from sp_print)='19:55','scheduled time');
+select pg_temp.sp_assert((select p->'game'->>'number' from sp_print)='SF 2','game number');
+select pg_temp.sp_assert((select p->'home'->>'name' from sp_print)='Mandante' and (select p->'away'->>'name' from sp_print)='Visitante','registration names');
+select pg_temp.sp_assert((select p->'sheet'->'staff'->'home'->'coach'->>'name' from sp_print)='Técnico','coach snapshot');
+select pg_temp.sp_assert((select p->'federationRegistrations'->>pg_temp.sp_id(11)::text from sp_print)='135498','federation registration by person');
+select pg_temp.sp_assert(not (select (p->'federationRegistrations') ? pg_temp.sp_id(12)::text from sp_print),'missing registration stays absent');
+select pg_temp.sp_assert((select p->'officials'->>'referee' from sp_print)='Árbitro Um','referee');
+select pg_temp.sp_assert((select p->'officials'->>'scorer' from sp_print)='Apontadora','scorer');
+select pg_temp.sp_assert(not (select (p->'officials') ? 'timer' from sp_print),'empty role absent');
+reset role;
+rollback;

@@ -1,0 +1,269 @@
+import { parseFoul, periodColor, type Side } from "../domain/scoresheet";
+import type { SheetPrint } from "../games/sheet-print-contract";
+
+export type Ink = "red" | "blue";
+export interface PrintMark {
+  code: string;
+  ink: Ink;
+}
+export interface PrintPlayer {
+  registration: string;
+  name: string;
+  jersey: string;
+  captain: boolean;
+  starter: boolean;
+  played: boolean;
+  /** Up to five foul boxes, already including a trailing GD when applicable. */
+  fouls: PrintMark[];
+}
+export interface PrintStaffRow {
+  name: string;
+  fouls: PrintMark[];
+}
+export interface PrintTimeout {
+  minute: string;
+  ink: Ink;
+}
+export interface PrintTeam {
+  label: "A" | "B";
+  name: string;
+  players: PrintPlayer[];
+  coach: PrintStaffRow;
+  assistant: PrintStaffRow;
+  timeouts: {
+    first: PrintTimeout[];
+    second: PrintTimeout[];
+    extra: PrintTimeout[];
+  };
+  /** Player fouls per quarter; extra periods count with the fourth quarter. */
+  teamFouls: [number, number, number, number];
+  periods: number[];
+  total: number;
+}
+export interface RunningMark {
+  score: number;
+  jersey: string;
+  points: 1 | 2 | 3;
+  ink: Ink;
+  /** Last basket of a period for this team: circled and underlined. */
+  periodEnd: boolean;
+}
+export interface PrintModel {
+  title: string;
+  header: {
+    competition: string;
+    category: string;
+    gender: string;
+    date: string;
+    time: string;
+    venue: string;
+    number: string;
+    endTime: string;
+  };
+  officials: {
+    referee: string;
+    umpire1: string;
+    umpire2: string;
+    scorer: string;
+    timer: string;
+    shotClock: string;
+  };
+  teams: { home: PrintTeam; away: PrintTeam };
+  running: { home: RunningMark[]; away: RunningMark[] };
+  partials: { label: string; home: number | null; away: number | null }[];
+  winner: string;
+}
+
+const ink = (period: number): Ink => periodColor(period);
+const sides = ["home", "away"] as const;
+
+function brDate(iso: string | null): string {
+  if (!iso) return "";
+  const [y, m, d] = iso.split("-");
+  return `${d}/${m}/${y}`;
+}
+function clock(iso: string | null): string {
+  return iso ? iso.slice(11, 16) : "";
+}
+function jerseyOrder(a: string, b: string): number {
+  return Number(a) - Number(b) || a.length - b.length;
+}
+
+export function buildPrintModel(input: SheetPrint): PrintModel {
+  const { sheet } = input;
+  const doc = sheet.document;
+  const people = new Map(
+    sheet.participants.map((p) => [p.rosterEntryId, p.person]),
+  );
+  const events = [...doc.events].sort((a, b) => a.period - b.period);
+
+  const team = (side: Side): PrintTeam => {
+    const staffIds = doc.staff[side];
+    const snapshot = sheet.staff[side];
+    const players = doc.participants
+      .filter((p) => p.side === side)
+      .map((p) => {
+        const person = people.get(p.rosterEntryId);
+        const own = events.filter(
+          (e) =>
+            e.side === side &&
+            e.target === p.jersey &&
+            parseFoul(e.code, e.target) !== null &&
+            (!e.playerRosterEntryId ||
+              e.playerRosterEntryId === p.rosterEntryId),
+        );
+        const fouls: PrintMark[] = own.map((e) => ({
+          code: e.code,
+          ink: ink(e.period),
+        }));
+        const kinds = own.map((e) => parseFoul(e.code, e.target)?.kind);
+        const ejected =
+          kinds.includes("D") ||
+          kinds.filter((k) => k === "T" || k === "U").length >= 2;
+        if (ejected && fouls.length < 5) {
+          const last = own[own.length - 1];
+          fouls.push({ code: "GD", ink: ink(last?.period ?? 1) });
+        }
+        return {
+          registration: person
+            ? (input.federationRegistrations[person.id] ?? "")
+            : "",
+          name: (person?.name ?? "").toLocaleUpperCase("pt-BR"),
+          jersey: p.jersey,
+          captain: staffIds.captainRosterEntryId === p.rosterEntryId,
+          starter: p.starter,
+          played: p.played,
+          fouls: fouls.slice(0, 5),
+        };
+      })
+      .sort((a, b) => jerseyOrder(a.jersey, b.jersey));
+    const staffMarks = (targets: string[]) =>
+      events
+        .filter((e) => e.side === side && targets.includes(e.target))
+        .map((e) => ({ code: e.code, ink: ink(e.period) }))
+        .slice(0, 3);
+    const timeouts = events.filter((e) => e.side === side && e.target === "TO");
+    const to = (keep: (period: number) => boolean) =>
+      timeouts
+        .filter((e) => keep(e.period))
+        .map((e) => ({ minute: e.code, ink: ink(e.period) }));
+    const teamFouls: [number, number, number, number] = [0, 0, 0, 0];
+    const periods = Array<number>(doc.periods).fill(0);
+    for (const e of events) {
+      if (e.side !== side) continue;
+      if (/^[123]$/u.test(e.code) && /^(00|0|[1-9][0-9]?)$/u.test(e.target))
+        periods[e.period - 1] += Number(e.code);
+      else if (
+        /^(00|0|[1-9][0-9]?)$/u.test(e.target) &&
+        parseFoul(e.code, e.target)
+      )
+        teamFouls[Math.min(e.period, 4) - 1]++;
+    }
+    return {
+      label: side === "home" ? "A" : "B",
+      name: input[side].name,
+      players,
+      coach: {
+        // Without an own coach, the captain acts as player-coach.
+        name:
+          snapshot.coach?.name ??
+          (snapshot.captain ? `${snapshot.captain.name} (CAP)` : ""),
+        fouls: staffMarks(["C", "B"]),
+      },
+      assistant: {
+        name: staffIds.assistantStaffEntryId
+          ? (snapshot.assistant?.name ?? "")
+          : "",
+        fouls: staffMarks(["AT"]),
+      },
+      timeouts: {
+        first: to((p) => p <= 2).slice(0, 2),
+        second: to((p) => p === 3 || p === 4).slice(0, 3),
+        extra: to((p) => p > 4).slice(0, 3),
+      },
+      teamFouls,
+      periods,
+      total: periods.reduce((a, b) => a + b, 0),
+    };
+  };
+
+  const running = { home: [] as RunningMark[], away: [] as RunningMark[] };
+  const score = { home: 0, away: 0 };
+  for (const e of events) {
+    if (!/^[123]$/u.test(e.code) || !/^(00|0|[1-9][0-9]?)$/u.test(e.target))
+      continue;
+    const points = Number(e.code) as 1 | 2 | 3;
+    score[e.side] += points;
+    running[e.side].push({
+      score: score[e.side],
+      jersey: e.target,
+      points,
+      ink: ink(e.period),
+      periodEnd: false,
+    });
+  }
+  // Mark the last basket of each period per team.
+  for (const side of sides) {
+    const scoring = events.filter(
+      (e) =>
+        e.side === side &&
+        /^[123]$/u.test(e.code) &&
+        /^(00|0|[1-9][0-9]?)$/u.test(e.target),
+    );
+    scoring.forEach((e, i) => {
+      const next = scoring[i + 1];
+      if (!next || next.period !== e.period) running[side][i].periodEnd = true;
+    });
+  }
+
+  const home = team("home"),
+    away = team("away");
+  const partials: PrintModel["partials"] = [1, 2, 3, 4].map((p) => ({
+    label: String(p),
+    home: home.periods[p - 1] ?? null,
+    away: away.periods[p - 1] ?? null,
+  }));
+  const extra = doc.periods > 4;
+  partials.push({
+    label: "P.E.",
+    home: extra ? home.periods.slice(4).reduce((a, b) => a + b, 0) : null,
+    away: extra ? away.periods.slice(4).reduce((a, b) => a + b, 0) : null,
+  });
+  const g = input.game;
+  const category = [input.dispute.category, input.dispute.division]
+    .filter(Boolean)
+    .join(" ");
+  const o = input.officials;
+  return {
+    title: (input.organizer?.name ?? "Súmula de jogo").toLocaleUpperCase(
+      "pt-BR",
+    ),
+    header: {
+      competition: `${input.championship} ${input.seasonYear}`.trim(),
+      category,
+      gender: input.dispute.gender === "feminino" ? "Feminino" : "Masculino",
+      date: brDate(g.date),
+      time: g.time ?? clock(g.startedAt),
+      venue: g.venue ?? "",
+      number: g.number ?? "",
+      endTime: clock(g.endedAt),
+    },
+    officials: {
+      referee: o.referee ?? "",
+      umpire1: o.umpire1 ?? "",
+      umpire2: o.umpire2 ?? "",
+      scorer: o.scorer ?? "",
+      timer: o.timer ?? "",
+      shotClock: o.shotClock ?? "",
+    },
+    teams: { home, away },
+    running,
+    partials,
+    winner:
+      home.total === away.total
+        ? ""
+        : home.total > away.total
+          ? home.name
+          : away.name,
+  };
+}

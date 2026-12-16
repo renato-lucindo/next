@@ -27,6 +27,7 @@ import {
   gameVisibilityResultSchema,
   type SaveGameVisibility,
 } from "./visibility-contract";
+import { sheetPrintSchema } from "./sheet-print-contract";
 type Functions = Database["public"]["Functions"];
 export class SupabaseGames {
   constructor(
@@ -148,6 +149,27 @@ export class SupabaseGames {
     }
     return r;
   }
+  async getSheetPrint(token: string, gameId: string) {
+    const r = await this.checked(
+      sheetPrintSchema.nullable(),
+      "get_game_sheet_print",
+      { p_game_id: gameId },
+      token,
+    );
+    if (!r)
+      throw new HttpError(
+        404,
+        "sheet_not_found",
+        "Este jogo ainda não tem súmula lançada.",
+      );
+    if (r.gameId !== gameId) throw unavailable();
+    try {
+      validatePersistedSheet(r.sheet.document);
+    } catch {
+      throw unavailable();
+    }
+    return r;
+  }
   async saveSheet(token: string, input: SaveSheet, automatic = false) {
     const parsed = saveSheetSchema.safeParse(input);
     if (!parsed.success)
@@ -265,7 +287,11 @@ export class SupabaseGames {
       );
       if (body === null && name === "get_game_sheet_preparation")
         throw unavailable();
-      if (body === null && name !== "get_game_sheet")
+      if (
+        body === null &&
+        name !== "get_game_sheet" &&
+        name !== "get_game_sheet_print"
+      )
         throw new HttpError(404, "context_not_found", "Jogo não encontrado.");
       const r = schema.safeParse(body);
       if (!r.success) throw unavailable();
