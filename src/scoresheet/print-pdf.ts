@@ -1,8 +1,11 @@
 import {
   PDFDocument,
   StandardFonts,
+  LineCapStyle,
+  degrees,
   rgb,
   type PDFFont,
+  type PDFImage,
   type PDFPage,
   type RGB,
 } from "pdf-lib";
@@ -49,6 +52,8 @@ class Canvas {
       color?: RGB;
       align?: "left" | "center" | "right";
       maxWidth?: number;
+      /** Counter-clockwise rotation in degrees around (x, y). */
+      rotate?: number;
     } = {},
   ) {
     const font = o.bold ? this.f.bold : this.f.regular;
@@ -59,6 +64,21 @@ class Canvas {
     const width = font.widthOfTextAtSize(s, size);
     const dx =
       o.align === "center" ? -width / 2 : o.align === "right" ? -width : 0;
+    if (o.rotate) {
+      // Rotated text is centred on (x, y).
+      const a = (o.rotate * Math.PI) / 180;
+      const ox = -width / 2,
+        oy = -size * 0.35;
+      this.page.drawText(s, {
+        x: x + ox * Math.cos(a) - oy * Math.sin(a),
+        y: H - y + ox * Math.sin(a) + oy * Math.cos(a),
+        size,
+        font,
+        color: o.color ?? BLACK,
+        rotate: degrees(o.rotate),
+      });
+      return;
+    }
     this.page.drawText(s, {
       x: x + dx,
       y: H - y - size * 0.35,
@@ -67,6 +87,19 @@ class Canvas {
       color: o.color ?? BLACK,
     });
   }
+  /** Connected segments through the given points (y from the top). */
+  path(points: [number, number][], thickness: number, c: RGB) {
+    for (let i = 1; i < points.length; i++) {
+      const [x1, y1] = points[i - 1],
+        [x2, y2] = points[i];
+      if (x1 !== x2 || y1 !== y2) this.line(x1, y1, x2, y2, thickness, c, true);
+    }
+  }
+  image(img: PDFImage, x: number, y: number, height: number) {
+    const width = (img.width / img.height) * height;
+    this.page.drawImage(img, { x, y: H - y - height, width, height });
+    return width;
+  }
   line(
     x1: number,
     y1: number,
@@ -74,12 +107,14 @@ class Canvas {
     y2: number,
     thickness = 0.5,
     c: RGB = GRID,
+    square = false,
   ) {
     this.page.drawLine({
       start: { x: x1, y: H - y1 },
       end: { x: x2, y: H - y2 },
       thickness,
       color: c,
+      ...(square ? { lineCap: LineCapStyle.Projecting } : {}),
     });
   }
   rect(x: number, y: number, w: number, h: number, thickness = 0.5) {
@@ -124,6 +159,21 @@ function safe(value: string, font: PDFFont): string {
     }
   }
   return out;
+}
+
+/** Greedy word wrap for the observations field. */
+function wrap(font: PDFFont, text: string, size: number, max: number) {
+  const lines: string[] = [];
+  let line = "";
+  for (const word of safe(text, font).split(/\s+/u).filter(Boolean)) {
+    const next = line ? `${line} ${word}` : word;
+    if (line && font.widthOfTextAtSize(next, size) > max) {
+      lines.push(line);
+      line = word;
+    } else line = next;
+  }
+  if (line) lines.push(line);
+  return lines;
 }
 
 /** Shortens the base text so the suffix (e.g. " (CAP)") always fits. */
@@ -171,7 +221,8 @@ function labelled(
   });
 }
 
-function header(c: Canvas, m: PrintModel) {
+function header(c: Canvas, m: PrintModel, logo?: PDFImage) {
+  if (logo) c.image(logo, M + 4, 17, 38);
   c.text(m.title, W / 2, 30, 16, { bold: true, align: "center" });
   c.text("SÚMULA", W / 2, 46, 8, { bold: true, align: "center" });
   labelled(c, "Equipe A:", m.teams.home.name, M, 64, 262, 9);
@@ -245,7 +296,7 @@ function timeoutSlots(t: PrintTeam) {
   return { first, second, extra };
 }
 
-function teamBlock(c: Canvas, t: PrintTeam, top: number) {
+function teamBlock(c: Canvas, t: PrintTeam, top: number, played: boolean) {
   c.text(`Equipe ${t.label}:`, LEFT + 3, top + 6, 9, { bold: true });
   c.text(t.name, LEFT + 53, top + 6, 9, {
     bold: true,
@@ -274,7 +325,8 @@ function teamBlock(c: Canvas, t: PrintTeam, top: number) {
     bold: true,
     align: "center",
   });
-  const played = Math.min(t.periods.length, 4);
+  // After a forfeit nothing was played: every space is ruled out.
+  const quarters = played ? Math.min(t.periods.length, 4) : 4;
   t.teamFouls.forEach((count, q) => {
     const col = q % 2,
       row = Math.floor(q / 2);
@@ -292,7 +344,7 @@ function teamBlock(c: Canvas, t: PrintTeam, top: number) {
       }
     }
     // Unmarked spaces of a played quarter are ruled out with two lines.
-    if (q < played && count < 4)
+    if (q < quarters && count < 4)
       ruleOut(c, x + 8 + count * tb, x + 8 + 4 * tb, y, tb, ink);
   });
   const hy = ty + 7 + 2 * 14;
@@ -311,6 +363,8 @@ function teamBlock(c: Canvas, t: PrintTeam, top: number) {
   };
   const right = LEFT + LEFT_W;
   const foulW = (right - xs.fouls) / 5;
+  // Staff rows only have three foul boxes, aligned with players' boxes 3-5.
+  const staffX = xs.fouls + foulW * 2;
   c.rect(LEFT, gy, LEFT_W, ROW);
   c.text("Nº Reg.", xs.reg + 2, gy + ROW / 2, 6.5);
   c.text("Nome", xs.name + cols.name / 2, gy + ROW / 2, 6.5, {
@@ -319,24 +373,34 @@ function teamBlock(c: Canvas, t: PrintTeam, top: number) {
   c.text("Nº", xs.no + cols.no / 2, gy + ROW / 2, 6.5, { align: "center" });
   c.text("E", xs.e + cols.e / 2, gy + ROW / 2, 6.5, { align: "center" });
   c.text("Faltas", xs.fouls + foulW * 2.5, gy + 3.5, 5.5, { align: "center" });
+  c.line(xs.fouls, gy + 6.4, right, gy + 6.4, 0.4);
   for (let i = 0; i < 5; i++)
-    c.text(String(i + 1), xs.fouls + foulW * i + foulW / 2, gy + 9, 5.5, {
+    c.text(String(i + 1), xs.fouls + foulW * i + foulW / 2, gy + 9.6, 5.5, {
       align: "center",
     });
+  for (let i = 1; i < 5; i++)
+    c.line(xs.fouls + foulW * i, gy + 6.4, xs.fouls + foulW * i, gy + ROW);
+  for (const x of [xs.name, xs.no, xs.e, xs.fouls])
+    c.line(x, gy, x, gy + ROW, 0.9, BLACK);
   const lines = 12;
+  const absent = t.absent;
   for (let r = 0; r < lines; r++) {
     const y = gy + ROW * (r + 1);
     c.rect(LEFT, y, LEFT_W, ROW);
-    for (const x of [xs.name, xs.no, xs.e, xs.fouls]) c.line(x, y, x, y + ROW);
+    for (const x of [xs.name, xs.no, xs.e, xs.fouls])
+      c.line(x, y, x, y + ROW, 0.9, BLACK);
     for (let i = 1; i < 5; i++)
       c.line(xs.fouls + foulW * i, y, xs.fouls + foulW * i, y + ROW);
     const p = t.players[r];
     if (!p) continue;
     const mid = y + ROW / 2;
-    c.text(p.registration, xs.reg + 2, mid, 6.5, {
-      color: FILL,
-      maxWidth: cols.reg - 3,
-    });
+    if (p.registration)
+      c.text(p.registration, xs.reg + 2, mid, 6.5, {
+        color: FILL,
+        maxWidth: cols.reg - 3,
+      });
+    // An empty registration field is closed with a stroke.
+    else c.line(xs.reg + 3, mid, xs.name - 3, mid, 0.9, BLUE);
     c.text(
       fit(c.f.bold, p.name, p.captain ? " (CAP)" : "", 6.5, cols.name - 4),
       xs.name + 2,
@@ -356,7 +420,7 @@ function teamBlock(c: Canvas, t: PrintTeam, top: number) {
       // Starting five: the scorer circles the x in red.
       if (p.starter) c.circle(cx, mid, 4.6, RED);
       foulCells(c, p.fouls, xs.fouls, y, foulW);
-      closeFouls(c, p.fouls.length, p.halfFouls, 5, xs.fouls, y, foulW);
+      if (played) closeFouls(c, p.fouls.length, 5, xs.fouls, y, foulW);
     } else {
       // Did not enter the court: line through the unused boxes.
       c.line(xs.e + 2, mid, right - 2, mid, 0.9, BLUE);
@@ -365,7 +429,16 @@ function teamBlock(c: Canvas, t: PrintTeam, top: number) {
   // Fewer than twelve players: line through the blank entries, horizontal up
   // to the first foul box and then diagonal to the last box.
   const blank = lines - t.players.length;
-  if (blank > 0) {
+  if (absent) {
+    // Game lost by forfeit (FIBA 4.4.4): "AUSENTE" across the players' boxes.
+    const h = ROW * lines,
+      w = LEFT_W;
+    c.text("AUSENTE", LEFT + w / 2, gy + ROW + h / 2, 34, {
+      bold: true,
+      color: BLUE,
+      rotate: (Math.atan2(h, w) * 180) / Math.PI,
+    });
+  } else if (blank > 0) {
     const y1 = gy + ROW * (t.players.length + 1),
       y2 = gy + ROW * (lines + 1);
     if (blank === 1)
@@ -376,13 +449,44 @@ function teamBlock(c: Canvas, t: PrintTeam, top: number) {
     }
   }
   const sy = gy + ROW * (lines + 1);
-  staffRow(c, "Técnico", t.coach, sy, xs.fouls, foulW, right);
-  staffRow(c, "Ass. Técnico", t.assistant, sy + ROW, xs.fouls, foulW, right);
+  staffRow(c, "Técnico", t.coach, sy, staffX, foulW, right, played);
+  staffRow(
+    c,
+    "Ass. Técnico",
+    t.assistant,
+    sy + ROW,
+    staffX,
+    foulW,
+    right,
+    played,
+  );
   const bottom = sy + ROW * 2;
-  // Section contours.
+  // Section contours, as on the paper form: the foul boxes are framed, and
+  // the staff boxes hang below players' boxes 3 to 5.
   c.rect(LEFT, top, LEFT_W, bottom - top, THICK);
   c.rect(LEFT, gy, LEFT_W, ROW * (lines + 1), THICK);
+  c.rect(xs.fouls, gy, right - xs.fouls, ROW * (lines + 1), THICK);
+  c.rect(staffX, sy, right - staffX, ROW * 2, THICK);
   c.rect(LEFT, sy, LEFT_W, ROW * 2, THICK);
+  c.line(staffX, gy + 6.4, staffX, sy, 0.9, BLACK);
+  // Half-time (FIBA): a thick line separating the boxes used in the first
+  // half from the unused ones, running as a staircase through every row.
+  if (played && t.periods.length >= 2) {
+    const stops: [number, number][] = [];
+    for (let r = 0; r < lines; r++) {
+      const p = t.players[r];
+      const half = p?.played ? p.halfFouls : 0;
+      const x = xs.fouls + foulW * half,
+        y = gy + ROW * (r + 1);
+      stops.push([x, y], [x, y + ROW]);
+    }
+    [t.coach, t.assistant].forEach((row, i) => {
+      const x = staffX + foulW * row.halfFouls,
+        y = sy + ROW * i;
+      stops.push([x, y], [x, y + ROW]);
+    });
+    c.path(stops, 1.6, BLUE);
+  }
   return bottom;
 }
 
@@ -393,28 +497,37 @@ function foulCells(
   y: number,
   w: number,
 ) {
-  marks.forEach((m, i) =>
-    c.text(m.code, x + w * i + w / 2, y + ROW / 2, 6.5, {
-      bold: true,
-      align: "center",
-      color: color(m.ink),
-      maxWidth: w - 1,
-    }),
-  );
+  marks.forEach((m, i) => {
+    const cx = x + w * i + w / 2,
+      cy = y + ROW / 2;
+    // Free throws are written small beside the letter, as on paper (P₂).
+    const [, letters = m.code, sub = ""] =
+      /^([A-Z]+)([123C]?)$/u.exec(m.code) ?? [];
+    const big = 6.5,
+      small = 4.6;
+    const lw = c.f.bold.widthOfTextAtSize(letters, big),
+      sw = sub ? c.f.bold.widthOfTextAtSize(sub, small) + 0.3 : 0;
+    const x0 = cx - (lw + sw) / 2;
+    c.text(letters, x0, cy, big, { bold: true, color: color(m.ink) });
+    if (sub)
+      c.text(sub, x0 + lw + 0.3, cy + 1.6, small, {
+        bold: true,
+        color: color(m.ink),
+      });
+    // FIBA 2026: fouls counting towards a disqualification are circled.
+    if (m.circled) c.circle(cx, cy, ROW / 2 - 0.8, color(m.ink));
+  });
 }
 
-/** Half-time separator and the end-of-game line through unused foul boxes. */
+/** End of game: line through the unused foul boxes. */
 function closeFouls(
   c: Canvas,
   used: number,
-  half: number,
   boxes: number,
   x: number,
   y: number,
   w: number,
 ) {
-  if (half < boxes)
-    c.line(x + w * half, y + 0.5, x + w * half, y + ROW - 0.5, 2, BLUE);
   if (used < boxes)
     c.line(
       x + w * used + 2,
@@ -434,24 +547,26 @@ function staffRow(
   foulsX: number,
   foulW: number,
   right: number,
+  played: boolean,
 ) {
   c.rect(LEFT, y, LEFT_W, ROW);
-  c.line(foulsX, y, foulsX, y + ROW);
+  c.line(foulsX, y, foulsX, y + ROW, 0.9, BLACK);
   for (let i = 1; i < 3; i++)
     c.line(foulsX + foulW * i, y, foulsX + foulW * i, y + ROW);
   c.text(label, LEFT + 2, y + ROW / 2, 6.5);
   const mid = y + ROW / 2;
+  const nameX = LEFT + 46;
   if (!row.name) {
-    c.line(LEFT + 48, mid, right - 2, mid, 0.9, BLUE);
+    c.line(nameX + 2, mid, right - 2, mid, 0.9, BLUE);
     return;
   }
-  c.text(row.name, LEFT + 46, mid, 6.5, {
+  c.text(row.name, nameX, mid, 6.5, {
     color: FILL,
     bold: true,
-    maxWidth: foulsX - LEFT - 48,
+    maxWidth: foulsX - nameX - 3,
   });
   foulCells(c, row.fouls, foulsX, y, foulW);
-  closeFouls(c, row.fouls.length, row.halfFouls, 3, foulsX, y, foulW);
+  if (played) closeFouls(c, row.fouls.length, 3, foulsX, y, foulW);
 }
 
 // Running score: 4 groups of 40 rows, each group [A jersey | A | B | B jersey].
@@ -540,16 +655,13 @@ function runningScore(
         c.line(x1, at.y + RS_ROW, x1 + groupW / 2, at.y + RS_ROW, 1.6, ink);
       }
       if (m.gameEnd) {
-        // End of game: second line and a diagonal cancelling the rest.
+        // End of game: second line and a diagonal closing the rest of this
+        // column only.
         const x1 = half(at.gx);
-        c.line(
-          x1,
-          at.y + RS_ROW + 2.2,
-          x1 + groupW / 2,
-          at.y + RS_ROW + 2.2,
-          1.6,
-          BLUE,
-        );
+        // On the last row of a column the second line goes just above the
+        // first one, inside the table.
+        const y2 = at.r === 39 ? at.y + RS_ROW - 2.2 : at.y + RS_ROW + 2.2;
+        c.line(x1, y2, x1 + groupW / 2, y2, 1.6, BLUE);
         if (at.r < 39)
           c.line(
             x1 + 1,
@@ -559,32 +671,20 @@ function runningScore(
             1.2,
             BLUE,
           );
-        for (let g = at.g + 1; g < 4; g++) {
-          const gx = half(RS_X + g * groupW);
-          c.line(
-            gx + 1,
-            top + RS_ROW + 1,
-            gx + groupW / 2 - 1,
-            bottom - 1,
-            1.2,
-            BLUE,
-          );
-        }
       }
     }
-    // A team that never scored still closes its column.
-    if (running[side].length === 0 && offset === 0)
-      for (let g = 0; g < 4; g++) {
-        const gx = half(RS_X + g * groupW);
-        c.line(
-          gx + 1,
-          top + RS_ROW + 1,
-          gx + groupW / 2 - 1,
-          bottom - 1,
-          1.2,
-          BLUE,
-        );
-      }
+    // A team that never scored closes its first column.
+    if (running[side].length === 0 && offset === 0) {
+      const gx = half(RS_X);
+      c.line(
+        gx + 1,
+        top + RS_ROW + 1,
+        gx + groupW / 2 - 1,
+        bottom - 1,
+        1.2,
+        BLUE,
+      );
+    }
   }
   return bottom;
 }
@@ -608,7 +708,9 @@ function footer(c: Canvas, m: PrintModel, y: number) {
     c.line(x + 51, yy + 4, x + 71, yy + 4, 0.4);
     c.text("B", x + 74, yy, 6.5);
     if (a === null || b === null) {
-      c.line(x + 22, yy + 0.5, x + 70, yy + 0.5, 0.9, BLUE);
+      // Not played (e.g. no overtime): a diagonal stroke in each field.
+      c.line(x + 22, yy + 3.5, x + 40, yy - 4, 0.9, BLUE);
+      c.line(x + 52, yy + 3.5, x + 70, yy - 4, 0.9, BLUE);
       return;
     }
     c.text(String(a), x + 31, yy, 8, {
@@ -666,25 +768,177 @@ function footer(c: Canvas, m: PrintModel, y: number) {
     ['Operador 24":', o.shotClock],
     ["Representante:", ""],
   ];
-  const right: [string, string][] = [
-    ["Árbitro:", o.referee],
-    ["Fiscal 1:", o.umpire1],
-    ["Fiscal 2:", o.umpire2],
-    ["Ass. do Capitão em Caso de Protesto:", ""],
+  // Referees only sign here (their names are in the header); the field of
+  // an official who was not appointed is closed.
+  const right: [string, boolean][] = [
+    ["Árbitro:", !o.referee],
+    ["Fiscal 1:", !o.umpire1],
+    ["Fiscal 2:", !o.umpire2],
+    ["Ass. do Capitão em Caso de Protesto:", true],
   ];
   left.forEach(([label, value], i) =>
     labelled(c, label, value, M + 4, oy + 12 + i * 15, 246, 7.5, true),
   );
-  right.forEach(([label, value], i) =>
-    labelled(c, label, value, 296, oy + 12 + i * 15, W - M - 300, 7.5, true),
+  right.forEach(([label, close], i) =>
+    labelled(c, label, "", 296, oy + 12 + i * 15, W - M - 300, 7.5, close),
   );
   const ob = oy + 12 + 4 * 15;
   labelled(c, "Observações:", "", M + 4, ob, W - 2 * M - 8, 7.5);
   c.line(M + 4, ob + 14, W - M - 4, ob + 14, 0.4);
+  wrap(c.f.bold, m.notes, 7, W - 2 * M - 70)
+    .slice(0, 2)
+    .forEach((text, i) =>
+      c.text(text, M + 54, ob + i * 14, 7, { bold: true, color: FILL }),
+    );
   c.rect(M, oy, W - 2 * M, ob + 20 - oy, THICK);
 }
 
-export async function renderScoresheetPdf(m: PrintModel): Promise<Uint8Array> {
+/** Second page: technical summary per team (no playing time). */
+function scoutPage(c: Canvas, m: PrintModel, logo?: PDFImage) {
+  if (logo) c.image(logo, M + 4, 17, 38);
+  c.text(m.title, W / 2, 30, 16, { bold: true, align: "center" });
+  c.text("SCOUT", W / 2, 46, 9, { bold: true, align: "center" });
+  const h = m.header,
+    o = m.officials;
+  labelled(c, "Equipe A:", m.teams.home.name, M, 66, 200, 7.5);
+  labelled(c, "Equipe B:", m.teams.away.name, 226, 66, 170, 7.5);
+  labelled(
+    c,
+    "Categoria:",
+    `${h.category} ${h.gender}`.trim(),
+    402,
+    66,
+    W - M - 402,
+    7.5,
+  );
+  labelled(c, "Competição:", h.competition, M, 82, 200, 7.5);
+  labelled(c, "Data:", h.date, 226, 82, 80, 7.5);
+  labelled(c, "Hora:", h.time, 312, 82, 84, 7.5);
+  labelled(c, "Árbitro:", o.referee, 402, 82, W - M - 402, 7.5);
+  labelled(c, "Local:", h.venue, M, 98, 200, 7.5);
+  labelled(c, "Jogo:", h.number, 226, 98, 80, 7.5);
+  labelled(c, "Fiscal 1:", o.umpire1, 312, 98, 140, 7.5, true);
+  labelled(c, "Fiscal 2:", o.umpire2, 458, 98, W - M - 458, 7.5, true);
+
+  const periods = Math.max(
+    m.teams.home.periods.length,
+    m.teams.away.periods.length,
+    4,
+  );
+  const labels = Array.from({ length: periods }, (_, i) =>
+    i < 4 ? `${i + 1}ºQ` : `${i - 3}ªPE`,
+  );
+  const X = 60,
+    TW = W - 2 * X,
+    R = 16;
+  const fixed = [
+    { label: "Jogadores", w: 170 },
+    { label: "Nº", w: 32 },
+    { label: "Faltas", w: 42 },
+    { label: "Pontos", w: 44 },
+  ];
+  const pw = (TW - fixed.reduce((a, f) => a + f.w, 0)) / periods;
+  const xsOf = () => {
+    const out: number[] = [];
+    let x = X;
+    for (const f of fixed) {
+      out.push(x);
+      x += f.w;
+    }
+    for (let i = 0; i < periods; i++) out.push(x + i * pw);
+    out.push(X + TW);
+    return out;
+  };
+  const xs = xsOf();
+  const centre = (i: number) => (xs[i] + xs[i + 1]) / 2;
+  const table = (t: PrintTeam, top: number) => {
+    const players = t.players.filter((p) => p.played);
+    c.rect(X, top, TW, R + 2, THICK);
+    c.text(`${t.name} - Resumo Técnico`, X + TW / 2, top + (R + 2) / 2, 10, {
+      bold: true,
+      align: "center",
+      maxWidth: TW - 8,
+    });
+    const hy = top + R + 2;
+    const rows = players.length + 2;
+    [...fixed.map((f) => f.label), ...labels].forEach((label, i) =>
+      c.text(label, centre(i), hy + R / 2, 8.5, {
+        bold: true,
+        align: "center",
+      }),
+    );
+    for (let r = 0; r < rows; r++) c.rect(X, hy + r * R, TW, R, 0.6);
+    for (const x of xs.slice(1, -1))
+      c.line(x, hy, x, hy + rows * R, 0.6, BLACK);
+    const sum = Array<number>(periods).fill(0);
+    let fouls = 0,
+      points = 0;
+    players.forEach((p, r) => {
+      const y = hy + (r + 1) * R + R / 2;
+      const total = p.points.reduce((a, b) => a + b, 0);
+      fouls += p.foulCount;
+      points += total;
+      c.text(p.name, centre(0), y, 7.5, {
+        bold: true,
+        align: "center",
+        maxWidth: fixed[0].w - 6,
+      });
+      c.text(p.jersey, centre(1), y, 9, { bold: true, align: "center" });
+      c.text(String(p.foulCount), centre(2), y, 9, {
+        bold: true,
+        align: "center",
+      });
+      c.text(String(total), centre(3), y, 9, { bold: true, align: "center" });
+      for (let q = 0; q < periods; q++) {
+        const v = p.points[q] ?? 0;
+        sum[q] += v;
+        c.text(String(v), centre(4 + q), y, 9, {
+          bold: true,
+          align: "center",
+          color: color(q === 0 || q === 2 ? "red" : "blue"),
+        });
+      }
+    });
+    const ty = hy + (players.length + 1) * R;
+    c.text("TOTAL", centre(0), ty + R / 2, 10, { bold: true, align: "center" });
+    c.text(String(fouls), centre(2), ty + R / 2, 9.5, {
+      bold: true,
+      align: "center",
+    });
+    c.text(
+      String(t.absent || m.forfeit ? t.total : points),
+      centre(3),
+      ty + R / 2,
+      9.5,
+      {
+        bold: true,
+        align: "center",
+      },
+    );
+    sum.forEach((v, q) =>
+      c.text(String(v), centre(4 + q), ty + R / 2, 9.5, {
+        bold: true,
+        align: "center",
+        color: color(q === 0 || q === 2 ? "red" : "blue"),
+      }),
+    );
+    c.rect(X, top, TW, R + 2 + rows * R, THICK);
+    c.line(X, ty, X + TW, ty, THICK, BLACK);
+    return hy + rows * R;
+  };
+  const end = table(m.teams.home, 124);
+  table(m.teams.away, end + 16);
+}
+
+export interface RenderOptions {
+  /** Organizer logo (PNG or JPEG) for the header. */
+  logo?: Uint8Array | null;
+}
+
+export async function renderScoresheetPdf(
+  m: PrintModel,
+  options: RenderOptions = {},
+): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(`Súmula ${m.teams.home.name} x ${m.teams.away.name}`);
   pdf.setCreator("Base do Basquete");
@@ -693,20 +947,39 @@ export async function renderScoresheetPdf(m: PrintModel): Promise<Uint8Array> {
     regular: await pdf.embedFont(StandardFonts.Helvetica),
     bold: await pdf.embedFont(StandardFonts.HelveticaBold),
   };
+  const logo = await embedLogo(pdf, options.logo);
   const c = new Canvas(pdf.addPage([W, H]), fonts);
-  header(c, m);
-  const aEnd = teamBlock(c, m.teams.home, 122);
-  const bEnd = teamBlock(c, m.teams.away, aEnd + 6);
+  header(c, m, logo);
+  const played = m.forfeit === null;
+  const aEnd = teamBlock(c, m.teams.home, 122, played);
+  const bEnd = teamBlock(c, m.teams.away, aEnd + 6, played);
   const rsEnd = runningScore(c, m.running, 0);
   footer(c, m, Math.max(bEnd, rsEnd) + 6);
   c.rect(M - 4, 14, W - 2 * M + 8, H - 28, THICK);
-  // Scores above 160 continue on a second sheet with only the running score.
+  // Scores above 160 continue on another sheet with only the running score.
   const max = Math.max(m.teams.home.total, m.teams.away.total);
-  for (let offset = 160; offset < max; offset += 160) {
+  for (let offset = 160; played && offset < max; offset += 160) {
     const extra = new Canvas(pdf.addPage([W, H]), fonts);
-    header(extra, m);
+    header(extra, m, logo);
     runningScore(extra, m.running, offset);
     extra.rect(M - 4, 14, W - 2 * M + 8, H - 28, THICK);
   }
+  scoutPage(new Canvas(pdf.addPage([W, H]), fonts), m, logo);
   return pdf.save();
+}
+
+async function embedLogo(
+  pdf: PDFDocument,
+  bytes: Uint8Array | null | undefined,
+): Promise<PDFImage | undefined> {
+  if (!bytes || bytes.length < 4) return undefined;
+  try {
+    if (bytes[0] === 0x89 && bytes[1] === 0x50)
+      return await pdf.embedPng(bytes);
+    if (bytes[0] === 0xff && bytes[1] === 0xd8)
+      return await pdf.embedJpg(bytes);
+  } catch {
+    // A broken logo must not prevent the scoresheet from being generated.
+  }
+  return undefined;
 }

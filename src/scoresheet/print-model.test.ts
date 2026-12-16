@@ -4,7 +4,7 @@ import {
   sheetPrintSchema,
   type SheetPrint,
 } from "../games/sheet-print-contract";
-import { buildPrintModel } from "./print-model";
+import { buildPrintModel, classifyFoul } from "./print-model";
 import { renderScoresheetPdf } from "./print-pdf";
 
 const id = (n: number) =>
@@ -239,17 +239,96 @@ describe("printable scoresheet model", () => {
     expect(m.teams.home.players[0].fouls.map((f) => f.code)).toEqual(["D2"]);
   });
 
-  it("renders a one-page A4 PDF and continues scores above 160", async () => {
+  it("collects scout points per period and foul counts", () => {
+    const m = buildPrintModel(
+      input(
+        [
+          ["home", 1, "4", "2"],
+          ["home", 1, "4", "P"],
+          ["home", 3, "4", "3"],
+          ["home", 5, "4", "1"],
+          ["home", 2, "7", "2"],
+        ],
+        5,
+      ),
+    );
+    const [ana, bia] = m.teams.home.players;
+    expect(ana).toMatchObject({ points: [2, 0, 3, 0, 1], foulCount: 1 });
+    expect(bia).toMatchObject({ points: [0, 2, 0, 0, 0], foulCount: 0 });
+    expect(m.partials[4]).toEqual({ label: "P.E.", home: 1, away: 0 });
+  });
+
+  it("applies FIBA 2026 fouls: DI and FL, circled and GD by T + FL", () => {
+    const events: Ev[] = [
+      ["home", 1, "4", "DI2"],
+      ["home", 2, "4", "T1"],
+      ["home", 3, "4", "FL2"],
+      ["home", 1, "7", "DI1"],
+      ["away", 4, "C", "B1"],
+    ];
+    const m = buildPrintModel(input(events), { rules: "FIBA_2026" });
+    expect(m.rules).toBe("FIBA_2026");
+    expect(m.teams.home.players[0].fouls).toEqual([
+      { code: "DI2", ink: "red" },
+      { code: "T1", ink: "blue", circled: true },
+      { code: "FL2", ink: "red", circled: true },
+      { code: "GD", ink: "red" },
+    ]);
+    expect(m.teams.home.players[1].fouls).toEqual([
+      { code: "DI1", ink: "red" },
+    ]);
+    expect(m.teams.home.teamFouls).toEqual([2, 1, 1, 0]);
+    expect(m.teams.away.coach.fouls).toEqual([
+      { code: "B1", ink: "blue", circled: true },
+    ]);
+    // Under the 2024 rules the new codes are not fouls.
+    expect(classifyFoul("FL2", "4", "FIBA_2024")).toBeNull();
+    expect(classifyFoul("U2", "4", "FIBA_2026")).toBeNull();
+  });
+
+  it("prints a forfeit as 20-0 with the absent team and closed partials", () => {
+    const m = buildPrintModel(input([["home", 1, "4", "2"]]), {
+      forfeit: "away",
+    });
+    expect(m.forfeit).toBe("away");
+    expect(m.teams.away).toMatchObject({ absent: true, players: [], total: 0 });
+    expect(m.teams.home.total).toBe(20);
+    expect(m.running).toEqual({ home: [], away: [] });
+    expect(m.partials.every((p) => p.home === null && p.away === null)).toBe(
+      true,
+    );
+    expect(m.winner).toBe("Mandante");
+    expect(m.notes).toContain("W.O.");
+  });
+
+  it("renders the scoresheet and the scout on A4, continuing above 160", async () => {
     const short = await renderScoresheetPdf(
       buildPrintModel(input([["home", 1, "4", "2"]])),
     );
     const doc = await PDFDocument.load(short);
-    expect(doc.getPageCount()).toBe(1);
+    expect(doc.getPageCount()).toBe(2);
     expect(doc.getPage(0).getSize().width).toBeCloseTo(595.28, 1);
     const many: Ev[] = Array.from({ length: 81 }, () => ["home", 1, "4", "2"]);
     const long = await PDFDocument.load(
       await renderScoresheetPdf(buildPrintModel(input(many))),
     );
-    expect(long.getPageCount()).toBe(2);
+    expect(long.getPageCount()).toBe(3);
+  });
+
+  it("embeds an organizer logo and ignores unusable bytes", async () => {
+    const png = Uint8Array.from(
+      atob(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+      ),
+      (ch) => ch.charCodeAt(0),
+    );
+    const model = buildPrintModel(input([["home", 1, "4", "2"]]));
+    const plain = await renderScoresheetPdf(model);
+    const branded = await renderScoresheetPdf(model, { logo: png });
+    expect(branded.length).toBeGreaterThan(plain.length);
+    const broken = await renderScoresheetPdf(model, {
+      logo: new Uint8Array([0x89, 0x50, 1, 2]),
+    });
+    expect((await PDFDocument.load(broken)).getPageCount()).toBe(2);
   });
 });

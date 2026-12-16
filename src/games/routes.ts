@@ -179,7 +179,9 @@ export async function gamesRoute(request: Request, env: Env, url: URL) {
       throw new HttpError(405, "invalid_method", "Método não permitido.");
     const r = await session.getGameSheetPrint(id.data);
     if (!r.ok) throw new HttpError(r.status, r.code, r.message);
-    const bytes = await renderScoresheetPdf(buildPrintModel(r.value));
+    const bytes = await renderScoresheetPdf(buildPrintModel(r.value), {
+      logo: await organizerLogo(env, url, r.value),
+    });
     return new Response(bytes, {
       headers: {
         "Content-Type": "application/pdf",
@@ -283,6 +285,33 @@ export async function gamesRoute(request: Request, env: Env, url: URL) {
     return jsonResponse(r.value);
   }
   throw new HttpError(405, "invalid_method", "Método não permitido.");
+}
+/**
+ * Organizer logos are static assets named after the organizer abbreviation
+ * (`/organizers/<abbreviation>.png`); an organizer without one prints none.
+ */
+async function organizerLogo(
+  env: Env,
+  url: URL,
+  p: SheetPrint,
+): Promise<Uint8Array | null> {
+  const key = (p.organizer?.abbreviation ?? "")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/gu, "-")
+    .replace(/^-|-$/gu, "");
+  if (!key) return null;
+  try {
+    const res = await env.ASSETS.fetch(
+      new Request(new URL(`/organizers/${key}.png`, url.origin)),
+    );
+    const type = res.headers.get("Content-Type") ?? "";
+    if (!res.ok || !type.startsWith("image/")) return null;
+    return new Uint8Array(await res.arrayBuffer());
+  } catch {
+    return null;
+  }
 }
 /** ASCII-only download name: "sumula-<date>-<home>-x-<away>.pdf". */
 export function sheetFileName(p: SheetPrint): string {

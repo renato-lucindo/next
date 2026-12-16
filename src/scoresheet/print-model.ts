@@ -2,9 +2,12 @@ import { parseFoul, type Side } from "../domain/scoresheet";
 import type { SheetPrint } from "../games/sheet-print-contract";
 
 export type Ink = "red" | "blue";
+export type PrintRules = "FIBA_2024" | "FIBA_2026";
 export interface PrintMark {
   code: string;
   ink: Ink;
+  /** FIBA 2026: fouls that count towards a disqualification are circled. */
+  circled?: boolean;
 }
 export interface PrintPlayer {
   registration: string;
@@ -17,6 +20,9 @@ export interface PrintPlayer {
   fouls: PrintMark[];
   /** Fouls recorded by the end of the 2nd quarter (thick separator). */
   halfFouls: number;
+  /** Scout: fouls committed and points per period (overtimes included). */
+  foulCount: number;
+  points: number[];
 }
 export interface PrintStaffRow {
   name: string;
@@ -30,6 +36,8 @@ export interface PrintTimeout {
 export interface PrintTeam {
   label: "A" | "B";
   name: string;
+  /** Team not present (game lost by forfeit): "AUSENTE" over the players. */
+  absent: boolean;
   players: PrintPlayer[];
   coach: PrintStaffRow;
   assistant: PrintStaffRow;
@@ -80,6 +88,63 @@ export interface PrintModel {
   running: { home: RunningMark[]; away: RunningMark[] };
   partials: { label: string; home: number | null; away: number | null }[];
   winner: string;
+  rules: PrintRules;
+  /** Side that lost by forfeit, when the game was not played. */
+  forfeit: Side | null;
+  notes: string;
+}
+
+export interface PrintOptions {
+  /** Defaults to the sheet's own rules version. */
+  rules?: PrintRules;
+  /** Game lost by forfeit: the absent side (FIBA 4.4.4, 20-0 to the other). */
+  forfeit?: Side;
+}
+
+interface Classified {
+  kind: string;
+  /** Counts towards a game disqualification (GD). */
+  counts: boolean;
+}
+const JERSEY = /^(00|0|[1-9][0-9]?)$/u;
+
+/**
+ * Fouls as written on the scoresheet. FIBA 2026 replaces the unsportsmanlike
+ * foul by the disruptive (DI) and flagrant (FL) fouls; technical and flagrant
+ * fouls count towards a disqualification and are circled.
+ */
+export function classifyFoul(
+  code: string,
+  target: string,
+  rules: PrintRules,
+): Classified | null {
+  if (rules === "FIBA_2024") {
+    const foul = parseFoul(code, target);
+    if (!foul) return null;
+    return {
+      kind: foul.kind,
+      counts:
+        foul.kind === "T" ||
+        foul.kind === "U" ||
+        foul.kind === "C" ||
+        foul.kind === "B",
+    };
+  }
+  const match = /^(P|T|DI|FL|D|C|B)([123C]?)$/u.exec(code.trim().toUpperCase());
+  if (!match) return null;
+  const kind = match[1];
+  const allowed =
+    target === "B"
+      ? ["B"]
+      : target === "C"
+        ? ["B", "C", "D"]
+        : target === "AT"
+          ? ["D"]
+          : JERSEY.test(target)
+            ? ["P", "T", "DI", "FL", "D"]
+            : [];
+  if (!allowed.includes(kind)) return null;
+  return { kind, counts: ["T", "FL", "C", "B"].includes(kind) };
 }
 
 // FIBA: red pen in the 1st and 3rd quarters, dark pen in the 2nd, 4th and
@@ -100,9 +165,22 @@ function jerseyOrder(a: string, b: string): number {
   return Number(a) - Number(b) || a.length - b.length;
 }
 
-export function buildPrintModel(input: SheetPrint): PrintModel {
+export function buildPrintModel(
+  input: SheetPrint,
+  options: PrintOptions = {},
+): PrintModel {
   const { sheet } = input;
   const doc = sheet.document;
+  const rules: PrintRules = options.rules ?? doc.rulesVersion;
+  const foul = (code: string, target: string) =>
+    classifyFoul(code, target, rules);
+  const mark = (e: { code: string; target: string; period: number }) => ({
+    code: e.code,
+    ink: ink(e.period),
+    ...(rules === "FIBA_2026" && foul(e.code, e.target)?.counts
+      ? { circled: true }
+      : {}),
+  });
   const people = new Map(
     sheet.participants.map((p) => [p.rosterEntryId, p.person]),
   );
@@ -115,21 +193,22 @@ export function buildPrintModel(input: SheetPrint): PrintModel {
       .filter((p) => p.side === side)
       .map((p) => {
         const person = people.get(p.rosterEntryId);
-        const own = events.filter(
+        const mine = events.filter(
           (e) =>
             e.side === side &&
             e.target === p.jersey &&
-            parseFoul(e.code, e.target) !== null &&
             (!e.playerRosterEntryId ||
               e.playerRosterEntryId === p.rosterEntryId),
         );
-        const fouls: PrintMark[] = own.map((e) => ({
-          code: e.code,
-          ink: ink(e.period),
-        }));
-        const kinds = own.map((e) => parseFoul(e.code, e.target)?.kind);
-        // GD follows a combination of two technical/unsportsmanlike fouls.
-        const ejected = kinds.filter((k) => k === "T" || k === "U").length >= 2;
+        const own = mine.filter((e) => foul(e.code, e.target) !== null);
+        const fouls: PrintMark[] = own.map(mark);
+        const kinds = own.map((e) => foul(e.code, e.target));
+        // GD follows a combination of two fouls that count towards it
+        // (2024: technical/unsportsmanlike; 2026: technical/flagrant).
+        const ejected = kinds.filter((k) => k?.counts).length >= 2;
+        const points = Array<number>(doc.periods).fill(0);
+        for (const e of mine)
+          if (/^[123]$/u.test(e.code)) points[e.period - 1] += Number(e.code);
         if (ejected && fouls.length < 5) {
           const last = own[own.length - 1];
           fouls.push({ code: "GD", ink: ink(last?.period ?? 1) });
@@ -145,6 +224,8 @@ export function buildPrintModel(input: SheetPrint): PrintModel {
           played: p.played,
           fouls: fouls.slice(0, 5),
           halfFouls: Math.min(own.filter((e) => e.period <= 2).length, 5),
+          foulCount: own.length,
+          points,
         };
       })
       .sort((a, b) => jerseyOrder(a.jersey, b.jersey));
@@ -152,8 +233,8 @@ export function buildPrintModel(input: SheetPrint): PrintModel {
       const own = events.filter(
         (e) => e.side === side && targets.includes(e.target),
       );
-      const fouls = own.map((e) => ({ code: e.code, ink: ink(e.period) }));
-      const kinds = own.map((e) => parseFoul(e.code, e.target)?.kind);
+      const fouls = own.map(mark);
+      const kinds = own.map((e) => foul(e.code, e.target)?.kind);
       const c = kinds.filter((k) => k === "C").length,
         b = kinds.filter((k) => k === "B").length;
       if ((c >= 2 || c + b >= 3) && !kinds.includes("D") && fouls.length < 3)
@@ -173,17 +254,15 @@ export function buildPrintModel(input: SheetPrint): PrintModel {
     const periods = Array<number>(doc.periods).fill(0);
     for (const e of events) {
       if (e.side !== side) continue;
-      if (/^[123]$/u.test(e.code) && /^(00|0|[1-9][0-9]?)$/u.test(e.target))
+      if (/^[123]$/u.test(e.code) && JERSEY.test(e.target))
         periods[e.period - 1] += Number(e.code);
-      else if (
-        /^(00|0|[1-9][0-9]?)$/u.test(e.target) &&
-        parseFoul(e.code, e.target)
-      )
+      else if (JERSEY.test(e.target) && foul(e.code, e.target))
         teamFouls[Math.min(e.period, 4) - 1]++;
     }
     return {
       label: side === "home" ? "A" : "B",
       name: input[side].name,
+      absent: false,
       players,
       // Without an own coach, the captain acts as player-coach.
       coach: staffRow(
@@ -224,8 +303,7 @@ export function buildPrintModel(input: SheetPrint): PrintModel {
   const running = { home: [] as RunningMark[], away: [] as RunningMark[] };
   const score = { home: 0, away: 0 };
   for (const e of events) {
-    if (!/^[123]$/u.test(e.code) || !/^(00|0|[1-9][0-9]?)$/u.test(e.target))
-      continue;
+    if (!/^[123]$/u.test(e.code) || !JERSEY.test(e.target)) continue;
     const points = Number(e.code) as 1 | 2 | 3;
     score[e.side] += points;
     running[e.side].push({
@@ -241,9 +319,7 @@ export function buildPrintModel(input: SheetPrint): PrintModel {
   for (const side of sides) {
     const scoring = events.filter(
       (e) =>
-        e.side === side &&
-        /^[123]$/u.test(e.code) &&
-        /^(00|0|[1-9][0-9]?)$/u.test(e.target),
+        e.side === side && /^[123]$/u.test(e.code) && JERSEY.test(e.target),
     );
     scoring.forEach((e, i) => {
       const next = scoring[i + 1];
@@ -255,12 +331,40 @@ export function buildPrintModel(input: SheetPrint): PrintModel {
 
   const home = team("home"),
     away = team("away");
+  const forfeit = options.forfeit;
+  let notes = "";
+  if (forfeit) {
+    // FIBA 4.4.4: the absent team's player boxes get "AUSENTE" and the
+    // present team wins 20-0; nothing was played, so no running score.
+    const absent = forfeit === "home" ? home : away,
+      present = forfeit === "home" ? away : home;
+    absent.absent = true;
+    absent.players = [];
+    absent.coach = { name: "", fouls: [], halfFouls: 0 };
+    absent.assistant = { name: "", fouls: [], halfFouls: 0 };
+    for (const t of [absent, present]) {
+      t.periods = [0, 0, 0, 0];
+      t.teamFouls = [0, 0, 0, 0];
+      t.timeouts = { first: [], second: [], extra: [], lateSecondHalf: false };
+      for (const p of t.players) {
+        p.fouls = [];
+        p.halfFouls = 0;
+        p.foulCount = 0;
+        p.points = [0, 0, 0, 0];
+      }
+    }
+    absent.total = 0;
+    present.total = 20;
+    running.home = [];
+    running.away = [];
+    notes = `Jogo perdido por W.O.: a equipe ${absent.label} (${absent.name}) não se apresentou. Resultado 20 x 0 para a equipe ${present.label}.`;
+  }
   const partials: PrintModel["partials"] = [1, 2, 3, 4].map((p) => ({
     label: String(p),
-    home: home.periods[p - 1] ?? null,
-    away: away.periods[p - 1] ?? null,
+    home: forfeit ? null : (home.periods[p - 1] ?? null),
+    away: forfeit ? null : (away.periods[p - 1] ?? null),
   }));
-  const extra = doc.periods > 4;
+  const extra = !forfeit && doc.periods > 4;
   partials.push({
     label: "P.E.",
     home: extra ? home.periods.slice(4).reduce((a, b) => a + b, 0) : null,
@@ -302,5 +406,8 @@ export function buildPrintModel(input: SheetPrint): PrintModel {
         : home.total > away.total
           ? home.name
           : away.name,
+    rules,
+    forfeit: forfeit ?? null,
+    notes,
   };
 }
