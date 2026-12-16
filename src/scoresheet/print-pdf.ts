@@ -239,10 +239,16 @@ function header(
   labelled(c, "Competição:", h.competition, M, 82, 300);
   labelled(c, "Data:", h.date, 330, 82, 90);
   labelled(c, "Árbitro:", o.referee, 425, 82, W - M - 425);
-  // The scout shows start and end together ("15:00 às 16:45").
-  const time =
-    endTime && h.time && h.endTime ? `${h.time} às ${h.endTime}` : h.time;
-  labelled(c, "Horário:", time, M, 96, 100);
+  if (endTime && h.time && h.endTime) {
+    // The scout shows start and end together: "15:00 / 16:45".
+    labelled(c, "Horário:", "", M, 96, 100);
+    const x0 = M + c.f.regular.widthOfTextAtSize("Horário:", 7) + 4,
+      opts = { color: FILL, bold: true };
+    const w1 = c.f.bold.widthOfTextAtSize(h.time, 7.5);
+    c.text(h.time, x0, 96, 7.5, opts);
+    c.text("/", x0 + w1 + 3, 96, 7.5);
+    c.text(h.endTime, x0 + w1 + 9, 96, 7.5, opts);
+  } else labelled(c, "Horário:", h.time, M, 96, 100);
   labelled(c, "Categoria:", h.category, 125, 96, 120);
   labelled(c, "Sexo:", h.gender, 250, 96, 75);
   labelled(c, "Jogo:", h.number, 330, 96, 90);
@@ -476,10 +482,7 @@ function teamBlock(c: Canvas, t: PrintTeam, top: number, played: boolean) {
   c.rect(LEFT, top, LEFT_W, bottom - top, THICK);
   c.rect(LEFT, gy, LEFT_W, ROW * (lines + 1), THICK);
   c.rect(xs.fouls, gy, right - xs.fouls, ROW * (lines + 1), THICK);
-  c.rect(staffX, sy, right - staffX, ROW * 2, THICK);
   c.rect(LEFT, sy, LEFT_W, ROW * 2, THICK);
-  // Thick border between foul columns 2 and 3, as on the paper form.
-  c.line(staffX, gy + 6.4, staffX, sy, THICK, BLACK);
   // Half-time (FIBA): a thick line separating the boxes used in the first
   // half from the unused ones, running as a staircase through every row.
   if (played && t.periods.length >= 2) {
@@ -570,7 +573,7 @@ function staffRow(
   played: boolean,
 ) {
   c.rect(LEFT, y, LEFT_W, ROW);
-  c.line(foulsX, y, foulsX, y + ROW, 0.9, BLACK);
+  c.line(foulsX, y, foulsX, y + ROW);
   for (let i = 1; i < 3; i++)
     c.line(foulsX + foulW * i, y, foulsX + foulW * i, y + ROW);
   c.text(label, LEFT + 2, y + ROW / 2, 6.5);
