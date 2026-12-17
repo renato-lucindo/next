@@ -17,8 +17,8 @@
     "test:db": "node --test tests/database.test.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.worker.json",
     "lint": "eslint src tests scripts",
-    "format": "prettier --write src tests scripts index.html publico.html foundation.html resultado.html estatisticas.html atleta.html equipes.html equipe.html wrangler.jsonc wrangler.admin.jsonc *.json *.ts *.mjs .github docs README.md CONTRIBUTING.md AGENTS.md",
-    "format:check": "prettier --check src tests scripts index.html publico.html foundation.html resultado.html estatisticas.html atleta.html equipes.html equipe.html wrangler.jsonc wrangler.admin.jsonc *.json *.ts *.mjs .github docs README.md CONTRIBUTING.md AGENTS.md",
+    "format": "prettier --write src tests scripts index.html publico.html foundation.html resultado.html estatisticas.html atleta.html equipes.html equipe.html wrangler.jsonc wrangler.admin.jsonc wrangler.preview.jsonc *.json *.ts *.mjs .github docs README.md CONTRIBUTING.md AGENTS.md",
+    "format:check": "prettier --check src tests scripts index.html publico.html foundation.html resultado.html estatisticas.html atleta.html equipes.html equipe.html wrangler.jsonc wrangler.admin.jsonc wrangler.preview.jsonc *.json *.ts *.mjs .github docs README.md CONTRIBUTING.md AGENTS.md",
     "secrets": "node scripts/check-secrets.mjs",
     "gate": "npm run test:ci && npm run lint && npm run format:check && npm run types:check && npm run typecheck && npm test && npm run test:transport && npm run test:db && npm run build && npm run build:foundation && npm run test:access && npm run test:pdf-runtime && node scripts/check-client-boundary.mjs && npm run secrets",
     "dev:foundation": "vite --config vite.foundation.config.ts",
@@ -38,11 +38,6 @@
     "unpdf": "1.8.1",
     "zod": "4.6.7"
   },
-  "overrides": {
-    "miniflare": {
-      "undici": "7.30.1"
-    }
-  },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
     "@cloudflare/workers-types": "5.20261023.1",
@@ -53,13 +48,13 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.1.2",
     "esbuild": "0.28.2",
-    "eslint": "10.13.0",
-    "miniflare": "5.20261019.2-beta",
+    "eslint": "10.17.0",
+    "miniflare": "5.20261210.1",
     "prettier": "3.9.10",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.72.0",
-    "vite": "8.3.5",
+    "typescript-eslint": "8.76.0",
+    "vite": "8.4.4",
     "vitest": "5.0.3",
-    "wrangler": "4.152.0"
+    "wrangler": "4.175.0"
   }
 }
