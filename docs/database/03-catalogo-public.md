@@ -258,7 +258,7 @@ Triggers relevantes em `published_games`: `confirmed_game_statistics` e `confirm
 
 ## Subsistema `es_*` (súmula eletrônica isolada)
 
-Criado por migrations aplicadas só no DEV (`esumula_isolated_schema`, `copa_es_catalog`, `operation_protocol`, `refinement_v3*`, `transfer_constraints`), que **não estão em nenhuma branch do repositório next**.
+Criado pelas migrations `esumula_isolated_schema`, `copa_es_catalog`, `operation_protocol`, `refinement_v3*` e `transfer_constraints`. Até 16/12/2026 elas existiam só no banco; desde a PR #94 estão em `supabase/migrations`. O aplicativo cliente da súmula eletrônica continua fora deste repositório.
 
 | tabela                                                                  | PK         | chaves                                 | observação                                              |
 | ----------------------------------------------------------------------- | ---------- | -------------------------------------- | ------------------------------------------------------- |

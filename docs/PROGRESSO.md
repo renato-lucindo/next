@@ -6,8 +6,8 @@ Atualizado em 16/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-3
 
 - Unidade `codex/correcoes-banco`, [PR #94](https://github.com/renato-lucindo/next/pull/94), a partir de `5c9605b`. Origem: auditoria da PR #93. O único banco em uso é `nizmasjddyrhmevvfviz`; `yjnbemfeyjhxhomprlnm` está abandonado.
 - Aplicadas no banco com autorização do responsável: `20261216173637_official_role_referee` (37 jogos `crewchief` → `referee`, CHECK restaurado), `20261216173653_private_explicit_deny` (9 políticas), `20261216173656_foreign_key_indexes` (20 índices) e `20261216173658_administration_private_wrappers`. O editor voltou a mostrar o árbitro principal nos 37 jogos (conferido como admin, em transação somente leitura). Os advisors não acusam mais tabelas sem política; restam 2 FKs de `published_games`, cobertas pela chave primária.
-- Repo reconciliado: 12 migrations renomeadas para a versão registrada e 6 da e-súmula trazidas do banco; todas batem por MD5 (ignorando CR). A PR #92 precisa renomear `game_sheet_print` para `20261216035251`.
-- Próximo passo: merge da PR #94 após conferência.
+- Repo reconciliado: 12 migrations renomeadas para a versão registrada e 6 da e-súmula trazidas do banco; todas batem por MD5 (ignorando CR). As três migrations da súmula impressa (`game_sheet_print`, `public_game_sheet_print`, `public_game_sheet_print_definer`), aplicadas no banco a partir da PR #92, foram trazidas para a `main` em 17/12 com conteúdo idêntico ao registrado (MD5).
+- PR #94 integrada.
 
 ## PR89 — interface pública, perfis e tabelas
 

@@ -40,6 +40,12 @@ select pg_temp.pu_assert(public.get_game_sheet(pg_temp.pu_id(8))->'confirmed'='t
 select pg_temp.pu_assert(public.get_game(pg_temp.pu_id(8))->>'state'='finished','game is finished');
 select pg_temp.pu_assert(public.get_public_game(pg_temp.pu_id(8))->'facts'->'teams'->'home'->'points'='2','public facts derived');
 select pg_temp.pu_assert(public.get_public_game(pg_temp.pu_id(9)) is null,'other game remains private');
+do $$ begin
+ if to_regprocedure('public.get_public_game_sheet_print(uuid)') is not null then
+  perform pg_temp.pu_assert(public.get_public_game_sheet_print(pg_temp.pu_id(8))->>'gameId'=pg_temp.pu_id(8)::text,'published sheet printable publicly');
+  perform pg_temp.pu_assert(public.get_public_game_sheet_print(pg_temp.pu_id(9)) is null,'unpublished sheet not printable publicly');
+ end if;
+end $$;
 select pg_temp.pu_assert(not(public.get_public_game(pg_temp.pu_id(8))::text~'"(sex|birthDate|birth_date|federationRegistration|federation_registration|storagePath|reason|actorId|createdBy)"'),'private fields absent');
 select pg_temp.pu_error($q$select public.publish_sheet_game(pg_temp.pu_command(2))$q$,'PT409');
 select pg_temp.pu_error($q$select public.publish_sheet_game(pg_temp.pu_command(2))$q$,'PT409');
@@ -65,10 +71,20 @@ select pg_temp.pu_error($q$select public.save_game_sheet(jsonb_build_object('req
 select pg_temp.pu_error($q$select public.save_game_sheet(jsonb_build_object('requestId',pg_temp.pu_id(701),'gameId',pg_temp.pu_id(8),'gameVersion',3,'baseVersion',2,'document',pg_temp.pu_doc(),'confirm',false,'reason',''))$q$,'PT400');
 select pg_temp.pu_assert(public.save_game_sheet(jsonb_build_object('requestId',pg_temp.pu_id(702),'gameId',pg_temp.pu_id(8),'gameVersion',3,'baseVersion',2,'document',jsonb_set(jsonb_set(pg_temp.pu_doc(),'{events,0,code}','"3"'),'{participants,10,played}','true'),'confirm',false,'reason','Atleta também participou sem ações.'))->'confirmed'='true','participation correction remains a confirmed source draft');
 select pg_temp.pu_assert(public.get_public_game(pg_temp.pu_id(8))->'facts'->'players'->10->'played'='false','editing confirmed source does not publish draft');
+do $$ begin
+ if to_regprocedure('public.get_public_game_sheet_print(uuid)') is not null then
+  perform pg_temp.pu_assert(public.get_public_game_sheet_print(pg_temp.pu_id(8)) is null,'unpublished sheet edits never printed publicly');
+ end if;
+end $$;
 select pg_temp.pu_error('select * from private.game_publication_versions','42501');
 select pg_temp.pu_error('delete from public.published_games','42501');
 set local role anon;
 select pg_temp.pu_assert(public.get_public_game(pg_temp.pu_id(8))->'version'='2','anonymous reads only actual published projection');
+do $$ begin
+ if to_regprocedure('public.get_public_game_sheet_print(uuid)') is not null then
+  perform pg_temp.pu_error('select public.get_game_sheet_print(pg_temp.pu_id(8))','42501');
+ end if;
+end $$;
 select pg_temp.pu_error('select public.get_game_publication_state(pg_temp.pu_id(8))','42501');
 select pg_temp.pu_error('select public.get_game_publication_version(pg_temp.pu_id(8),1)','42501');
 reset role;
