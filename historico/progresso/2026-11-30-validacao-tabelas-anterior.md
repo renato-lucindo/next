@@ -3,7 +3,7 @@
 Fonte de runtime: **2d21f200c5e76694fc6db0e3a9ecab8543250bbe**, PR89, branch codex/perfis-equipes.
 O fechamento documental conserva o runtime; o HEAD real e o resultado obrigatório da CI ficam nos
 [checks da PR](https://github.com/renato-lucindo/next/pull/89/checks), atualizados antes da entrega final.
-[Matriz e decisões](../../docs/PLAN-TABELAS-MOBILE.md) · [provas](../../docs/design/evidencias/2026-11-27-tabelas-mobile).
+[Matriz e decisões](../documentacao/planos/PLAN-TABELAS-MOBILE.md) · [provas](../../docs/design/evidencias/2026-11-27-tabelas-mobile).
 
 ## Resultado observado
 

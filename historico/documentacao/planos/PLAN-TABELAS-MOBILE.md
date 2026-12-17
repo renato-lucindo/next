@@ -34,7 +34,7 @@ Não alterar contratos, schema, pontuação, rankings ou validação esportiva. 
 - Gate local: lint/formato/tipos gerados aprovados; retomado após corrigir variável document sombreada no teste. Suíte unitária completa e transportes aprovados; restantes em execução. CI e publicação ainda pendentes.
 - Catálogo isolado: o azul antigo fixo não dependia de tokens. Os novos aliases precisam de fallback canônico #075FCA onde a amostra carrega CSS sem cabeçalho público; contraste revalidado, sem afrouxar axe.
 
-- Fechamento local: gate completo aprovado (867/19/16/35/1); design/catálogo/axe aprovados. Fonte2d21f20 publicada emadmin/preview;76assets e108páginas/seções-larguras-engines reais conferidos; configurações eadmin-publicacao preservados. [Validação detalhada](design/VALIDACAO-TABELAS-MOBILE.md). CI obrigatória do HEAD vinculada naPR, sem merge.
+- Fechamento local: gate completo aprovado (867/19/16/35/1); design/catálogo/axe aprovados. Fonte2d21f20 publicada emadmin/preview;76assets e108páginas/seções-larguras-engines reais conferidos; configurações eadmin-publicacao preservados. [Validação detalhada](../validacoes/VALIDACAO-TABELAS-MOBILE.md). CI obrigatória do HEAD vinculada naPR, sem merge.
 
 - Revisão complementar da cascata encontrou overflow-wrap:anywhere na própria âncora, apesar de normal no contêiner. A asserção computada falhou antes; override restrito à variante no CSS e asserções normal/word-break aprovadas em16Chromium+16WebKit. Fonte2d21f20 inclui somente esse CSS e teste sobre1d6ce17; gate do código inalterado reutilizado, tipos/lint/formato/build/fronteira/segredos repetidos. Workers atualizados sem alterar vínculos; provas HTTP e páginas publicadas repetidas. CI das fontes superadas cancelada para validar apenas o HEAD final.
 

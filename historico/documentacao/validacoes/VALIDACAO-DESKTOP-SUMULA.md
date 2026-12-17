@@ -1,6 +1,6 @@
 # Tabela de súmula centralizada no desktop
 
-Plano explícito do responsável em05/11/2026. Unidade codex/jogadores-desktop-centro, criada de origin/main85ae37e521367150c498989d8ccdfe5019eb2c30 após PR58 integrada e CI do merge SUCCESS. Estado atual de PR/SHA/CI/preview no [checkpoint](../PROGRESSO.md).
+Plano explícito do responsável em05/11/2026. Unidade codex/jogadores-desktop-centro, criada de origin/main85ae37e521367150c498989d8ccdfe5019eb2c30 após PR58 integrada e CI do merge SUCCESS. Estado atual de PR/SHA/CI/preview no [checkpoint](../../../docs/PROGRESSO.md).
 
 ## Resultado e implementação
 

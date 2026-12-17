@@ -1,6 +1,6 @@
 # Validação — páginas públicas reais compactas
 
-Unidade `codex/publico-uiux`, baseada na main9cb3660 após integrar PR51. Relatório de04/11/2026; SHA e CI definitivos em [PROGRESSO.md](../PROGRESSO.md). Implementação nas rotas reais com fixtures interceptadas no navegador; não se trata de banco publicado nem de aceite visual de produção.
+Unidade `codex/publico-uiux`, baseada na main9cb3660 após integrar PR51. Relatório de04/11/2026; SHA e CI definitivos em [PROGRESSO.md](../../../docs/PROGRESSO.md). Implementação nas rotas reais com fixtures interceptadas no navegador; não se trata de banco publicado nem de aceite visual de produção.
 
 ## Comportamento e contratos preservados
 

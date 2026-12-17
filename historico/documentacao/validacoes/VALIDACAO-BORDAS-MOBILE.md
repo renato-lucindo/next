@@ -1,6 +1,6 @@
 # Correção das bordas da tabela de Jogadores
 
-Plano explícito do responsável de05/11/2026, branch `codex/tabela-mobile-bordas`, base41452f9. O vídeo mostrou faixas brancas ao insistir no arraste além das bordas. O responsável confirmou que deseja preservar a rolagem interna, altura limitada e colunas fixas. PR/SHA/CI/deployment efetivos ficam no [checkpoint](../PROGRESSO.md).
+Plano explícito do responsável de05/11/2026, branch `codex/tabela-mobile-bordas`, base41452f9. O vídeo mostrou faixas brancas ao insistir no arraste além das bordas. O responsável confirmou que deseja preservar a rolagem interna, altura limitada e colunas fixas. PR/SHA/CI/deployment efetivos ficam no [checkpoint](../../../docs/PROGRESSO.md).
 
 ## Correção e revisão
 

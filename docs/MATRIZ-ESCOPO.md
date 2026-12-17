@@ -21,7 +21,7 @@ Reconciliado documentalmente em 01/11/2026 a partir da main `89a1b9f`, decisões
 
 ## Decisões de continuidade
 
-Refinamento de apresentação aprovado em08/11/2026, na mesma PR75: documentação e conferência obrigatória consolidadas antes das alterações de tela. A etapa2 corrige textos, cabeçalhos/legenda, alinhamento de **Últimos jogos** e tooltip compacto; a entrega no preview e o aceite humano seguem a [lista da unidade](PLAN-CAMPEONATO-FLEXIVEL.md#refinamento-de-apresentação--08112026) e o checkpoint. Aprovação dos padrões e testes locais não representam deploy ou aceite humano.
+Refinamento de apresentação aprovado em08/11/2026, na mesma PR75: documentação e conferência obrigatória consolidadas antes das alterações de tela. A etapa2 corrige textos, cabeçalhos/legenda, alinhamento de **Últimos jogos** e tooltip compacto; a entrega no preview e o aceite humano seguem a [lista da unidade](../historico/documentacao/planos/PLAN-CAMPEONATO-FLEXIVEL.md#refinamento-de-apresentação--08112026) e o checkpoint. Aprovação dos padrões e testes locais não representam deploy ou aceite humano.
 
 Pendência histórica continua visível nesta matriz mesmo após arquivar seu plano. Ela não autoriza nova unidade, deploy, DDL ou publicação. Se restarem apenas decisões humanas, registrar o próximo passo no checkpoint; não repetir gates nem gerar trabalho para preencher a espera. Sugestões de reaproveitamento da auditoria anterior entram somente por lacuna demonstrada e prioridade explícita, sem importar arquitetura/schema/serviços antigos.
 

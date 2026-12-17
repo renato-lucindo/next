@@ -1,6 +1,6 @@
 # Validação do regulamento simplificado
 
-Material: `16734b3e5231847c1767dc1336e50a04dc9ab8a2`, [PR #72](https://github.com/renato-lucindo/base-do-basquete-next/pull/72). Base `39ed1c4`. Plano autorizado em [PLAN-REGULAMENTO-FIBA.md](PLAN-REGULAMENTO-FIBA.md); contrato vigente em [ADR 021](decisoes/021-regulamento-fiba-simplificado.md).
+Material: `16734b3e5231847c1767dc1336e50a04dc9ab8a2`, [PR #72](https://github.com/renato-lucindo/base-do-basquete-next/pull/72). Base `39ed1c4`. Plano autorizado em [PLAN-REGULAMENTO-FIBA.md](../planos/PLAN-REGULAMENTO-FIBA.md); contrato vigente em [ADR 021](../../../docs/decisoes/021-regulamento-fiba-simplificado.md).
 
 ## Resultado observado
 
@@ -57,7 +57,7 @@ Somente criadas e testadas localmente, em ordem:
 
 A segunda migration contém tabelas/recibos privados de rascunho, validação fechada de documentos incompletos, RPCs autenticadas, auditoria e redação do candidato público. Privilégios diretos são revogados e RLS permanece ativo. Não foi executado DDL/DML remoto, seed, deploy, alteração de Access/bindings ou publicação de dados humanos.
 
-A autorização permanente para migrations somente de leitura no desenvolvimento não cobre estas tabelas/escritas. Aplicação remota e liberação permanecem pendentes; pela regra de `AGENTS.md`, esta PR fica fora da main enquanto houver migration não aplicada. Estado real de CI/serviço e próximo passo no [checkpoint](PROGRESSO.md).
+A autorização permanente para migrations somente de leitura no desenvolvimento não cobre estas tabelas/escritas. Aplicação remota e liberação permanecem pendentes; pela regra de `AGENTS.md`, esta PR fica fora da main enquanto houver migration não aplicada. Estado real de CI/serviço e próximo passo no [checkpoint](../../../docs/PROGRESSO.md).
 
 ## Liberação autorizada em 07/11/2026
 

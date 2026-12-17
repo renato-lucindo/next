@@ -36,4 +36,4 @@ Agrupada por unidade de entrega. O comentário inicial de cada arquivo explica a
 
 Substituições relevantes: `es_sync_operation` foi recriada três vezes (protocolos v1→v3); `published_statistics.snapshot` mudou de agregado completo para head (`paged_confirmed_statistics`); `get_public_game` foi sucedida por `get_public_game_detail`; `list_games` convive com `list_admin_games_with_scores`/`_filtered`; `save_competition` passou a delegar para `private.save_legacy_competition`.
 
-Regra do repositório (AGENTS.md/CONTRIBUTING.md): migration aplicada é imutável; mudança de schema exige migration nova; a autorização permanente cobre **apenas** funções de leitura no DEV.
+Regra do repositório (AGENTS.md/CONTRIBUTING.md): migration aplicada é imutável; mudança de schema exige migration nova; aplicar uma migration no banco exige autorização do responsável para aquela migration (a antiga autorização permanente para funções de leitura foi retirada em 17/12/2026).

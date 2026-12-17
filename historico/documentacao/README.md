@@ -128,7 +128,7 @@ Os caminhos de origem abaixo são históricos, resolvidos no commit indicado; os
 
 ## Consulta e continuidade
 
-Use o [índice ativo](../../docs/INDICE.md) e consulte aqui apenas a prova pertinente. Runners de concorrência e benchmarks permanecem em [docs/evidencias](../../docs/evidencias/); a CI e os protótipos continuam usando [docs/design](../../docs/design/README.md). [Checkpoints anteriores](../progresso/README.md) conservam contexto de execução. Links para `.preview-artifacts`, logs locais e caminhos de máquina identificam evidências não distribuídas; não são arquivos prometidos pelo repositório.
+Use o [índice ativo](../../docs/INDICE.md) e consulte aqui apenas a prova pertinente. Runners de concorrência e benchmarks permanecem em [docs/evidencias](../../docs/evidencias); a CI e os protótipos continuam usando [docs/design](../../docs/design/README.md). [Checkpoints anteriores](../progresso/README.md) conservam contexto de execução. Links para `.preview-artifacts`, logs locais e caminhos de máquina identificam evidências não distribuídas; não são arquivos prometidos pelo repositório.
 
 Originais importados do checkout de origem são snapshots históricos de `89eff57`; o estado mais recente de uma PR deve ser lido na própria PR. Nenhuma branch, worktree de origem, serviço, banco ou dado humano foi alterado nesta reorganização.
 

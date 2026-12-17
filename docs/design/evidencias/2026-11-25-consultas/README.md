@@ -11,4 +11,4 @@ Fonte executável 6c08a024a7ef46154df7f52e3dbeff9196c88920, PR89. Capturas serve
 | [Perfil geral publicado](live-equipe-1366.png) | Preview,1366px: LUSB, consulta de leitura, cabeçalhos verificados por estilo computado.                                               |
 | [Disputa publicada](live-disputa-1366.png)     | Preview,1366px: Copa ES/Sub-15, resultados coloridos, tabelas, título/status e controles na região visível.                           |
 
-[Relatório e limites](../../VALIDACAO-PERFIS-EQUIPES.md#tabelas-filtros-e-buscas--25112026). As suítes anexam capturas à pasta test-results nos artefatos da CI do SHA que as executou. Dados reais não foram alterados; administrativo autenticado validado com fixtures.
+[Relatório e limites](../../../../historico/documentacao/validacoes/VALIDACAO-PERFIS-EQUIPES.md#tabelas-filtros-e-buscas--25112026). As suítes anexam capturas à pasta test-results nos artefatos da CI do SHA que as executou. Dados reais não foram alterados; administrativo autenticado validado com fixtures.

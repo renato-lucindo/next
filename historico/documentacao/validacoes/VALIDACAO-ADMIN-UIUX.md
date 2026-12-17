@@ -1,6 +1,6 @@
 # Validação — administração UI/UX
 
-04/11/2026, branch `codex/admin-uiux`, base main9b06df88a6d34c12e480d435a03e1be617d69d85 após PR53 e CI do merge41882067210/job126756801609 SUCCESS. SHA/CI atuais em [PROGRESSO.md](../PROGRESSO.md). Somente fixtures nos browsers e PostgreSQL isolado nos testes de banco; sem dados humanos nas capturas.
+04/11/2026, branch `codex/admin-uiux`, base main9b06df88a6d34c12e480d435a03e1be617d69d85 após PR53 e CI do merge41882067210/job126756801609 SUCCESS. SHA/CI atuais em [PROGRESSO.md](../../../docs/PROGRESSO.md). Somente fixtures nos browsers e PostgreSQL isolado nos testes de banco; sem dados humanos nas capturas.
 
 ## Resultado
 
@@ -14,7 +14,7 @@ Equipes usa dois painéis30/70 no desktop; inscrição selecionada por registrat
 
 Nova migration `20261104185633_admin_game_ordering.sql`, gerada via Supabase CLI3.0.0 `migration new`. Uma função `public.list_games_ordered(uuid,text,integer,text,text)`, STABLE SECURITY INVOKER/search_path vazio. EXECUTE somente authenticated, respeitando RLS/admin_access existentes. Consulta legada intacta, sem overload ambíguo. Valida campo/direção/offset/busca; ordem antes do recorte20/hasMore. Números naturais por segmentos até40 caracteres, sem cast que estoure; ausentes no fim nas duas direções, desempate por ID. Textos usam lower e collation C; não é mudança da normalização da busca global.
 
-**Aplicada em04/11/2026 às18:56:33UTC**, exclusivamente no `base-do-basquete-next-dev`/`nizmasjddyrhmevvfviz`, após resposta explícita **“Autorizo. Deixe essa autorização como padrão nos docs”**. MCP retornou success e o histórico remoto confirmou `20261104185633_admin_game_ordering`. Arquivo local reconciliado do timestamp182151 para185633 sem alterar SQL UTF8/LF SHA256 **79b3a8e7420147abbe609526d766bd8e04d1aec0673892611d19619f18967402**. Não reaplicar. Autorização permanente delimitada em [CONTRIBUTING.md](../../CONTRIBUTING.md).
+**Aplicada em04/11/2026 às18:56:33UTC**, exclusivamente no `base-do-basquete-next-dev`/`nizmasjddyrhmevvfviz`, após resposta explícita **“Autorizo. Deixe essa autorização como padrão nos docs”**. MCP retornou success e o histórico remoto confirmou `20261104185633_admin_game_ordering`. Arquivo local reconciliado do timestamp182151 para185633 sem alterar SQL UTF8/LF SHA256 **79b3a8e7420147abbe609526d766bd8e04d1aec0673892611d19619f18967402**. Não reaplicar. Autorização permanente delimitada em [CONTRIBUTING.md](../../../CONTRIBUTING.md).
 
 Catálogo confirmou STABLE, SECURITY INVOKER, search_path vazio e EXECUTE somente postgres/authenticated, negado a anon/service_role/PUBLIC. Verificações READ ONLY: authenticated sem identidade administrativa recebe items[]/hasMorefalse; anon negado; UUID nulo e ordenação inválida retornam PT400. Isso comprova negativas de acesso, não uma sessão administrativa real com dados. A ordenação e paginação com35 jogos estão comprovadas no PostgreSQL isolado.
 

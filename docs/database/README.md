@@ -93,7 +93,7 @@ Contagens diretas: 3 campeonatos, 11 disputas (1 pública `legacy` em andamento,
 4. Escreva sempre pela RPC. Nunca faça `insert/update/delete` direto em tabela de domínio, nem com `service_role`.
 5. Nova regra de cálculo da súmula: implemente no SQL (`compute_sheet_facts_v2` via migration nova) e no motor TS juntos, com testes de paridade; nunca só no TypeScript.
 6. Não altere o formato de `document` sem nova `formatVersion` e compatibilidade com documentos antigos.
-7. Mudança de schema = migration nova (nunca editar aplicada). Funções de leitura no DEV têm autorização permanente (CONTRIBUTING.md); qualquer outra DDL, dado ou deploy exige autorização explícita.
+7. Mudança de schema = migration nova (nunca editar aplicada). Aplicar qualquer migration no banco exige autorização do responsável para aquela migration (AGENTS.md, desde 17/12/2026); dados e deploy também.
 8. Novas RPCs: wrapper `public` invoker + `private` DEFINER com `search_path=''`, `revoke all … from public, anon, authenticated, service_role` e `grant execute` mínimo; `PT403` antes de qualquer leitura; `PT409` para conflito.
 9. Ao ler dados para o público, passe por `game_is_public`/`dispute_is_visible` e nunca inclua campos da lista de [G4](07-seguranca.md#g4-o-que-nunca-sai-para-o-público).
 10. Confirme o ambiente: o único banco em uso é `nizmasjddyrhmevvfviz`; o projeto `yjnbemfeyjhxhomprlnm` está abandonado.

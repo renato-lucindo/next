@@ -1,6 +1,6 @@
 # Validação — busca pública e autocomplete
 
-04/11/2026, branch `codex/busca-global`, base834693f após PR52. SHA/CI/aplicação real em [PROGRESSO.md](../PROGRESSO.md); contrato em [ADR020](../decisoes/020-busca-publica-normalizada.md).
+04/11/2026, branch `codex/busca-global`, base834693f após PR52. SHA/CI/aplicação real em [PROGRESSO.md](../../../docs/PROGRESSO.md); contrato em [ADR020](../../../docs/decisoes/020-busca-publica-normalizada.md).
 
 ## Resultado e limites
 
