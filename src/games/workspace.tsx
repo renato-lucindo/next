@@ -911,6 +911,15 @@ export function GamesWorkspace(props: Props) {
                           : "Preencha o confronto para salvar")}
               </span>
               <div className="game-footer-actions">
+                {!editor.version && !uncertain && (
+                  <button
+                    className="secondary"
+                    disabled={busy || conflict || decisionLocked}
+                    onClick={() => void save("next")}
+                  >
+                    Salvar e adicionar outro
+                  </button>
+                )}
                 {savedGame && (
                   <button
                     className="secondary"
@@ -929,6 +938,14 @@ export function GamesWorkspace(props: Props) {
                 >
                   {dirty || formatDirty ? "Descartar alterações" : "Fechar"}
                 </button>
+                {conflict && (
+                  <button
+                    disabled={busy}
+                    onClick={() => void load(editor.game.id)}
+                  >
+                    Recarregar jogo
+                  </button>
+                )}
                 <button
                   className="primary"
                   disabled={busy || conflict || decisionLocked}
@@ -940,23 +957,6 @@ export function GamesWorkspace(props: Props) {
                       : "Repetir o mesmo envio"
                     : "Salvar jogo"}
                 </button>
-                {!editor.version && !uncertain && (
-                  <button
-                    className="secondary"
-                    disabled={busy || conflict || decisionLocked}
-                    onClick={() => void save("next")}
-                  >
-                    Salvar e adicionar outro
-                  </button>
-                )}
-                {conflict && (
-                  <button
-                    disabled={busy}
-                    onClick={() => void load(editor.game.id)}
-                  >
-                    Recarregar jogo
-                  </button>
-                )}
               </div>
             </>
           }
