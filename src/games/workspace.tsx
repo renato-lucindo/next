@@ -77,6 +77,21 @@ const document = (s: GameSnapshot) =>
     knockoutStage: s.knockoutStage ?? null,
   });
 const initialOrder: GameOrder = { column: "date", direction: "asc" };
+type EditorTab = "game" | "officials" | "status";
+const editorTabs: { id: EditorTab; label: string }[] = [
+  { id: "game", label: "Jogo" },
+  { id: "officials", label: "Oficiais" },
+  { id: "status", label: "Publicação e situação" },
+];
+
+/** Sem representante gravado nem escolhido, o comando omite a função: assim o
+ * envio continua válido para bancos e Workers que conhecem só as seis funções. */
+function officiatingCommand(o: Officiating, stored: boolean): Officiating {
+  if (o.commissioner || stored) return o;
+  const rest = { ...o };
+  delete rest.commissioner;
+  return rest;
+}
 
 export function GamesWorkspace(props: Props) {
   const flexible = flexibleCompetitionEnabled(),
@@ -126,7 +141,8 @@ export function GamesWorkspace(props: Props) {
     [status, setStatus] = useState("");
   const [chosen, setChosen] = useState<RegistrationSnapshot[]>([]),
     [auxiliary, setAuxiliary] = useState(false),
-    [officialsOpen, setOfficialsOpen] = useState(false),
+    [tab, setTab] = useState<EditorTab>("game"),
+    [statusVisited, setStatusVisited] = useState(false),
     [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const saveAction = useRef<"save" | "next">("save");
   const pending = useRef<SaveGameEditor | null>(null),
@@ -135,6 +151,8 @@ export function GamesWorkspace(props: Props) {
     auxGuard = useRef<() => boolean>(() => true),
     occurrenceGuard = useRef<() => boolean>(() => true),
     auxiliaryTrigger = useRef<HTMLButtonElement>(null),
+    storedCommissioner = useRef(false),
+    tabsId = useId(),
     returningFromAuxiliary = useRef(false),
     heading = useRef<HTMLHeadingElement>(null),
     alert = useRef<HTMLParagraphElement>(null);
@@ -374,6 +392,7 @@ export function GamesWorkspace(props: Props) {
         officiating[role] = { kind: "existing", id: official.id };
       }
     }
+    storedCommissioner.current = !!snapshot.officiating.commissioner;
     setEditor({
       game: g,
       version: s.version,
@@ -418,6 +437,10 @@ export function GamesWorkspace(props: Props) {
       );
       if (snapshot.game.id !== id)
         throw Error("Os dados recebidos não correspondem ao jogo.");
+      if (editor?.game.id !== id) {
+        setTab("game");
+        setStatusVisited(false);
+      }
       accept(snapshot);
       if (directSheet) setSheetVisible(true);
       setStatus("");
@@ -434,6 +457,7 @@ export function GamesWorkspace(props: Props) {
       savedGame?.state === "finished" &&
       actualTimeError(editor.actualTimes)
     ) {
+      setTab("game");
       setError(actualTimeError(editor.actualTimes));
       return;
     }
@@ -444,7 +468,7 @@ export function GamesWorkspace(props: Props) {
           editor.officialNames[role].trim() && !editor.officiating[role],
       )
     ) {
-      setOfficialsOpen(true);
+      setTab("officials");
       setError(
         "Selecione um oficial da lista ou escolha Usar novo oficial para cada nome digitado.",
       );
@@ -471,6 +495,7 @@ export function GamesWorkspace(props: Props) {
         fields.round = "Informe um número inteiro maior que zero.";
       setFieldErrors(fields);
       if (Object.keys(fields).length) {
+        setTab("game");
         setError("Revise os campos indicados antes de salvar.");
         return;
       }
@@ -480,7 +505,10 @@ export function GamesWorkspace(props: Props) {
         commandId: crypto.randomUUID(),
         expectedVersion: editor.version,
         game: editor.game,
-        officiating: editor.officiating,
+        officiating: officiatingCommand(
+          editor.officiating,
+          storedCommissioner.current,
+        ),
       },
     );
     if (!parsed.success) {
@@ -574,6 +602,14 @@ export function GamesWorkspace(props: Props) {
     editor && savedGame?.state === "finished"
       ? actualTimeError(editor.actualTimes)
       : "";
+  const visibleTabs = editorTabs.filter((t) => t.id !== "status" || savedGame),
+    officialCount = editor
+      ? officialRoles.filter((r) => editor.officialNames[r].trim()).length
+      : 0;
+  function openTab(next: EditorTab) {
+    if (next === "status") setStatusVisited(true);
+    setTab(next);
+  }
   const showDialog = !!editor && !auxiliary && !sheetVisible;
   const feedback = (
     <>
@@ -661,7 +697,9 @@ export function GamesWorkspace(props: Props) {
     setUncertain(false);
     setConflict(false);
     setFieldErrors({});
-    setOfficialsOpen(false);
+    setTab("game");
+    setStatusVisited(false);
+    storedCommissioner.current = false;
     pending.current = null;
     knownAck.current = null;
     saveAction.current = "save";
@@ -865,11 +903,23 @@ export function GamesWorkspace(props: Props) {
                   ? "Salvando…"
                   : uncertain
                     ? "Envio não confirmado"
-                    : dirty
+                    : dirty || formatDirty
                       ? "Alterações não salvas"
-                      : status || "Preencha o confronto para salvar"}
+                      : status ||
+                        (savedGame
+                          ? "Nenhuma alteração pendente"
+                          : "Preencha o confronto para salvar")}
               </span>
               <div className="game-footer-actions">
+                {!editor.version && !uncertain && (
+                  <button
+                    className="secondary"
+                    disabled={busy || conflict || decisionLocked}
+                    onClick={() => void save("next")}
+                  >
+                    Salvar e adicionar outro
+                  </button>
+                )}
                 {savedGame && (
                   <button
                     className="secondary"
@@ -882,12 +932,20 @@ export function GamesWorkspace(props: Props) {
                   </button>
                 )}
                 <button
-                  className="secondary game-cancel"
+                  className={`secondary game-close${dirty || formatDirty ? " game-cancel" : ""}`}
                   disabled={busy}
                   onClick={closeEditor}
                 >
-                  Descartar alterações
+                  {dirty || formatDirty ? "Descartar alterações" : "Fechar"}
                 </button>
+                {conflict && (
+                  <button
+                    disabled={busy}
+                    onClick={() => void load(editor.game.id)}
+                  >
+                    Recarregar jogo
+                  </button>
+                )}
                 <button
                   className="primary"
                   disabled={busy || conflict || decisionLocked}
@@ -899,23 +957,6 @@ export function GamesWorkspace(props: Props) {
                       : "Repetir o mesmo envio"
                     : "Salvar jogo"}
                 </button>
-                {!editor.version && !uncertain && (
-                  <button
-                    className="secondary"
-                    disabled={busy || conflict || decisionLocked}
-                    onClick={() => void save("next")}
-                  >
-                    Salvar e adicionar outro
-                  </button>
-                )}
-                {conflict && (
-                  <button
-                    disabled={busy}
-                    onClick={() => void load(editor.game.id)}
-                  >
-                    Recarregar jogo
-                  </button>
-                )}
               </div>
             </>
           }
@@ -931,402 +972,481 @@ export function GamesWorkspace(props: Props) {
                 "Disputa · " +
                   (props.gender === "feminino" ? "Feminino" : "Masculino")}
             </p>
-            <fieldset
-              className="game-confrontation"
-              disabled={
-                busy ||
-                uncertain ||
-                conflict ||
-                decisionLocked ||
-                savedGame?.state === "finished"
-              }
-            >
-              <legend>Confronto</legend>
-              <div className="game-swap-row">
-                {editor.version > 0 && (
-                  <button
-                    type="button"
-                    className="game-add-registration game-swap-mando"
-                    disabled={
-                      !editor.game.homeRegistrationId ||
-                      !editor.game.awayRegistrationId
-                    }
-                    onClick={() => {
-                      if (
-                        busy ||
-                        uncertain ||
-                        conflict ||
-                        decisionLocked ||
-                        savedGame?.state === "finished"
-                      )
-                        return;
-                      setEditor((current) =>
-                        current
-                          ? {
-                              ...current,
-                              game: {
-                                ...current.game,
-                                homeRegistrationId:
-                                  current.game.awayRegistrationId,
-                                awayRegistrationId:
-                                  current.game.homeRegistrationId,
-                              },
-                            }
-                          : current,
-                      );
-                      setFieldErrors({});
-                      setError("");
-                      setStatus("");
-                    }}
-                  >
-                    Trocar mando
-                  </button>
-                )}
-              </div>
-              <div className="game-opponents">
-                {(["homeRegistrationId", "awayRegistrationId"] as const).map(
-                  (key, i) => (
-                    <GamePicker
-                      key={key}
-                      kind="registration"
-                      label={i ? "Visitante" : "Mandante"}
-                      accessibleLabel={
-                        i ? "Inscrição visitante" : "Inscrição mandante"
-                      }
-                      value={
-                        chosen.find((r) => r.id === editor.game[key])?.name ??
-                        ""
-                      }
-                      excludedId={
-                        editor.game[
-                          i ? "homeRegistrationId" : "awayRegistrationId"
-                        ]
-                      }
-                      disputeId={props.disputeId}
-                      disabled={
-                        busy ||
-                        uncertain ||
-                        conflict ||
-                        decisionLocked ||
-                        savedGame?.state === "finished"
-                      }
-                      invalid={fieldErrors[i ? "away" : "home"]}
-                      onSessionLost={props.onSessionLost}
-                      onChange={(value, r) => {
-                        if (r)
-                          setChosen((rows) => [
-                            ...rows.filter((x) => x.id !== r.id),
-                            r,
-                          ]);
-                        change(key, value);
-                      }}
-                    />
-                  ),
-                )}
-              </div>
-              <div className="game-registration-tools">
-                <p>Não encontrou uma equipe na disputa?</p>
-                <button
-                  ref={auxiliaryTrigger}
-                  type="button"
-                  className="game-add-registration"
-                  onClick={() => {
-                    if (occurrenceGuard.current()) setAuxiliary(true);
-                  }}
-                >
-                  Criar ou editar inscrição aqui
-                </button>
-              </div>
-            </fieldset>
-            <fieldset
-              className="game-agenda"
-              disabled={
-                busy ||
-                uncertain ||
-                conflict ||
-                decisionLocked ||
-                savedGame?.state === "finished"
-              }
-            >
-              <legend>
-                Agenda <span>Preenchimento opcional</span>
-              </legend>
-              <div className="game-agenda-grid">
-                {savedGame?.state !== "finished" && (
-                  <>
-                    <label>
-                      Data do jogo
-                      <input
-                        type="date"
-                        name="gameDate"
-                        autoComplete="off"
-                        value={gameTimeFields(editor.game).date}
-                        onChange={(e) => changeTime("date", e.target.value)}
-                      />
-                    </label>
-                    <label>
-                      Hora de início
-                      <input
-                        type="time"
-                        name="gameStart"
-                        autoComplete="off"
-                        value={gameTimeFields(editor.game).start}
-                        disabled={!gameTimeFields(editor.game).date}
-                        onChange={(e) => changeTime("start", e.target.value)}
-                      />
-                    </label>
-                    <label>
-                      Hora de fim
-                      <input
-                        type="time"
-                        name="gameEnd"
-                        autoComplete="off"
-                        value={gameTimeFields(editor.game).end}
-                        disabled={
-                          !gameTimeFields(editor.game).date ||
-                          !gameTimeFields(editor.game).start
-                        }
-                        onChange={(e) => changeTime("end", e.target.value)}
-                      />
-                    </label>
-                  </>
-                )}
-                <VenuePicker
-                  value={editor.game.venue ?? ""}
-                  onChange={(value) => change("venue", value || null)}
-                  disabled={
-                    busy ||
-                    uncertain ||
-                    conflict ||
-                    decisionLocked ||
-                    savedGame?.state === "finished" ||
-                    !props.enabled
-                  }
-                  onSessionLost={props.onSessionLost}
-                />
-                <label>
-                  Número do jogo
-                  <input
-                    name="gameNumber"
-                    autoComplete="off"
-                    maxLength={40}
-                    placeholder="Ex.: 024…"
-                    value={editor.game.number ?? ""}
-                    onChange={(e) => change("number", e.target.value || null)}
-                  />
-                </label>
-              </div>
-              <p className="game-agenda-hint" role="status">
-                Horários de Brasília.
-                {savedGame?.state !== "finished" &&
-                  editor.game.endAt &&
-                  " Duração total (inclui intervalos): " +
-                    `${Math.floor(durationMinutes(editor.game.startAt, editor.game.endAt)! / 60)}h${String(durationMinutes(editor.game.startAt, editor.game.endAt)! % 60).padStart(2, "0")}min.`}
-                {editor.game.startAt &&
-                  editor.game.endAt &&
-                  editor.game.startAt.slice(0, 10) !==
-                    editor.game.endAt.slice(0, 10) &&
-                  " Término no dia seguinte."}
-              </p>
-            </fieldset>
-            <fieldset
-              className="game-classification"
-              disabled={busy || uncertain || conflict || decisionLocked}
-            >
-              <legend className="admin-visually-hidden">
-                Rodada e eliminatória
-              </legend>
-              <GamePicker
-                kind="round"
-                label="Rodada (opcional)"
-                value={editor.roundText}
-                disputeId={props.disputeId}
-                disabled={busy || uncertain || conflict || decisionLocked}
-                invalid={fieldErrors.round}
-                onSessionLost={props.onSessionLost}
-                onChange={(value) => {
-                  if (busy || uncertain || conflict) return;
-                  setEditor((s) =>
-                    s
-                      ? {
-                          ...s,
-                          roundText: value,
-                          game: {
-                            ...s.game,
-                            round: value ? Number(value) : null,
-                          },
-                        }
-                      : s,
-                  );
-                  setFieldErrors({});
-                  setError("");
-                  setStatus("");
-                }}
-              />
-              <div className="game-knockout-fields">
-                <div className="game-knockout">
-                  <label className="game-knockout-check">
-                    <input
-                      type="checkbox"
-                      name="knockout"
-                      checked={editor.game.stageKind === "knockout"}
-                      aria-controls={stageId}
-                      onChange={(e) => {
-                        const knockout = e.target.checked;
-                        if (busy || uncertain || conflict) return;
-                        setEditor((s) =>
-                          s
-                            ? {
-                                ...s,
-                                game: {
-                                  ...s.game,
-                                  stageKind: knockout
-                                    ? "knockout"
-                                    : "round_robin",
-                                  knockoutStage: knockout
-                                    ? s.game.knockoutStage
-                                    : null,
-                                },
-                              }
-                            : s,
-                        );
-                        setStatus("");
-                      }}
-                    />
-                    Jogo de eliminatória
-                  </label>
-                </div>
-                <div id={stageId} hidden={editor.game.stageKind !== "knockout"}>
-                  <GamePicker
-                    kind="stage"
-                    label="Etapa (opcional)"
-                    value={editor.game.knockoutStage ?? ""}
-                    disputeId={props.disputeId}
-                    disabled={busy || uncertain || conflict || decisionLocked}
-                    onSessionLost={props.onSessionLost}
-                    onChange={(value) => change("knockoutStage", value || null)}
-                  />
-                </div>
-                <p className="game-knockout-hint">
-                  Marque apenas para jogos eliminatórios.
-                </p>
-              </div>
-            </fieldset>
-            {savedGame?.state === "finished" && (
-              <>
-                <p>
-                  Jogo encerrado: atualize os horários reais e a arbitragem. A
-                  agenda permanece fixa; corrigir a súmula exige motivo e
-                  republicação explícita para atualizar o resultado público.
-                </p>
-                <fieldset
-                  className="competition-form"
-                  disabled={busy || uncertain || conflict || decisionLocked}
-                >
-                  <legend>Horários reais (America/Sao_Paulo)</legend>
-                  <div className="game-actual-times">
-                    <label>
-                      Data dos horários reais
-                      <input
-                        type="date"
-                        name="actualDate"
-                        autoComplete="off"
-                        value={editor.actualTimes.date}
-                        aria-describedby="actual-time-help actual-time-error"
-                        aria-invalid={!!timeError && !editor.actualTimes.date}
-                        onChange={(e) =>
-                          changeActualTime("date", e.target.value)
-                        }
-                      />
-                    </label>
-                    <label>
-                      Hora de início
-                      <input
-                        type="time"
-                        value={editor.actualTimes.start}
-                        name="actualStartTime"
-                        autoComplete="off"
-                        aria-describedby="actual-time-help actual-time-error"
-                        aria-invalid={!!timeError && !editor.actualTimes.start}
-                        onChange={(e) =>
-                          changeActualTime("start", e.target.value)
-                        }
-                      />
-                    </label>
-                    <label>
-                      Hora de fim
-                      <input
-                        type="time"
-                        value={editor.actualTimes.end}
-                        name="actualEndTime"
-                        autoComplete="off"
-                        aria-describedby="actual-time-help actual-time-error"
-                        aria-invalid={!!timeError}
-                        onChange={(e) =>
-                          changeActualTime("end", e.target.value)
-                        }
-                      />
-                    </label>
-                    <label className="reg-check game-end-next-day">
-                      <input
-                        type="checkbox"
-                        name="actualEndNextDay"
-                        checked={editor.actualTimes.endNextDay}
-                        aria-describedby="actual-time-help actual-time-error"
-                        onChange={(e) =>
-                          changeActualTime("endNextDay", e.target.checked)
-                        }
-                      />
-                      Termina no dia seguinte
-                    </label>
-                    <p role="status">
-                      Duração total (inclui intervalos):{" "}
-                      {durationMinutes(
-                        editor.game.startAt,
-                        editor.game.endAt,
-                      ) === null || !!timeError
-                        ? "Informe início e fim válidos para calcular."
-                        : `${durationMinutes(editor.game.startAt, editor.game.endAt)} min`}
-                    </p>
-                  </div>
-                  <p
-                    id="actual-time-help"
-                    className="game-actual-time-feedback"
-                  >
-                    Início e fim usam a mesma data. Um fim anterior ao início
-                    seleciona o dia seguinte; confira essa opção ao cruzar a
-                    meia-noite. A agenda permanece fixa e horários ausentes no
-                    legado ficam em branco.
-                  </p>
-                  <p
-                    id="actual-time-error"
-                    className={`game-actual-time-feedback${timeError ? " access-error" : ""}`}
-                    aria-live="polite"
-                  >
-                    {timeError}
-                  </p>
-                </fieldset>
-              </>
-            )}
-            <details
-              className="game-officiating"
-              open={officialsOpen}
-              onToggle={(e) => {
-                const section = e.currentTarget;
-                setOfficialsOpen(section.open);
-                if (section.open) section.scrollIntoView({ block: "start" });
+            <div
+              className="game-tabs"
+              role="tablist"
+              aria-label="Seções do jogo"
+              onKeyDown={(event) => {
+                if (
+                  !["ArrowLeft", "ArrowRight", "Home", "End"].includes(
+                    event.key,
+                  )
+                )
+                  return;
+                const ids = visibleTabs.map((t) => t.id);
+                const index = ids.indexOf(tab);
+                const next =
+                  event.key === "Home"
+                    ? 0
+                    : event.key === "End"
+                      ? ids.length - 1
+                      : (index +
+                          (event.key === "ArrowRight" ? 1 : -1) +
+                          ids.length) %
+                        ids.length;
+                event.preventDefault();
+                openTab(ids[next]);
+                window.document
+                  .getElementById(`${tabsId}-${ids[next]}-tab`)
+                  ?.focus();
               }}
             >
-              <summary>
-                Arbitragem e mesa{" "}
-                <span>
-                  {
-                    officialRoles.filter((r) => editor.officialNames[r].trim())
-                      .length
-                  }{" "}
-                  de 6 oficiais informados · opcional
-                </span>
-              </summary>
+              {visibleTabs.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  id={`${tabsId}-${t.id}-tab`}
+                  aria-controls={`${tabsId}-${t.id}`}
+                  aria-selected={tab === t.id}
+                  tabIndex={tab === t.id ? 0 : -1}
+                  className="game-tab"
+                  onClick={() => openTab(t.id)}
+                >
+                  {t.label}
+                  {t.id === "officials" && (
+                    <span className="game-tab-count">
+                      {officialCount}/{officialRoles.length}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+            <div
+              role="tabpanel"
+              id={`${tabsId}-game`}
+              aria-labelledby={`${tabsId}-game-tab`}
+              className="game-tab-panel"
+              hidden={tab !== "game"}
+            >
+              {savedGame?.state === "finished" && (
+                <p className="game-callout">
+                  Jogo encerrado: o confronto e a agenda ficam fixos. Atualize
+                  os horários reais e os oficiais. Corrigir a súmula exige
+                  motivo e republicação para atualizar o resultado público.
+                </p>
+              )}
+              <fieldset
+                className="game-confrontation"
+                disabled={
+                  busy ||
+                  uncertain ||
+                  conflict ||
+                  decisionLocked ||
+                  savedGame?.state === "finished"
+                }
+              >
+                <legend>Confronto</legend>
+                <div className="game-swap-row">
+                  {editor.version > 0 && (
+                    <button
+                      type="button"
+                      className="game-add-registration game-swap-mando"
+                      disabled={
+                        !editor.game.homeRegistrationId ||
+                        !editor.game.awayRegistrationId
+                      }
+                      onClick={() => {
+                        if (
+                          busy ||
+                          uncertain ||
+                          conflict ||
+                          decisionLocked ||
+                          savedGame?.state === "finished"
+                        )
+                          return;
+                        setEditor((current) =>
+                          current
+                            ? {
+                                ...current,
+                                game: {
+                                  ...current.game,
+                                  homeRegistrationId:
+                                    current.game.awayRegistrationId,
+                                  awayRegistrationId:
+                                    current.game.homeRegistrationId,
+                                },
+                              }
+                            : current,
+                        );
+                        setFieldErrors({});
+                        setError("");
+                        setStatus("");
+                      }}
+                    >
+                      Trocar mando
+                    </button>
+                  )}
+                </div>
+                <div className="game-opponents">
+                  {(["homeRegistrationId", "awayRegistrationId"] as const).map(
+                    (key, i) => (
+                      <GamePicker
+                        key={key}
+                        kind="registration"
+                        label={i ? "Visitante" : "Mandante"}
+                        accessibleLabel={
+                          i ? "Inscrição visitante" : "Inscrição mandante"
+                        }
+                        value={
+                          chosen.find((r) => r.id === editor.game[key])?.name ??
+                          ""
+                        }
+                        excludedId={
+                          editor.game[
+                            i ? "homeRegistrationId" : "awayRegistrationId"
+                          ]
+                        }
+                        disputeId={props.disputeId}
+                        disabled={
+                          busy ||
+                          uncertain ||
+                          conflict ||
+                          decisionLocked ||
+                          savedGame?.state === "finished"
+                        }
+                        invalid={fieldErrors[i ? "away" : "home"]}
+                        onSessionLost={props.onSessionLost}
+                        onChange={(value, r) => {
+                          if (r)
+                            setChosen((rows) => [
+                              ...rows.filter((x) => x.id !== r.id),
+                              r,
+                            ]);
+                          change(key, value);
+                        }}
+                      />
+                    ),
+                  )}
+                </div>
+                <div className="game-registration-tools">
+                  <p>Não encontrou uma equipe na disputa?</p>
+                  <button
+                    ref={auxiliaryTrigger}
+                    type="button"
+                    className="game-add-registration"
+                    onClick={() => {
+                      if (occurrenceGuard.current()) setAuxiliary(true);
+                    }}
+                  >
+                    Criar ou editar inscrição aqui
+                  </button>
+                </div>
+              </fieldset>
+              <fieldset
+                className="game-agenda"
+                disabled={
+                  busy ||
+                  uncertain ||
+                  conflict ||
+                  decisionLocked ||
+                  savedGame?.state === "finished"
+                }
+              >
+                {savedGame?.state === "finished" ? (
+                  <legend className="admin-visually-hidden">
+                    Local e número
+                  </legend>
+                ) : (
+                  <legend>
+                    Agenda <span>Preenchimento opcional</span>
+                  </legend>
+                )}
+                <div
+                  className={`game-agenda-grid${savedGame?.state === "finished" ? " is-fixed" : ""}`}
+                >
+                  {savedGame?.state !== "finished" && (
+                    <>
+                      <label>
+                        Data do jogo
+                        <input
+                          type="date"
+                          name="gameDate"
+                          autoComplete="off"
+                          value={gameTimeFields(editor.game).date}
+                          onChange={(e) => changeTime("date", e.target.value)}
+                        />
+                      </label>
+                      <label>
+                        Hora de início
+                        <input
+                          type="time"
+                          name="gameStart"
+                          autoComplete="off"
+                          value={gameTimeFields(editor.game).start}
+                          disabled={!gameTimeFields(editor.game).date}
+                          onChange={(e) => changeTime("start", e.target.value)}
+                        />
+                      </label>
+                      <label>
+                        Hora de fim
+                        <input
+                          type="time"
+                          name="gameEnd"
+                          autoComplete="off"
+                          value={gameTimeFields(editor.game).end}
+                          disabled={
+                            !gameTimeFields(editor.game).date ||
+                            !gameTimeFields(editor.game).start
+                          }
+                          onChange={(e) => changeTime("end", e.target.value)}
+                        />
+                      </label>
+                    </>
+                  )}
+                  <VenuePicker
+                    value={editor.game.venue ?? ""}
+                    onChange={(value) => change("venue", value || null)}
+                    disabled={
+                      busy ||
+                      uncertain ||
+                      conflict ||
+                      decisionLocked ||
+                      savedGame?.state === "finished" ||
+                      !props.enabled
+                    }
+                    onSessionLost={props.onSessionLost}
+                  />
+                  <label>
+                    Número do jogo
+                    <input
+                      name="gameNumber"
+                      autoComplete="off"
+                      maxLength={40}
+                      placeholder="Ex.: 024…"
+                      value={editor.game.number ?? ""}
+                      onChange={(e) => change("number", e.target.value || null)}
+                    />
+                  </label>
+                </div>
+                {savedGame?.state !== "finished" && (
+                  <p className="game-agenda-hint" role="status">
+                    Horários de Brasília.
+                    {editor.game.endAt &&
+                      " Duração total (inclui intervalos): " +
+                        `${Math.floor(durationMinutes(editor.game.startAt, editor.game.endAt)! / 60)}h${String(durationMinutes(editor.game.startAt, editor.game.endAt)! % 60).padStart(2, "0")}min.`}
+                    {editor.game.startAt &&
+                      editor.game.endAt &&
+                      editor.game.startAt.slice(0, 10) !==
+                        editor.game.endAt.slice(0, 10) &&
+                      " Término no dia seguinte."}
+                  </p>
+                )}
+              </fieldset>
+              {savedGame?.state === "finished" && (
+                <>
+                  <fieldset
+                    className="competition-form game-actual-times-section"
+                    disabled={busy || uncertain || conflict || decisionLocked}
+                  >
+                    <legend className="admin-visually-hidden">
+                      Horários reais
+                    </legend>
+                    <div className="game-actual-times">
+                      <label>
+                        Data dos horários reais
+                        <input
+                          type="date"
+                          name="actualDate"
+                          autoComplete="off"
+                          value={editor.actualTimes.date}
+                          aria-describedby="actual-time-help actual-time-error"
+                          aria-invalid={!!timeError && !editor.actualTimes.date}
+                          onChange={(e) =>
+                            changeActualTime("date", e.target.value)
+                          }
+                        />
+                      </label>
+                      <label>
+                        Hora de início
+                        <input
+                          type="time"
+                          value={editor.actualTimes.start}
+                          name="actualStartTime"
+                          autoComplete="off"
+                          aria-describedby="actual-time-help actual-time-error"
+                          aria-invalid={
+                            !!timeError && !editor.actualTimes.start
+                          }
+                          onChange={(e) =>
+                            changeActualTime("start", e.target.value)
+                          }
+                        />
+                      </label>
+                      <label>
+                        Hora de fim
+                        <input
+                          type="time"
+                          value={editor.actualTimes.end}
+                          name="actualEndTime"
+                          autoComplete="off"
+                          aria-describedby="actual-time-help actual-time-error"
+                          aria-invalid={!!timeError}
+                          onChange={(e) =>
+                            changeActualTime("end", e.target.value)
+                          }
+                        />
+                      </label>
+                      <label className="reg-check game-end-next-day">
+                        <input
+                          type="checkbox"
+                          name="actualEndNextDay"
+                          checked={editor.actualTimes.endNextDay}
+                          aria-describedby="actual-time-help actual-time-error"
+                          onChange={(e) =>
+                            changeActualTime("endNextDay", e.target.checked)
+                          }
+                        />
+                        Termina no dia seguinte
+                      </label>
+                      <p role="status">
+                        Duração total (inclui intervalos):{" "}
+                        {durationMinutes(
+                          editor.game.startAt,
+                          editor.game.endAt,
+                        ) === null || !!timeError
+                          ? "Informe início e fim válidos para calcular."
+                          : `${durationMinutes(editor.game.startAt, editor.game.endAt)} min`}
+                      </p>
+                    </div>
+                    <p
+                      id="actual-time-help"
+                      className="game-actual-time-feedback"
+                    >
+                      Início e fim usam a mesma data. Um fim anterior ao início
+                      seleciona o dia seguinte; confira essa opção ao cruzar a
+                      meia-noite. A agenda permanece fixa e horários ausentes no
+                      legado ficam em branco.
+                    </p>
+                    <p
+                      id="actual-time-error"
+                      className={`game-actual-time-feedback${timeError ? " access-error" : ""}`}
+                      aria-live="polite"
+                    >
+                      {timeError}
+                    </p>
+                  </fieldset>
+                </>
+              )}
+              <fieldset
+                className="game-classification"
+                disabled={busy || uncertain || conflict || decisionLocked}
+              >
+                <legend>Rodada e fase</legend>
+                <GamePicker
+                  kind="round"
+                  label="Rodada (opcional)"
+                  value={editor.roundText}
+                  disputeId={props.disputeId}
+                  disabled={busy || uncertain || conflict || decisionLocked}
+                  invalid={fieldErrors.round}
+                  onSessionLost={props.onSessionLost}
+                  onChange={(value) => {
+                    if (busy || uncertain || conflict) return;
+                    setEditor((s) =>
+                      s
+                        ? {
+                            ...s,
+                            roundText: value,
+                            game: {
+                              ...s.game,
+                              round: value ? Number(value) : null,
+                            },
+                          }
+                        : s,
+                    );
+                    setFieldErrors({});
+                    setError("");
+                    setStatus("");
+                  }}
+                />
+                <div className="game-knockout-fields">
+                  <div className="game-knockout">
+                    <label className="game-knockout-check">
+                      <input
+                        type="checkbox"
+                        name="knockout"
+                        checked={editor.game.stageKind === "knockout"}
+                        aria-controls={stageId}
+                        onChange={(e) => {
+                          const knockout = e.target.checked;
+                          if (busy || uncertain || conflict) return;
+                          setEditor((s) =>
+                            s
+                              ? {
+                                  ...s,
+                                  game: {
+                                    ...s.game,
+                                    stageKind: knockout
+                                      ? "knockout"
+                                      : "round_robin",
+                                    knockoutStage: knockout
+                                      ? s.game.knockoutStage
+                                      : null,
+                                  },
+                                }
+                              : s,
+                          );
+                          setStatus("");
+                        }}
+                      />
+                      Jogo de eliminatória
+                    </label>
+                  </div>
+                  <div
+                    id={stageId}
+                    hidden={editor.game.stageKind !== "knockout"}
+                  >
+                    <GamePicker
+                      kind="stage"
+                      label="Etapa (opcional)"
+                      value={editor.game.knockoutStage ?? ""}
+                      disputeId={props.disputeId}
+                      disabled={busy || uncertain || conflict || decisionLocked}
+                      onSessionLost={props.onSessionLost}
+                      onChange={(value) =>
+                        change("knockoutStage", value || null)
+                      }
+                    />
+                  </div>
+                  <p className="game-knockout-hint">
+                    Marque apenas para jogos eliminatórios.
+                  </p>
+                </div>
+              </fieldset>
+              {flexible && (
+                <GameFormatAssignment
+                  key={`format-${editor.game.id}`}
+                  disputeId={props.disputeId}
+                  gameId={editor.game.id}
+                  disabled={busy || uncertain || conflict || !props.enabled}
+                  action={formatAction}
+                  onDirty={setFormatDirty}
+                  onSessionLost={props.onSessionLost}
+                />
+              )}
+            </div>
+            <div
+              role="tabpanel"
+              id={`${tabsId}-officials`}
+              aria-labelledby={`${tabsId}-officials-tab`}
+              className="game-tab-panel"
+              hidden={tab !== "officials"}
+            >
+              <p className="game-tab-intro">
+                Todas as funções são opcionais. Em quadra e na mesa, preencha na
+                ordem; o representante é independente.
+              </p>
               <OfficiatingEditor
                 slots={editor.officiating}
                 names={editor.officialNames}
@@ -1345,49 +1465,58 @@ export function GamesWorkspace(props: Props) {
                   setStatus("");
                 }}
               />
-            </details>
-            {flexible && (
-              <GameFormatAssignment
-                key={`format-${editor.game.id}`}
-                disputeId={props.disputeId}
-                gameId={editor.game.id}
-                disabled={busy || uncertain || conflict || !props.enabled}
-                action={formatAction}
-                onDirty={setFormatDirty}
-                onSessionLost={props.onSessionLost}
-              />
-            )}
-            {flexible && savedGame && (
-              <GameVisibilityPanel
-                key={`visibility-${savedGame.id}`}
-                game={savedGame}
-                enabled={
-                  props.enabled && !busy && !dirty && !uncertain && !conflict
-                }
-                onSessionLost={props.onSessionLost}
-                onSaved={() => {
-                  setEpoch((v) => v + 1);
-                  props.onSaved();
-                }}
-              />
-            )}
-            <p className="game-publication-note">
-              {flexible
-                ? "Finalize a súmula ou conclua a importação para atualizar o resultado automaticamente."
-                : "Salvar o jogo não publica o resultado."}
-            </p>
-            {savedGame && (
-              <GameOccurrencePanel
-                key={`occurrence-${savedGame.id}`}
-                game={savedGame}
-                enabled={
-                  props.enabled && !busy && !dirty && !uncertain && !conflict
-                }
-                guard={occurrenceGuard}
-                onLockedChange={setDecisionLocked}
-                onSessionLost={props.onSessionLost}
-                onSaved={props.onSaved}
-              />
+            </div>
+            {savedGame && statusVisited && (
+              <div
+                role="tabpanel"
+                id={`${tabsId}-status`}
+                aria-labelledby={`${tabsId}-status-tab`}
+                className="game-tab-panel"
+                hidden={tab !== "status"}
+              >
+                <p className="game-tab-intro">
+                  Publicação e decisões são gravadas pelos botões de cada seção,
+                  sem usar Salvar jogo.{" "}
+                  {flexible
+                    ? "Finalize a súmula ou conclua a importação para atualizar o resultado automaticamente."
+                    : "Salvar o jogo não publica o resultado."}
+                </p>
+                {(dirty || uncertain || conflict) && (
+                  <p className="game-callout" role="status">
+                    Salve ou descarte as alterações do jogo antes de mudar a
+                    publicação ou a situação.
+                  </p>
+                )}
+                {flexible && (
+                  <GameVisibilityPanel
+                    key={`visibility-${savedGame.id}`}
+                    game={savedGame}
+                    enabled={
+                      props.enabled &&
+                      !busy &&
+                      !dirty &&
+                      !uncertain &&
+                      !conflict
+                    }
+                    onSessionLost={props.onSessionLost}
+                    onSaved={() => {
+                      setEpoch((v) => v + 1);
+                      props.onSaved();
+                    }}
+                  />
+                )}
+                <GameOccurrencePanel
+                  key={`occurrence-${savedGame.id}`}
+                  game={savedGame}
+                  enabled={
+                    props.enabled && !busy && !dirty && !uncertain && !conflict
+                  }
+                  guard={occurrenceGuard}
+                  onLockedChange={setDecisionLocked}
+                  onSessionLost={props.onSessionLost}
+                  onSaved={props.onSaved}
+                />
+              </div>
             )}
           </div>
         </AdminDialog>

@@ -59,6 +59,9 @@ test("published semifinal becomes a private draft and can be republished without
   await page.getByRole("button", { name: "Salvar jogo", exact: true }).click();
   await expect.poll(() => fixture.games.size).toBe(1);
 
+  await page
+    .getByRole("tab", { name: "Publicação e situação", exact: true })
+    .click();
   const panel = page.getByRole("region", { name: "Visibilidade do jogo" });
   await expect(panel.getByRole("status").first()).toContainText("Publicado");
   await panel

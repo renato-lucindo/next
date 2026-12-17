@@ -215,7 +215,7 @@ export async function decisionBrowserFixture(
     .getByRole("button", { name: "Editar jogo Lobos × Lobos B", exact: true })
     .click();
   await page
-    .getByRole("button", { name: "Situação e decisões do jogo", exact: true })
+    .getByRole("tab", { name: "Publicação e situação", exact: true })
     .click();
   return {
     options,

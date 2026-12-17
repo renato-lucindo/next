@@ -122,48 +122,54 @@ export function GameVisibilityPanel(p: {
   }
 
   return (
-    <section className="game-officiating" aria-label="Visibilidade do jogo">
-      <h4>Publicação do jogo</h4>
+    <section className="game-section" aria-label="Visibilidade do jogo">
+      <h4>Publicação</h4>
       {!state ? (
         <p role="status">{error || "Consultando situação da publicação…"}</p>
       ) : (
         <>
-          <p role="status">
-            {state.visibility === "draft" ? "Rascunho privado" : "Publicado"}
-            {state.publicationVersion > 0
-              ? " · Resultado histórico preservado"
-              : ""}
+          <p role="status" className="game-visibility-state">
+            <span
+              className={`game-badge${state.visibility === "draft" ? " is-draft" : ""}`}
+            >
+              {state.visibility === "draft" ? "Rascunho privado" : "Publicado"}
+            </span>
+            {state.publicationVersion > 0 && (
+              <span className="game-muted">Resultado histórico preservado</span>
+            )}
           </p>
-          <p>
-            O rascunho permanece salvo com sua súmula e resultados, mas não
-            aparece no catálogo público nem participa dos cálculos enquanto
-            estiver privado.
+          <p className="game-muted">
+            {state.visibility === "draft"
+              ? "O jogo está oculto: não aparece no catálogo público nem entra nos cálculos. Súmula e resultados continuam salvos."
+              : "Mover para rascunho oculta o jogo do catálogo público e dos cálculos, sem apagar súmula nem resultados."}
           </p>
-          <label>
-            Motivo da alteração
-            <textarea
-              value={reason}
-              rows={2}
-              minLength={3}
-              maxLength={2000}
-              disabled={!p.enabled || busy || uncertain}
-              onChange={(event) => setReason(event.target.value)}
-              placeholder="Ex.: Semifinal cadastrada antes de terminar a fase classificatória"
-            />
-          </label>
-          <button
-            type="button"
-            disabled={
-              !p.enabled || busy || uncertain || reason.trim().length < 3
-            }
-            onClick={() => void save()}
-          >
-            {busy
-              ? "Salvando…"
-              : state.visibility === "draft"
-                ? "Publicar jogo"
-                : "Mover para rascunho"}
-          </button>
+          <div className="game-visibility-action">
+            <label>
+              Motivo da alteração
+              <textarea
+                value={reason}
+                rows={2}
+                minLength={3}
+                maxLength={2000}
+                disabled={!p.enabled || busy || uncertain}
+                onChange={(event) => setReason(event.target.value)}
+                placeholder="Ex.: Semifinal cadastrada antes de terminar a fase classificatória"
+              />
+            </label>
+            <button
+              type="button"
+              disabled={
+                !p.enabled || busy || uncertain || reason.trim().length < 3
+              }
+              onClick={() => void save()}
+            >
+              {busy
+                ? "Salvando…"
+                : state.visibility === "draft"
+                  ? "Publicar jogo"
+                  : "Mover para rascunho"}
+            </button>
+          </div>
           {error && <p role="alert">{error}</p>}
           {notice && <p role="status">{notice}</p>}
         </>

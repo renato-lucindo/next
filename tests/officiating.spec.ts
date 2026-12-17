@@ -13,7 +13,7 @@ async function open(page: Page) {
   await page.getByRole("button", { name: "Novo jogo", exact: true }).click();
   await selectGameRegistration(page, "mandante", "Lobos");
   await selectGameRegistration(page, "visitante", "Lobos B");
-  await page.locator(".game-officiating summary").click();
+  await page.getByRole("tab", { name: /^Oficiais/ }).click();
 }
 test("arbitragem opcional fica em duas colunas e libera funções em sequência", async ({
   page,
@@ -106,6 +106,7 @@ test("persiste escala, reutiliza o catálogo e exclui identidades já selecionad
     .getByRole("button", { name: /^Editar jogo / })
     .first()
     .click();
+  await page.getByRole("tab", { name: /^Oficiais/ }).click();
   await expect(
     page.getByRole("combobox", { name: "Cronometrista", exact: true }),
   ).toHaveValue("Cátia");
@@ -113,7 +114,7 @@ test("persiste escala, reutiliza o catálogo e exclui identidades já selecionad
     .getByRole("button", { name: "Voltar à lista de jogos", exact: true })
     .click();
   await page.getByRole("button", { name: "Novo jogo", exact: true }).click();
-  await page.locator(".game-officiating summary").click();
+  await page.getByRole("tab", { name: /^Oficiais/ }).click();
   const referee = page.getByRole("combobox", { name: "Árbitro", exact: true });
   await referee.fill("João");
   await page.getByRole("option", { name: "João", exact: true }).click();
@@ -451,28 +452,16 @@ for (const [width, height] of [
       name: "Arbitragem",
       exact: true,
     });
-    const metrics = await section.locator(":scope > legend").evaluate((e) => ({
-      size: getComputedStyle(e).fontSize,
-      weight: getComputedStyle(e).fontWeight,
-    }));
-    const other = await page
-      .getByRole("group", { name: "Confronto", exact: true })
-      .locator(":scope > legend")
-      .evaluate((e) => ({
-        size: getComputedStyle(e).fontSize,
-        weight: getComputedStyle(e).fontWeight,
-      }));
-    expect(metrics).toEqual(other);
+    // Com as abas, Oficiais ocupa a janela sozinha: as sete funções cabem sem
+    // empurrar o rodapé, e o representante aparece logo abaixo da quadra.
     expect((await section.boundingBox())!.height).toBeLessThanOrEqual(
-      220 * 1.5,
+      260 * 1.5,
     );
-    await expect(
-      page.getByLabel("Data do jogo", { exact: true }),
-    ).toBeVisible();
-    await expect(
-      page.getByLabel("Hora de início", { exact: true }),
-    ).toBeVisible();
-    await expect(page.getByLabel("Hora de fim", { exact: true })).toBeVisible();
+    const commissioner = page.getByRole("combobox", {
+      name: "Representante",
+      exact: true,
+    });
+    await expect(commissioner).toBeInViewport();
     const shotClock = page.getByRole("combobox", {
       name: "Operador de 24s",
       exact: true,

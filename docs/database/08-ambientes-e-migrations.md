@@ -2,7 +2,7 @@
 
 ## H1. Ambientes
 
-O **único banco em uso** é `base-do-basquete-next-dev` (`nizmasjddyrhmevvfviz`), PostgreSQL 17.12, com 99 migrations registradas em 17/12/2026 (até `20261216182945_public_game_sheet_print_definer`), todas presentes em `supabase/migrations`. Apesar do sufixo `-dev`, é ele que guarda os dados reais.
+O **único banco em uso** é `base-do-basquete-next-dev` (`nizmasjddyrhmevvfviz`), PostgreSQL 17.12, com 100 migrations registradas em 17/12/2026 (até `20261217211102_game_commissioner`), todas presentes em `supabase/migrations`. Apesar do sufixo `-dev`, é ele que guarda os dados reais.
 
 O projeto `base-do-basquete` (`yjnbemfeyjhxhomprlnm`) está **abandonado** (confirmado pelo responsável em 16/12/2026). Não foi auditado: a conexão Supabase desta auditoria também não tinha permissão nele. Não aplique migrations nem aponte o app para ele.
 
@@ -12,6 +12,7 @@ Extensões no DEV: `plpgsql`, `pg_stat_statements`, `uuid-ossp`, `pgcrypto`, `su
 
 - **Reconciliado em 16/12/2026 (PR #94):** os 12 arquivos com versão diferente foram renomeados para a versão registrada no banco, e as 6 migrations da e-súmula (`20261202160339_esumula_isolated_schema` … `20261203153217_transfer_constraints`), antes só no banco, foram trazidas para o repositório a partir do SQL registrado. Todas batem com o banco por MD5, ignorando CR e espaço final. A única exceção é o `;` final acrescentado em `operation_protocol`. A suposta diferença em `game_occurrences` era só CRLF.
 - **Súmula impressa (17/12):** `20261216035251_game_sheet_print`, `20261216182931_public_game_sheet_print` e `20261216182945_public_game_sheet_print_definer` foram aplicadas no banco a partir da branch `codex/sumula-pdf` (PR #92) antes do merge e trazidas para a `main` com o mesmo conteúdo (MD5 idêntico ao registrado). A PR #92 continua responsável pelo código do PDF.
+- **Representante (17/12, PR #97):** `20261217211102_game_commissioner` aplicada no banco com autorização do responsável, antes do merge. Versão do arquivo igual à registrada no banco.
 - **Aplicadas em 16/12 (PR #94):** `20261216173637_official_role_referee` (corrige o CHECK alterado fora das migrations), `20261216173653_private_explicit_deny`, `20261216173656_foreign_key_indexes` e `20261216173658_administration_private_wrappers`.
 
 ## H3. Linha do tempo das migrations

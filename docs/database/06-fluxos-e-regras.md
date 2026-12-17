@@ -99,7 +99,7 @@ Placar, parciais, faltas, exclusões e situação disciplinar **vêm daqui** (ou
 ## E8. Arbitragem e mesa
 
 - Cadastro: `private.game_officials` (nome). Designação: `private.game_official_assignments` (`role`, `official_id`, `name_snapshot`).
-- Papéis da API: `referee` (crew chief), `umpire1`, `umpire2`, `scorer` (apontador), `timer` (cronometrista), `shotClock` (24 s). Não há fiscal nem representante.
+- Papéis da API: `referee` (crew chief), `umpire1`, `umpire2`, `scorer` (apontador), `timer` (cronometrista), `shotClock` (24 s) e `commissioner` (representante, opcional e independente da sequência). O comando pode omitir `commissioner` (clientes antigos): nesse caso o representante gravado é mantido. O editor só devolve `commissioner` quando há representante. A súmula impressa (PDF, admin e pública) recebe `commissioner` em `officials` e preenche o campo Representante.
 - Escrita só por `save_game_editor` / `save_flexible_game_editor`; leitura por `get_game_editor`; busca por `list_game_officials`.
 - Histórico do caso `referee`/`crewchief` (resolvido em 16/12) em [04-catalogo-private.md](04-catalogo-private.md#cadastros-complementares).
 

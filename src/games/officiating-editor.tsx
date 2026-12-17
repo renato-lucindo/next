@@ -18,6 +18,7 @@ export const emptyOfficialNames = (): OfficialNames => ({
   scorer: "",
   timer: "",
   shotClock: "",
+  commissioner: "",
 });
 const groups = [
   {
@@ -35,6 +36,10 @@ const groups = [
       ["timer", "Cronometrista"],
       ["shotClock", "Operador de 24s"],
     ],
+  },
+  {
+    title: "Representação",
+    roles: [["commissioner", "Representante"]],
   },
 ] as const;
 const fold = (name: string) =>
@@ -93,7 +98,7 @@ export function OfficiatingEditor(props: Props) {
                 key={role}
                 label={label}
                 value={props.names[role]}
-                selection={props.slots[role]}
+                selection={props.slots[role] ?? null}
                 disabled={
                   props.disabled ||
                   (index > 0 && !props.slots[group.roles[index - 1][0]])

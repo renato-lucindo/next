@@ -129,9 +129,8 @@ test("troca de mando não aparece no cadastro e respeita jogo encerrado", async 
   await expect(
     page.getByRole("button", { name: "Trocar mando", exact: true }),
   ).toHaveCount(0);
-  await page
-    .getByRole("button", { name: "Descartar alterações", exact: true })
-    .click();
+  // Sem alterações, o rodapé oferece "Fechar" em vez de "Descartar alterações".
+  await page.getByRole("button", { name: "Fechar", exact: true }).click();
   await page
     .getByRole("button", { name: "Editar jogo Lobos × Lobos B", exact: true })
     .click();

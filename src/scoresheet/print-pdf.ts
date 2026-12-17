@@ -828,12 +828,12 @@ function footer(c: Canvas, m: PrintModel, y: number) {
   const oy = y + 58;
   const o = m.officials;
   // A partial sheet only closes what is missing for good: officials who
-  // were not appointed. Representative and protest stay open.
+  // were not appointed. An absent representative and the protest stay open.
   const left: [string, string, boolean][] = [
     ["Apontador:", o.scorer, true],
     ["Cronometrista:", o.timer, true],
     ['Operador 24":', o.shotClock, true],
-    ["Representante:", "", !m.partial],
+    ["Representante:", o.commissioner, !m.partial],
   ];
   // Referees only sign here (their names are in the header); the field of
   // an official who was not appointed is closed.

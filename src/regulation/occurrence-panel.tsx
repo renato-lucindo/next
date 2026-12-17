@@ -76,8 +76,7 @@ type Props = {
   onSaved: () => void;
 };
 export function GameOccurrencePanel(props: Props) {
-  const [open, setOpen] = useState(false),
-    [view, setView] = useState<GameOccurrenceState | null>(null),
+  const [view, setView] = useState<GameOccurrenceState | null>(null),
     [draft, setDraft] = useState<Fields>(blank),
     [baseline, setBaseline] = useState(""),
     [busy, setBusy] = useState(false),
@@ -101,6 +100,7 @@ export function GameOccurrencePanel(props: Props) {
     path = `/api/games/${props.game.id}/occurrence`;
   useEffect(() => {
     alive.current = true;
+    void load();
     return () => {
       alive.current = false;
     };
@@ -338,305 +338,285 @@ export function GameOccurrencePanel(props: Props) {
           }[v.state as "pending" | "excluded" | "conflict"] ??
           "Sem resultado competitivo");
   return (
-    <section className="regulation">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => {
-          if (open) {
-            if (!mayLeave()) return;
-            setOpen(false);
-            setView(null);
-            pending.current = null;
-            setProposal(null);
-            setStatus("");
-          } else {
-            setOpen(true);
-            void load();
-          }
-        }}
-      >
+    <section
+      className="regulation game-occurrence"
+      aria-labelledby={`occurrence-title-${props.game.id}`}
+    >
+      <h4 id={`occurrence-title-${props.game.id}`}>
         Situação e decisões do jogo
-      </button>
-      {open && (
-        <>
-          <h4>Situação do jogo e efeitos competitivos</h4>
-          <p>
-            A decisão preserva agenda, súmula e fontes. Adiamento e interrupção
-            permitem continuar o trabalho existente.
+      </h4>
+      <>
+        <p>
+          Registre adiamento, interrupção, cancelamento, W.O. ou decisão
+          administrativa e confira o efeito na classificação. A decisão preserva
+          agenda, súmula e fontes. Adiamento e interrupção permitem continuar o
+          trabalho existente.
+        </p>
+        {error && (
+          <p role="alert" tabIndex={-1} ref={alert} className="access-error">
+            {error}
           </p>
-          {error && (
-            <p role="alert" tabIndex={-1} ref={alert} className="access-error">
-              {error}
-            </p>
-          )}
-          <p role="status">
-            {busy
-              ? "Conferindo decisão…"
-              : pending.current
-                ? pending.current.ack
-                  ? "Gravação confirmada; leitura pendente."
-                  : "Envio não confirmado. Repita o mesmo pedido."
-                : status ||
-                  (!view
-                    ? "Carregando situação…"
-                    : dirty
-                      ? "Decisão não salva."
-                      : "Confira a situação antes de alterar.")}
-          </p>
-          {!view && !busy && (
-            <button onClick={() => void load()}>
-              Recarregar situação do jogo
-            </button>
-          )}
-          {view && (
-            <>
-              {view.head && (
+        )}
+        <p role="status">
+          {busy
+            ? "Conferindo decisão…"
+            : pending.current
+              ? pending.current.ack
+                ? "Gravação confirmada; leitura pendente."
+                : "Envio não confirmado. Repita o mesmo pedido."
+              : status ||
+                (!view
+                  ? "Carregando situação…"
+                  : dirty
+                    ? "Decisão não salva."
+                    : "Confira a situação antes de alterar.")}
+        </p>
+        {!view && !busy && (
+          <button onClick={() => void load()}>
+            Recarregar situação do jogo
+          </button>
+        )}
+        {view && (
+          <>
+            {view.head && (
+              <p>
+                Versão {view.head.version} ·{" "}
+                {view.head.effect
+                  ? labels[view.head.effect.kind]
+                  : "Ocorrência retirada"}{" "}
+                · {view.head.reason}
+              </p>
+            )}
+            {view.head &&
+              (view.head.gameVersion !== view.gameVersion ||
+                view.head.publicationVersion !== view.publicationVersion) && (
                 <p>
-                  Versão {view.head.version} ·{" "}
-                  {view.head.effect
-                    ? labels[view.head.effect.kind]
-                    : "Ocorrência retirada"}{" "}
-                  · {view.head.reason}
+                  A fonte mudou depois desta decisão. Revise o efeito antes de
+                  continuar.
                 </p>
               )}
-              {view.head &&
-                (view.head.gameVersion !== view.gameVersion ||
-                  view.head.publicationVersion !== view.publicationVersion) && (
+            <fieldset
+              className="occurrence-fields"
+              disabled={locked || !props.enabled}
+            >
+              <legend>Nova decisão do jogo</legend>
+              <label>
+                Tipo da ocorrência
+                <select
+                  value={draft.kind}
+                  onChange={(e) => change("kind", e.target.value as Kind)}
+                >
+                  <option value="">Selecione</option>
+                  {Object.entries(labels).map(([key, label]) => (
+                    <option
+                      key={key}
+                      value={key}
+                      disabled={key === "remove" && !view.head}
+                    >
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {draft.kind === "wo" && (
+                <>
                   <p>
-                    A fonte mudou depois desta decisão. Revise o efeito antes de
-                    continuar.
+                    Vencedor e penalidade usam a regra explícita da aba
+                    Regulamento.
                   </p>
-                )}
-              <fieldset
-                className="occurrence-fields"
-                disabled={locked || !props.enabled}
-              >
-                <legend>Nova decisão do jogo</legend>
-                <label>
-                  Tipo da ocorrência
-                  <select
-                    value={draft.kind}
-                    onChange={(e) => change("kind", e.target.value as Kind)}
-                  >
-                    <option value="">Selecione</option>
-                    {Object.entries(labels).map(([key, label]) => (
-                      <option
-                        key={key}
-                        value={key}
-                        disabled={key === "remove" && !view.head}
-                      >
-                        {label}
+                  {winner()}
+                </>
+              )}
+              {draft.kind === "administrative" && (
+                <>
+                  <label>
+                    Efeito administrativo
+                    <select
+                      value={draft.decision}
+                      onChange={(e) => change("decision", e.target.value)}
+                    >
+                      <option value="">Selecione</option>
+                      <option value="exclude">
+                        Desconsiderar resultado competitivo
                       </option>
-                    ))}
-                  </select>
-                </label>
-                {draft.kind === "wo" && (
-                  <>
-                    <p>
-                      Vencedor e penalidade usam a regra explícita da aba
-                      Regulamento.
-                    </p>
-                    {winner()}
-                  </>
-                )}
-                {draft.kind === "administrative" && (
-                  <>
-                    <label>
-                      Efeito administrativo
-                      <select
-                        value={draft.decision}
-                        onChange={(e) => change("decision", e.target.value)}
-                      >
-                        <option value="">Selecione</option>
-                        <option value="exclude">
-                          Desconsiderar resultado competitivo
-                        </option>
-                        <option value="award">
-                          Atribuir vencedor e pontos
-                        </option>
-                      </select>
-                    </label>
-                    {draft.decision === "award" && (
-                      <>
-                        {winner()}
+                      <option value="award">Atribuir vencedor e pontos</option>
+                    </select>
+                  </label>
+                  {draft.decision === "award" && (
+                    <>
+                      {winner()}
+                      <div className="reg-columns">
+                        <label>
+                          Pontos de classificação mandante
+                          <input
+                            type="number"
+                            min={-1000000}
+                            max={1000000}
+                            value={draft.homePoints}
+                            onChange={(e) =>
+                              change("homePoints", e.target.value)
+                            }
+                          />
+                        </label>
+                        <label>
+                          Pontos de classificação visitante
+                          <input
+                            type="number"
+                            min={-1000000}
+                            max={1000000}
+                            value={draft.awayPoints}
+                            onChange={(e) =>
+                              change("awayPoints", e.target.value)
+                            }
+                          />
+                        </label>
+                      </div>
+                      <label className="reg-check">
+                        <input
+                          type="checkbox"
+                          checked={draft.hasScore}
+                          onChange={(e) => change("hasScore", e.target.checked)}
+                        />
+                        Informar placar administrativo
+                      </label>
+                      {draft.hasScore && (
                         <div className="reg-columns">
                           <label>
-                            Pontos de classificação mandante
+                            Placar administrativo mandante
                             <input
                               type="number"
-                              min={-1000000}
-                              max={1000000}
-                              value={draft.homePoints}
+                              min={0}
+                              max={2147483647}
+                              value={draft.homeScore}
                               onChange={(e) =>
-                                change("homePoints", e.target.value)
+                                change("homeScore", e.target.value)
                               }
                             />
                           </label>
                           <label>
-                            Pontos de classificação visitante
+                            Placar administrativo visitante
                             <input
                               type="number"
-                              min={-1000000}
-                              max={1000000}
-                              value={draft.awayPoints}
+                              min={0}
+                              max={2147483647}
+                              value={draft.awayScore}
                               onChange={(e) =>
-                                change("awayPoints", e.target.value)
+                                change("awayScore", e.target.value)
                               }
                             />
                           </label>
                         </div>
-                        <label className="reg-check">
-                          <input
-                            type="checkbox"
-                            checked={draft.hasScore}
-                            onChange={(e) =>
-                              change("hasScore", e.target.checked)
-                            }
-                          />
-                          Informar placar administrativo
-                        </label>
-                        {draft.hasScore && (
-                          <div className="reg-columns">
-                            <label>
-                              Placar administrativo mandante
-                              <input
-                                type="number"
-                                min={0}
-                                max={2147483647}
-                                value={draft.homeScore}
-                                onChange={(e) =>
-                                  change("homeScore", e.target.value)
-                                }
-                              />
-                            </label>
-                            <label>
-                              Placar administrativo visitante
-                              <input
-                                type="number"
-                                min={0}
-                                max={2147483647}
-                                value={draft.awayScore}
-                                onChange={(e) =>
-                                  change("awayScore", e.target.value)
-                                }
-                              />
-                            </label>
-                          </div>
-                        )}
-                      </>
-                    )}
-                  </>
-                )}
-                <label className="occurrence-reason">
-                  Motivo da ocorrência
-                  <textarea
-                    rows={2}
-                    value={draft.reason}
-                    minLength={3}
-                    maxLength={2000}
-                    onChange={(e) => change("reason", e.target.value)}
-                  />
-                </label>
-                <button type="button" onClick={() => void confer()}>
-                  Conferir decisão
-                </button>
-              </fieldset>
-              {conflict && (
-                <button disabled={busy} onClick={() => void load(true)}>
-                  Recarregar situação preservando edição
-                </button>
-              )}
-              {proposal && (
-                <section className="reg-review">
-                  <h4>Conferência da decisão</h4>
-                  <p>
-                    Antes:{" "}
-                    {proposal.value.affected.before.map(summary).join("; ")}
-                  </p>
-                  <p>
-                    Depois:{" "}
-                    {proposal.value.affected.after.map(summary).join("; ")}
-                  </p>
-                  {proposal.value.definition && (
-                    <details>
-                      <summary>
-                        Impacto na classificação e nos confrontos
-                      </summary>
-                      {proposal.value.before && (
-                        <RegulationProjection
-                          title="Classificação antes da decisão"
-                          names={names}
-                          definition={proposal.value.definition}
-                          value={proposal.value.before}
-                        />
                       )}
-                      {proposal.value.after && (
-                        <RegulationProjection
-                          title="Classificação depois da decisão"
-                          names={names}
-                          definition={proposal.value.definition}
-                          value={proposal.value.after}
-                        />
-                      )}
-                    </details>
+                    </>
                   )}
-                  {proposal.value.requiresImpact && (
-                    <label className="reg-check">
-                      <input
-                        disabled={locked || !props.enabled}
-                        type="checkbox"
-                        checked={impact}
-                        onChange={(e) => setImpact(e.target.checked)}
+                </>
+              )}
+              <label className="occurrence-reason">
+                Motivo da ocorrência
+                <textarea
+                  rows={2}
+                  value={draft.reason}
+                  minLength={3}
+                  maxLength={2000}
+                  onChange={(e) => change("reason", e.target.value)}
+                />
+              </label>
+              <button type="button" onClick={() => void confer()}>
+                Conferir decisão
+              </button>
+            </fieldset>
+            {conflict && (
+              <button disabled={busy} onClick={() => void load(true)}>
+                Recarregar situação preservando edição
+              </button>
+            )}
+            {proposal && (
+              <section className="reg-review">
+                <h4>Conferência da decisão</h4>
+                <p>
+                  Antes:{" "}
+                  {proposal.value.affected.before.map(summary).join("; ")}
+                </p>
+                <p>
+                  Depois:{" "}
+                  {proposal.value.affected.after.map(summary).join("; ")}
+                </p>
+                {proposal.value.definition && (
+                  <details>
+                    <summary>Impacto na classificação e nos confrontos</summary>
+                    {proposal.value.before && (
+                      <RegulationProjection
+                        title="Classificação antes da decisão"
+                        names={names}
+                        definition={proposal.value.definition}
+                        value={proposal.value.before}
                       />
-                      Conferi o impacto desta decisão
-                    </label>
-                  )}
-                  {!pending.current && (
-                    <button
-                      disabled={
-                        busy ||
-                        !props.enabled ||
-                        (proposal.value.requiresImpact && !impact)
-                      }
-                      onClick={() => void save()}
-                    >
-                      Confirmar decisão do jogo
-                    </button>
-                  )}
-                </section>
-              )}
-              {pending.current && (
-                <button
-                  disabled={busy || !props.enabled}
-                  onClick={() => void save()}
-                >
-                  {pending.current.ack
-                    ? "Recarregar decisão confirmada"
-                    : "Repetir decisão do jogo"}
-                </button>
-              )}
-              <DecisionHistory
-                key={view.head?.version ?? 0}
-                kind="occurrence"
-                path={path}
-                disputeId={view.disputeId}
-                targetId={view.gameId}
-                head={view.head}
-                history={view.history}
-                hasMore={view.hasMore}
-                enabled={!locked && props.enabled}
-                names={names}
-                onSessionLost={props.onSessionLost}
-                onConflict={() => {
-                  setConflict(true);
-                  setProposal(null);
-                }}
-              />
-            </>
-          )}
-        </>
-      )}
+                    )}
+                    {proposal.value.after && (
+                      <RegulationProjection
+                        title="Classificação depois da decisão"
+                        names={names}
+                        definition={proposal.value.definition}
+                        value={proposal.value.after}
+                      />
+                    )}
+                  </details>
+                )}
+                {proposal.value.requiresImpact && (
+                  <label className="reg-check">
+                    <input
+                      disabled={locked || !props.enabled}
+                      type="checkbox"
+                      checked={impact}
+                      onChange={(e) => setImpact(e.target.checked)}
+                    />
+                    Conferi o impacto desta decisão
+                  </label>
+                )}
+                {!pending.current && (
+                  <button
+                    disabled={
+                      busy ||
+                      !props.enabled ||
+                      (proposal.value.requiresImpact && !impact)
+                    }
+                    onClick={() => void save()}
+                  >
+                    Confirmar decisão do jogo
+                  </button>
+                )}
+              </section>
+            )}
+            {pending.current && (
+              <button
+                disabled={busy || !props.enabled}
+                onClick={() => void save()}
+              >
+                {pending.current.ack
+                  ? "Recarregar decisão confirmada"
+                  : "Repetir decisão do jogo"}
+              </button>
+            )}
+            <DecisionHistory
+              key={view.head?.version ?? 0}
+              kind="occurrence"
+              path={path}
+              disputeId={view.disputeId}
+              targetId={view.gameId}
+              head={view.head}
+              history={view.history}
+              hasMore={view.hasMore}
+              enabled={!locked && props.enabled}
+              names={names}
+              onSessionLost={props.onSessionLost}
+              onConflict={() => {
+                setConflict(true);
+                setProposal(null);
+              }}
+            />
+          </>
+        )}
+      </>
     </section>
   );
 }
