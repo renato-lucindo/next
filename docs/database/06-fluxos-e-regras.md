@@ -94,7 +94,7 @@ Placar, parciais, faltas, exclusões e situação disciplinar **vêm daqui** (ou
 2. `save_game_sheet` / `save_flexible_game_sheet`: rascunho, `confirm: false`. Pode estar incompleto. Atualiza `game_sheet_entries` e `staff_snapshot`.
 3. `publish_sheet_game` ou `finalize_sheet_game`: confirma e publica (E8).
 4. `revise_sheet_team_statistics`: revisão coletiva (faltas técnicas, desqualificações, faltas recebidas) com motivo.
-5. `get_game_sheet_print`: dados consolidados para impressão (admin; só DEV/branch `codex/sumula-pdf`).
+5. `get_game_sheet_print`: dados consolidados para impressão (admin). A versão pública `get_public_game_sheet_print` serve jogos publicados a partir da súmula atual.
 
 ## E8. Arbitragem e mesa
 

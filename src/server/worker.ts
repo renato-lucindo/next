@@ -18,7 +18,12 @@ import { regulationRoute, publicStandingsRoute } from "../regulation/routes";
 import { decisionRoute } from "../regulation/decision-routes";
 import { competitionSetupRoute } from "../regulation/setup-routes";
 import { z } from "zod";
-import { HttpError, jsonResponse, readMutationJson } from "./http";
+import {
+  HttpError,
+  jsonResponse,
+  logUnexpectedError,
+  readMutationJson,
+} from "./http";
 import { saveCompetitionSchema } from "../competition/contract";
 import { competitionAdministrationRoute } from "../competition/administration-route";
 import { publicDisputeStatusRoute } from "./public-read";
@@ -186,6 +191,11 @@ export default {
           404,
         );
     } catch (error) {
+      if (!(error instanceof HttpError))
+        logUnexpectedError("worker", error, {
+          method: request.method,
+          path: new URL(request.url).pathname,
+        });
       const known =
         error instanceof HttpError
           ? error

@@ -186,6 +186,18 @@ test("G2 persisted sheet preserves identities, occasion jerseys, drafts and auth
     await db.close();
   }
 });
+test("16/12 hardening keeps canonical roles, explicit denies, invoker wrappers and es_* owner isolation", async () => {
+  const db = await PGlite.create();
+  try {
+    await db.exec(platform);
+    for (const migration of migrations) await db.exec(migration);
+    await db.exec(
+      await readFile("supabase/tests/hardening_20261216.sql", "utf8"),
+    );
+  } finally {
+    await db.close();
+  }
+});
 test("Printable sheet context joins registrations, officials and authorization", async () => {
   const db = await PGlite.create();
   try {

@@ -87,7 +87,7 @@ Contagens diretas: 3 campeonatos, 11 disputas (1 pública `legacy` em andamento,
 
 ### Antes de implementar
 
-1. Procure a RPC existente no [catálogo D](05-funcoes-rpc.md#6-catálogo-das-funções-públicas) e o fluxo em [E](06-fluxos-e-regras.md). Para impressão de súmula, avalie `get_game_sheet_print` antes de criar outra consulta, mas ela só existe onde a migration `game_sheet_print` foi aplicada (hoje: DEV e branch `codex/sumula-pdf`, não a `main`); confira com `select to_regprocedure('public.get_game_sheet_print(uuid)')` no ambiente alvo.
+1. Procure a RPC existente no [catálogo D](05-funcoes-rpc.md#6-catálogo-das-funções-públicas) e o fluxo em [E](06-fluxos-e-regras.md). Para impressão de súmula, use `get_game_sheet_print` (admin) ou `get_public_game_sheet_print` (público) antes de criar outra consulta.
 2. Antes de dizer que um dado não existe, procure: colunas `public` **e** `private`, chaves dentro de `document`/`snapshot`/`payload` JSONB, `*_snapshot`, versões históricas e funções `private.*`.
 3. Não confunda: pessoa (`persons`) × atleta (`athletes`) × inscrição (`registrations`) × vínculo (`roster_entries`) × participação no jogo (`participants`/`game_sheet_entries`) × participação publicada (`game_publication_entries`); comissão (`staff_entries`) × arbitragem (`game_official_assignments`); `registration_id` (UUID da inscrição) × registro federativo (6 dígitos) × camisa.
 4. Escreva sempre pela RPC. Nunca faça `insert/update/delete` direto em tabela de domínio, nem com `service_role`.
@@ -126,7 +126,7 @@ POST /rest/v1/rpc/save_game_sheet
 1. **Projeto `yjnbemfeyjhxhomprlnm` abandonado.** Não é usado e não foi auditado (a conexão também não tinha permissão). O único banco é `nizmasjddyrhmevvfviz`.
 2. ~~`referee` × `crewchief`~~: **resolvido** em 16/12 (migration `20261216173637_official_role_referee`). Origem da carga com `crewchief` continua desconhecida; uma nova carga com esse valor será recusada pelo CHECK.
 3. **Subsistema `es_*`**: será descontinuado (decisão do responsável, 16/12). As migrations agora estão no repositório; o aplicativo cliente não. Não há fluxo de transferência para `games`/`game_sheets` encontrado no banco; se existir, está fora do banco (outro app/Worker). `es_catalog` foi semeado uma vez a partir de um campeonato.
-4. **`game_sheet_print`** só no DEV e na branch `codex/sumula-pdf`, com timestamp de arquivo diferente do registrado.
+4. ~~`game_sheet_print` só no DEV~~: **resolvido** em 17/12; as três migrations da súmula impressa estão na `main`.
 5. ~~Diferença de 5 caracteres em `game_occurrences`~~: era só fim de linha (CRLF); conteúdo idêntico.
 6. Assinaturas exatas de payload/retorno de cada uma das 134 RPCs não foram transcritas: os contratos completos estão nos schemas Zod de `src/<módulo>/*contract.ts` e nas funções `private.valid_*`. Este documento detalha só os contratos críticos.
 7. Algumas funções públicas não são usadas pelo app atual (lista em D); não se sabe se Workers antigos ainda dependem delas.
@@ -151,7 +151,7 @@ POST /rest/v1/rpc/save_game_sheet
 - `save_game_sheet` nunca confirma (`confirm:false`); confirmar é publicar.
 - `publish_sheet_game`/`publish_pdf_game`: uma transação que também gera estatísticas, partidas por atleta e muda o status da disputa.
 - `save_game_editor`: agenda + arbitragem juntos; papéis com dependência de sequência.
-- `get_game_sheet_print`: retorno consolidado para impressão, admin, só DEV.
+- `get_game_sheet_print`: retorno consolidado para impressão, admin; `get_public_game_sheet_print` é a versão pública.
 - Leituras públicas devolvem `null` em vez de erro quando algo não é visível.
 
 **Riscos para quem for desenvolver**

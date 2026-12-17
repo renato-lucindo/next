@@ -112,7 +112,8 @@ Tratamento no Worker: cada provider converte o status em `HttpError` (ex. `src/g
 ### `get_game_sheet_print(p_game_id)` — impressão da súmula
 
 - Wrapper invoker → `private.get_game_sheet_print` DEFINER; exige admin (`PT403`). Devolve `null` se a partida não tem súmula.
-- Criada pela migration `20261216035251_game_sheet_print`, **aplicada só no DEV** e presente apenas na branch `codex/sumula-pdf` (arquivo `20261216040000_game_sheet_print.sql`: o número da versão no arquivo difere do registrado no DEV). Ainda não está na `main` nem tipada em `database.types.ts`.
+- Criada pela migration `20261216035251_game_sheet_print`; `20261216182931_public_game_sheet_print` passou o corpo para `private.game_sheet_print_payload`. As migrations estão na `main` desde 17/12/2026, idênticas às registradas no banco. O código que gera o PDF e a tipagem em `database.types.ts` estão na PR #92.
+- Versão pública: `get_public_game_sheet_print(p_game_id)`, DEFINER executável por `anon`. Devolve o mesmo payload, inclusive `federationRegistrations` (intencional, ver [G4](07-seguranca.md#g4-o-que-nunca-sai-para-o-público)), só para jogo visível no público cuja versão publicada veio da súmula atual; caso contrário, `null`.
 - Retorno:
 
 ```text
@@ -172,6 +173,7 @@ Invoker, sem admin: só exige `auth.uid()` igual a `ownerId`. `operation = { id,
 | `get_public_dispute_status`      | dispute_id uuid                                     | text, stable    | anon + authenticated | próprio DEFINER                | `server/public-read`         | 20261117161151 |
 | `get_public_game`                | id uuid                                             | jsonb, stable   | anon + authenticated | próprio DEFINER                | **não usada em src/**        | 20261024044610 |
 | `get_public_game_detail`         | id uuid                                             | jsonb, stable   | anon + authenticated | próprio DEFINER                | `publication/provider`       | 20261110130218 |
+| `get_public_game_sheet_print`    | game_id uuid                                        | jsonb, stable   | anon + authenticated | DEFINER → `private` (DEFINER)  | **não usada em src/**        | 20261216182931 |
 | `get_public_player_profile`      | person_id uuid                                      | jsonb, stable   | anon + authenticated | invoker; RLS das `published_*` | **não usada em src/**        | 20261025215954 |
 | `get_public_standings`           | dispute_id uuid                                     | jsonb, stable   | anon + authenticated | próprio DEFINER                | `regulation/public-provider` | 20261103102443 |
 | `get_public_statistics_head`     | dispute_id uuid                                     | jsonb, stable   | anon + authenticated | invoker; RLS das `published_*` | `statistics/source-provider` | 20261026082747 |
@@ -261,7 +263,7 @@ Invoker, sem admin: só exige `auth.uid()` igual a `ownerId`. `operation = { id,
 | ---------------------------- | ------------- | --------------- | --------------------- | -------------------------------------------------------- | --------------------- | -------------- |
 | `get_game_sheet`             | game_id uuid  | jsonb, stable   | authenticated + admin | invoker; RLS admin das tabelas                           | `games/provider`      | 20261023225837 |
 | `get_game_sheet_preparation` | game_id uuid  | jsonb, stable   | authenticated + admin | wrapper → `private.get_game_sheet_preparation` (DEFINER) | `games/provider`      | 20261026200550 |
-| `get_game_sheet_print`       | game_id uuid  | jsonb, stable   | authenticated + admin | wrapper → `private.get_game_sheet_print` (DEFINER)       | **não usada em src/** | fora do repo   |
+| `get_game_sheet_print`       | game_id uuid  | jsonb, stable   | authenticated + admin | wrapper → `private.get_game_sheet_print` (DEFINER)       | **não usada em src/** | 20261216035251 |
 | `save_flexible_game_sheet`   | command jsonb | jsonb, volatile | authenticated + admin | wrapper → `private.save_flexible_game_sheet` (DEFINER)   | `games/provider`      | 20261107213937 |
 | `save_game_sheet`            | command jsonb | jsonb, volatile | authenticated + admin | wrapper → `private.save_game_sheet` (DEFINER)            | `games/provider`      | 20261023225837 |
 
@@ -352,7 +354,7 @@ Invoker, sem admin: só exige `auth.uid()` igual a `ownerId`. `operation = { id,
 
 ### Funções públicas sem uso em `src/`
 
-`get_achievement_draft_state`, `get_achievement_publication_state` (o app usa `get_achievement_workspace`), `get_confirmed_player_age`, `get_public_dispute_context`, `get_public_game` (substituída por `get_public_game_detail`), `get_public_player_profile`, `get_public_statistics_source` (legado mantido para leitores antigos, ADR 019), `list_admin_dispute_activity_catalog`, `list_admin_dispute_catalog`, `list_admin_disputes` (o app usa `list_admin_disputes_with_organizers`), `list_games_ordered`, `get_game_sheet_print` (só na branch `codex/sumula-pdf`) e as três `es_*` (usadas por outro aplicativo, fora deste repositório). Não remova sem conferir Workers antigos e o app da súmula eletrônica.
+`get_achievement_draft_state`, `get_achievement_publication_state` (o app usa `get_achievement_workspace`), `get_confirmed_player_age`, `get_public_dispute_context`, `get_public_game` (substituída por `get_public_game_detail`), `get_public_player_profile`, `get_public_statistics_source` (legado mantido para leitores antigos, ADR 019), `list_admin_dispute_activity_catalog`, `list_admin_dispute_catalog`, `list_admin_disputes` (o app usa `list_admin_disputes_with_organizers`), `list_games_ordered`, `get_game_sheet_print` e `get_public_game_sheet_print` (usadas pelo código da PR #92) e as três `es_*` (usadas por outro aplicativo, fora deste repositório). Não remova sem conferir Workers antigos e o app da súmula eletrônica.
 
 ### Divergência com os tipos gerados
 
