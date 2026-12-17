@@ -77,3 +77,22 @@ it("runs domain validation before RPC and never sends malformed participation/ac
   ).rejects.toMatchObject({ status: 400, code: "invalid_input" });
   expect(send).not.toHaveBeenCalled();
 });
+it("reads the public printable sheet anonymously and maps absence to 404", async () => {
+  const send = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(
+    async () => Response.json(null),
+  );
+  const db = new SupabaseGames(
+    { url: "https://db.example.test", key: "fixture" },
+    send,
+  );
+  await expect(db.getPublicSheetPrint(id(2))).rejects.toMatchObject({
+    status: 404,
+    code: "public_not_found",
+  });
+  const [url, init] = send.mock.calls[0];
+  expect(url).toBe(
+    "https://db.example.test/rest/v1/rpc/get_public_game_sheet_print",
+  );
+  expect(init.headers).not.toHaveProperty("Authorization");
+  expect(init.body).toBe(JSON.stringify({ p_game_id: id(2) }));
+});

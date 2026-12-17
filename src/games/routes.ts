@@ -9,6 +9,10 @@ import {
 import { saveSheetSchema } from "./sheet-contract";
 import { saveGameEditorSchema } from "./officiating-contract";
 import { saveGameVisibilitySchema } from "./visibility-contract";
+import type { SheetPrint } from "./sheet-print-contract";
+import { buildPrintModel } from "../scoresheet/print-model";
+import { renderScoresheetPdf } from "../scoresheet/print-pdf";
+import { SupabasePublications } from "../publication/provider";
 export async function gamesRoute(request: Request, env: Env, url: URL) {
   const name = await sessionName(request, env.SESSION_ENCRYPTION_KEY);
   if (!name)
@@ -168,6 +172,38 @@ export async function gamesRoute(request: Request, env: Env, url: URL) {
     if (!r.ok) throw new HttpError(r.status, r.code, r.message);
     return jsonResponse(r.value);
   }
+  const sheetPdf = /^\/api\/games\/([^/]+)\/sheet\.pdf$/u.exec(url.pathname);
+  if (sheetPdf) {
+    const id = z.uuid().safeParse(sheetPdf[1]);
+    if (!id.success || url.search) throw badInput();
+    if (request.method !== "GET")
+      throw new HttpError(405, "invalid_method", "Método não permitido.");
+    const r = await session.getGameSheetPrint(id.data);
+    if (!r.ok) throw new HttpError(r.status, r.code, r.message);
+    // Until this very sheet version is the published result, the sheet is
+    // partial: only finished periods are closed; final score, winner and end
+    // time stay blank. A result published from a PDF, or from an older
+    // version of the sheet, does not make the current sheet final.
+    const published = await new SupabasePublications({
+      url: env.SUPABASE_URL,
+      key: env.SUPABASE_PUBLISHABLE_KEY,
+    }).getPublic(id.data);
+    const final =
+      published?.source.kind === "sheet" &&
+      published.source.version === r.value.sheet.version;
+    const model = buildPrintModel(r.value, { partial: !final });
+    const bytes = await renderScoresheetPdf(model, {
+      logo: await organizerLogo(env, url, r.value),
+    });
+    return new Response(bytes, {
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `attachment; filename="${sheetFileName(r.value)}"`,
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  }
   if (sheet && !url.search) {
     const id = z.uuid().safeParse(sheet[1]);
     if (!id.success) throw badInput();
@@ -262,6 +298,49 @@ export async function gamesRoute(request: Request, env: Env, url: URL) {
     return jsonResponse(r.value);
   }
   throw new HttpError(405, "invalid_method", "Método não permitido.");
+}
+/**
+ * Organizer logos are static assets named after the organizer abbreviation
+ * (`/organizers/<abbreviation>.png`); an organizer without one prints none.
+ */
+export async function organizerLogo(
+  env: Env,
+  url: URL,
+  p: SheetPrint,
+): Promise<Uint8Array | null> {
+  const key = (p.organizer?.abbreviation ?? "")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/gu, "-")
+    .replace(/^-|-$/gu, "");
+  if (!key) return null;
+  try {
+    const res = await env.ASSETS.fetch(
+      new Request(new URL(`/organizers/${key}.png`, url.origin)),
+    );
+    const type = res.headers.get("Content-Type") ?? "";
+    if (!res.ok || !type.startsWith("image/")) return null;
+    return new Uint8Array(await res.arrayBuffer());
+  } catch {
+    return null;
+  }
+}
+/** ASCII-only download name: "sumula-<date>-<home>-x-<away>.pdf". */
+export function sheetFileName(p: SheetPrint): string {
+  const slug = (v: string) =>
+    v
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/gu, "-")
+      .replace(/^-|-$/gu, "")
+      .slice(0, 40);
+  return (
+    ["sumula", p.game.date ?? "", slug(p.home.name), "x", slug(p.away.name)]
+      .filter(Boolean)
+      .join("-") + ".pdf"
+  );
 }
 function badInput() {
   return new HttpError(

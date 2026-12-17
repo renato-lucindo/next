@@ -8,6 +8,10 @@ import { reviseTeamStatisticsSchema } from "./team-statistics-contract";
 import { confirmGameStagesSchema } from "./stages-contract";
 import { publishPdfSchema } from "./pdf-contract";
 import { SupabasePublications } from "./provider";
+import { SupabaseGames } from "../games/provider";
+import { organizerLogo, sheetFileName } from "../games/routes";
+import { buildPrintModel } from "../scoresheet/print-model";
+import { renderScoresheetPdf } from "../scoresheet/print-pdf";
 import { savePreparationSchema } from "./preparation-contract";
 function badInput() {
   return new HttpError(
@@ -145,6 +149,27 @@ export async function publicationRoute(request: Request, env: Env, url: URL) {
 export async function publicGameRoute(request: Request, env: Env, url: URL) {
   if (request.method !== "GET")
     throw new HttpError(405, "invalid_method", "Método não permitido.");
+  // Printable scoresheet of a published game (same PDF as the admin's).
+  const pdf = /^\/api\/public\/games\/([^/]+)\/sheet\.pdf$/u.exec(url.pathname);
+  if (pdf) {
+    const gameId = z.uuid().safeParse(pdf[1]);
+    if (!gameId.success || url.search) throw badInput();
+    const print = await new SupabaseGames({
+      url: env.SUPABASE_URL,
+      key: env.SUPABASE_PUBLISHABLE_KEY,
+    }).getPublicSheetPrint(gameId.data);
+    const bytes = await renderScoresheetPdf(buildPrintModel(print), {
+      logo: await organizerLogo(env, url, print),
+    });
+    return new Response(bytes, {
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `inline; filename="${sheetFileName(print)}"`,
+        "Cache-Control": "public, max-age=300",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  }
   const match = /^\/api\/public\/games\/([^/]+)$/u.exec(url.pathname),
     id = z.uuid().safeParse(match?.[1]);
   if (!id.success || url.search) throw badInput();
