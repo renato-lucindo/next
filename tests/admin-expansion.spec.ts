@@ -137,16 +137,21 @@ for (const width of [1366, 1920]) {
     test.skip(info.project.name !== "desktop", "Recorte desktop");
     await page.setViewportSize({ width, height: width === 1366 ? 768 : 1080 });
     await decisionBrowserFixture(page);
+    // Os dados do jogo ficam na aba Jogo; a decisão, em Publicação e situação.
+    await page.getByRole("tab", { name: "Jogo", exact: true }).click();
+    expect(
+      (await page.getByLabel("Número do jogo", { exact: true }).boundingBox())!
+        .width,
+    ).toBeLessThanOrEqual(140 * 1.5);
+    await page
+      .getByRole("tab", { name: "Publicação e situação", exact: true })
+      .click();
     const type = page.getByRole("combobox", {
       name: "Tipo da ocorrência",
       exact: true,
     });
     await expect(type).toBeEnabled();
     await type.selectOption("administrative");
-    expect(
-      (await page.getByLabel("Número do jogo", { exact: true }).boundingBox())!
-        .width,
-    ).toBeLessThanOrEqual(140 * 1.5);
     const effect = page.getByRole("combobox", {
       name: "Efeito administrativo",
       exact: true,
