@@ -999,6 +999,14 @@ export class SessionStore extends DurableObject<Env> {
       ),
     );
   }
+  getGameSheetPrint(gameId: string) {
+    return safely(() =>
+      this.session.runAuthorized(
+        ({ accessToken }) => this.games.getSheetPrint(accessToken, gameId),
+        "sheet.read",
+      ),
+    );
+  }
   uploadPdf(request: Request) {
     return safely(() =>
       this.session.runAuthorized(async ({ accessToken }) => {

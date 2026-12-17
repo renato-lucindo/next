@@ -27,6 +27,7 @@ import {
   gameVisibilityResultSchema,
   type SaveGameVisibility,
 } from "./visibility-contract";
+import { sheetPrintSchema } from "./sheet-print-contract";
 type Functions = Database["public"]["Functions"];
 export class SupabaseGames {
   constructor(
@@ -148,6 +149,49 @@ export class SupabaseGames {
     }
     return r;
   }
+  async getSheetPrint(token: string, gameId: string) {
+    const r = await this.checked(
+      sheetPrintSchema.nullable(),
+      "get_game_sheet_print",
+      { p_game_id: gameId },
+      token,
+    );
+    if (!r)
+      throw new HttpError(
+        404,
+        "sheet_not_found",
+        "Este jogo ainda não tem súmula lançada.",
+      );
+    if (r.gameId !== gameId) throw unavailable();
+    try {
+      validatePersistedSheet(r.sheet.document);
+    } catch {
+      throw unavailable();
+    }
+    return r;
+  }
+  /** Published games only, read with the publishable key (no session). */
+  async getPublicSheetPrint(gameId: string) {
+    const r = await this.checked(
+      sheetPrintSchema.nullable(),
+      "get_public_game_sheet_print",
+      { p_game_id: gameId },
+      null,
+    );
+    if (!r)
+      throw new HttpError(
+        404,
+        "public_not_found",
+        "Súmula não publicada ou não encontrada.",
+      );
+    if (r.gameId !== gameId) throw unavailable();
+    try {
+      validatePersistedSheet(r.sheet.document);
+    } catch {
+      throw unavailable();
+    }
+    return r;
+  }
   async saveSheet(token: string, input: SaveSheet, automatic = false) {
     const parsed = saveSheetSchema.safeParse(input);
     if (!parsed.success)
@@ -241,7 +285,7 @@ export class SupabaseGames {
     schema: z.ZodType<T>,
     name: N,
     args: Functions[N]["Args"],
-    token: string,
+    token: string | null,
   ): Promise<T> {
     let response: Response;
     try {
@@ -249,7 +293,7 @@ export class SupabaseGames {
         method: "POST",
         headers: {
           apikey: this.config.key,
-          Authorization: `Bearer ${token}`,
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
           "Content-Type": "application/json",
         },
         body: JSON.stringify(args),
@@ -265,7 +309,12 @@ export class SupabaseGames {
       );
       if (body === null && name === "get_game_sheet_preparation")
         throw unavailable();
-      if (body === null && name !== "get_game_sheet")
+      if (
+        body === null &&
+        name !== "get_game_sheet" &&
+        name !== "get_game_sheet_print" &&
+        name !== "get_public_game_sheet_print"
+      )
         throw new HttpError(404, "context_not_found", "Jogo não encontrado.");
       const r = schema.safeParse(body);
       if (!r.success) throw unavailable();
