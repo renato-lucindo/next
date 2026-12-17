@@ -180,13 +180,18 @@ export async function gamesRoute(request: Request, env: Env, url: URL) {
       throw new HttpError(405, "invalid_method", "Método não permitido.");
     const r = await session.getGameSheetPrint(id.data);
     if (!r.ok) throw new HttpError(r.status, r.code, r.message);
-    // Until the game is published the sheet is partial: only finished
-    // periods are closed; final score, winner and end time stay blank.
+    // Until this very sheet version is the published result, the sheet is
+    // partial: only finished periods are closed; final score, winner and end
+    // time stay blank. A result published from a PDF, or from an older
+    // version of the sheet, does not make the current sheet final.
     const published = await new SupabasePublications({
       url: env.SUPABASE_URL,
       key: env.SUPABASE_PUBLISHABLE_KEY,
     }).getPublic(id.data);
-    const model = buildPrintModel(r.value, { partial: published === null });
+    const final =
+      published?.source.kind === "sheet" &&
+      published.source.version === r.value.sheet.version;
+    const model = buildPrintModel(r.value, { partial: !final });
     const bytes = await renderScoresheetPdf(model, {
       logo: await organizerLogo(env, url, r.value),
     });
