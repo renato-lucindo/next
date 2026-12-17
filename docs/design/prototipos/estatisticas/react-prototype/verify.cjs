@@ -1,4 +1,4 @@
-const { chromium, firefox, webkit } = require("@playwright/test");
+const { chromium, firefox, webkit, expect } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -707,8 +707,7 @@ async function main() {
     .locator(".statistics-table-wrap")
     .evaluate((e) => (e.scrollLeft = 660));
   await touchPage.locator('[data-sort="t"]').tap();
-  assert.equal(
-    await touchPage.locator("#metric-tooltip").innerText(),
+  await expect(touchPage.locator("#metric-tooltip")).toHaveText(
     "Faltas técnicas",
   );
   await touchContext.close();

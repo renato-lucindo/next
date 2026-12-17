@@ -1,12 +1,16 @@
+// Configuração padrão usada só para gerar tipos (`wrangler types`) e para o
+// empacotamento de verificação (`build:worker`, dry-run). Não é um destino de
+// deploy: em 17/12/2026 não existe Worker com este nome. Os Workers ativos são
+// `admin` (wrangler.admin.jsonc) e `preview` (wrangler.preview.jsonc); publique
+// sempre com `--config` explícito.
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "base-do-basquete-next-preview",
   "main": "src/server/worker.ts",
   "compatibility_date": "2026-10-23",
   "compatibility_flags": ["nodejs_compat"],
-  "workers_dev": true,
+  "workers_dev": false,
   "preview_urls": false,
-  "routes": [{ "pattern": "basedobasquete.com.br", "custom_domain": true }],
   "assets": {
     "directory": "./dist-foundation",
     "binding": "ASSETS",

@@ -1,6 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { HttpError, jsonResponse, readMutationJson } from "./http";
+import {
+  HttpError,
+  jsonResponse,
+  logUnexpectedError,
+  readMutationJson,
+} from "./http";
 
 const origin = "https://app.example.test";
 const options = { origin, maxBytes: 64 };
@@ -152,5 +157,30 @@ describe("HTTP mutation boundary", () => {
     expect(response.headers.get("x-content-type-options")).toBe("nosniff");
     expect(response.headers.get("content-type")).toContain("application/json");
     expect(await response.json()).toEqual({ error: "invalid_input" });
+  });
+});
+
+describe("unexpected error log", () => {
+  it("records type, scope and frames but never the message", () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      logUnexpectedError("worker", new TypeError("private provider payload"), {
+        path: "/api/games",
+      });
+      expect(spy).toHaveBeenCalledOnce();
+      const entry = JSON.parse(String(spy.mock.calls[0][0]));
+      expect(entry).toMatchObject({
+        event: "unexpected_error",
+        scope: "worker",
+        name: "TypeError",
+        path: "/api/games",
+      });
+      expect(Array.isArray(entry.frames)).toBe(true);
+      expect(String(spy.mock.calls[0][0])).not.toContain(
+        "private provider payload",
+      );
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

@@ -79,7 +79,7 @@ import { savePersonSchema, type SavePerson } from "../people/contract";
 import { saveRosterSchema, type SaveRoster } from "../people/roster-contract";
 import { saveStaffSchema, type SaveStaff } from "../people/staff-contract";
 import { DurableObject } from "cloudflare:workers";
-import { HttpError } from "../server/http";
+import { HttpError, logUnexpectedError } from "../server/http";
 import { SupabaseAccess, type Credentials } from "./provider";
 import { PersistentSession, type SessionRecord } from "./session";
 import { SupabaseCompetitions } from "../competition/provider";
@@ -1149,6 +1149,7 @@ async function safely<T>(operation: () => Promise<T>): Promise<RpcResult<T>> {
         code: error.code,
         message: error.message,
       };
+    logUnexpectedError("session_store", error);
     return {
       ok: false,
       status: 503,

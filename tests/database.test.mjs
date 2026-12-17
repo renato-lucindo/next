@@ -186,6 +186,35 @@ test("G2 persisted sheet preserves identities, occasion jerseys, drafts and auth
     await db.close();
   }
 });
+test("16/12 hardening keeps canonical roles, explicit denies, invoker wrappers and es_* owner isolation", async () => {
+  const db = await PGlite.create();
+  try {
+    await db.exec(platform);
+    for (const migration of migrations) await db.exec(migration);
+    await db.exec(
+      await readFile("supabase/tests/hardening_20261216.sql", "utf8"),
+    );
+  } finally {
+    await db.close();
+  }
+});
+test("Printable sheet context joins registrations, officials and authorization", async () => {
+  const db = await PGlite.create();
+  try {
+    await db.exec(platform);
+    for (const migration of migrations) await db.exec(migration);
+    await db.exec(
+      await readFile("supabase/tests/game_sheet_print.sql", "utf8"),
+    );
+    assert.equal(
+      (await db.query("select count(*)::int as count from public.game_sheets"))
+        .rows[0].count,
+      0,
+    );
+  } finally {
+    await db.close();
+  }
+});
 test("G1 games enforce contextual registration, schedule, versions and access", async () => {
   const db = await PGlite.create();
   try {
@@ -276,7 +305,9 @@ test("upgrade preserves an existing administrator and enforces new defaults", as
     assert.deepEqual(rows, [
       { user_id: "10000000-0000-4000-8000-000000000003", enabled: true },
     ]);
-    await db.exec("delete from public.admin_access; delete from auth.users;");
+    await db.exec(
+      "delete from public.es_catalog; delete from public.admin_access; delete from auth.users;",
+    );
     await db.exec(contract);
     await db.exec(competitionContract);
     await db.exec(teamsContract);

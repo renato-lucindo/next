@@ -105,6 +105,35 @@ function tooLarge() {
   );
 }
 
+/**
+ * Record an unexpected failure without its message, which may carry provider
+ * payloads or user data: only the error type, where it happened and stack frames.
+ */
+export function logUnexpectedError(
+  scope: string,
+  error: unknown,
+  context: Record<string, string> = {},
+): void {
+  const name = error instanceof Error ? error.name : typeof error;
+  const frames =
+    error instanceof Error
+      ? (error.stack ?? "")
+          .split("\n")
+          .slice(1, 6)
+          .map((line) => line.trim())
+          .filter(Boolean)
+      : [];
+  console.error(
+    JSON.stringify({
+      event: "unexpected_error",
+      scope,
+      name,
+      frames,
+      ...context,
+    }),
+  );
+}
+
 export function jsonResponse(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
     status,

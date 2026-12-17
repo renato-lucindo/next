@@ -12,7 +12,11 @@ it.each(["zero", "upgrade"])(
       const files = (await readdir("supabase/migrations"))
         .filter((f) => f.endsWith(".sql"))
         .sort();
-      const added = files.filter((f) => f.endsWith("_game_venues.sql"));
+      const added = files.filter(
+        (f) =>
+          f.endsWith("_game_venues.sql") ||
+          f.endsWith("_private_explicit_deny.sql"),
+      );
       for (const f of files.filter(
         (f) => mode === "zero" || !added.includes(f),
       ))

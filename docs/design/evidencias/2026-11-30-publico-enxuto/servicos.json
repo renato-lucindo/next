@@ -1,0 +1,79 @@
+{
+  "source": "2e332c290475641ccec4b1d6b314a6c5060c6974",
+  "services": [
+    {
+      "name": "admin",
+      "before": {
+        "deployment": "fa4fff45-59aa-48cb-88aa-27a360910ee1",
+        "versions": [
+          {
+            "version_id": "bdaf4cad-994f-4a9f-90bb-ebfc7234c6e0",
+            "percentage": 100
+          }
+        ],
+        "source": "2d21f200c5e76694fc6db0e3a9ecab8543250bbe"
+      },
+      "after": {
+        "deployment": "db061d59-c6e8-4c43-8e22-3299b07672f4",
+        "versions": [
+          {
+            "version_id": "02ff160b-89d4-46cb-8e91-91832ff1e3f4",
+            "percentage": 100
+          }
+        ],
+        "source": "2e332c290475641ccec4b1d6b314a6c5060c6974"
+      },
+      "settingsPreserved": true,
+      "namespace": "597c612fd69c447e81547f16d5dcca41"
+    },
+    {
+      "name": "preview",
+      "before": {
+        "deployment": "29d2c9d7-22af-49bd-af55-3df5640dd90a",
+        "versions": [
+          {
+            "version_id": "5fdeddce-37b1-4d6d-a3c1-1a662522309c",
+            "percentage": 100
+          }
+        ],
+        "source": "2d21f200c5e76694fc6db0e3a9ecab8543250bbe"
+      },
+      "after": {
+        "deployment": "2e830641-1c8d-400b-8077-eda7ea17caef",
+        "versions": [
+          {
+            "version_id": "ade083ec-4eec-4bc7-8bcc-8501007a1569",
+            "percentage": 100
+          }
+        ],
+        "source": "2e332c290475641ccec4b1d6b314a6c5060c6974"
+      },
+      "settingsPreserved": true
+    },
+    {
+      "name": "admin-publicacao",
+      "before": {
+        "deployment": "0550af8b-8e47-45ef-9d7d-5714a14e1ba9",
+        "versions": [
+          {
+            "version_id": "7c5830cf-6770-4cc6-84a2-7c47b1cdeb5f",
+            "percentage": 100
+          }
+        ],
+        "source": "pr91-53e177d-on-039d78a"
+      },
+      "after": {
+        "deployment": "0550af8b-8e47-45ef-9d7d-5714a14e1ba9",
+        "versions": [
+          {
+            "version_id": "7c5830cf-6770-4cc6-84a2-7c47b1cdeb5f",
+            "percentage": 100
+          }
+        ],
+        "source": "pr91-53e177d-on-039d78a"
+      },
+      "settingsPreserved": true,
+      "namespace": "2f3752c7b23049e0a4dec04ba7b05e8f"
+    }
+  ]
+}

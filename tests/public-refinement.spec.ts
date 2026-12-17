@@ -111,7 +111,7 @@ test("refinamento: somente atuações confirmadas, incluindo zero, e trajetória
   await expect(page.locator(".player-team-history summary")).toHaveCount(0);
 });
 
-test("refinamento: limpar colunas restaura FC e reabrir mantém seleção e legenda", async ({
+test("refinamento: selecionar todas as colunas restaura FC e reabrir mantém seleção e legenda", async ({
   page,
 }) => {
   const f = await playerPublicFixture(page);
@@ -122,7 +122,14 @@ test("refinamento: limpar colunas restaura FC e reabrir mantém seleção e lege
   await expect(
     page.getByRole("checkbox", { name: "FC · Faltas cometidas", exact: true }),
   ).not.toBeChecked();
-  await page.getByRole("button", { name: "Limpar", exact: true }).click();
+  // Presentation-only changes do not activate query reset. Restore columns explicitly.
+  await expect(
+    page.getByRole("button", { name: "Limpar", exact: true }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("group", { name: "Colunas", exact: true })
+    .getByRole("button", { name: "Todas", exact: true })
+    .click();
   await expect(
     page.getByRole("checkbox", { name: "FC · Faltas cometidas", exact: true }),
   ).toBeChecked();
@@ -167,14 +174,35 @@ for (const width of [390, 640, 1366, 1920]) {
       );
       expect(await page.evaluate(() => window.scrollY)).toBe(previous);
       geometry.push(
-        await page.getByRole("tabpanel").evaluate((el) => ({
-          height: el.getBoundingClientRect().height,
-          minimum: parseFloat(getComputedStyle(el).minHeight),
-          overflow: getComputedStyle(el).overflowY,
-          footer:
-            document.querySelector(".public-footer")!.getBoundingClientRect()
-              .top + scrollY,
-        })),
+        await page.getByRole("tabpanel").evaluate((el) => {
+          const rect = el.getBoundingClientRect();
+          const footer = document.querySelector<HTMLElement>(".public-footer")!;
+          const footerRect = footer.getBoundingClientRect();
+          const footerStyle = getComputedStyle(footer);
+          const legend = document.querySelector<HTMLElement>(".player-legend")!;
+          const legendStyle = getComputedStyle(legend);
+          const mainStyle = getComputedStyle(el.closest("main")!);
+          const top = rect.top + scrollY;
+          const tail =
+            legend.getBoundingClientRect().height +
+            parseFloat(legendStyle.marginTop) +
+            parseFloat(legendStyle.marginBottom) +
+            parseFloat(mainStyle.paddingBottom) +
+            parseFloat(mainStyle.marginBottom) +
+            parseFloat(footerStyle.marginTop);
+          const baselineFooter =
+            innerHeight -
+            footerRect.height -
+            parseFloat(footerStyle.marginBottom);
+          return {
+            height: rect.height,
+            minimum: parseFloat(getComputedStyle(el).minHeight),
+            overflow: getComputedStyle(el).overflowY,
+            footer: footerRect.top + scrollY,
+            available: Math.max(0, baselineFooter - top - tail),
+            expectedFooter: Math.max(baselineFooter, top + rect.height + tail),
+          };
+        }),
       );
     }
     expect(errors).toEqual([]);
@@ -189,12 +217,15 @@ for (const width of [390, 640, 1366, 1920]) {
         ),
         JSON.stringify(geometry),
       ).toBe(true);
-      if (width >= 1366)
+      for (const g of geometry) {
+        expect(g.minimum, JSON.stringify(geometry)).toBeLessThanOrEqual(
+          g.available + 1,
+        );
         expect(
-          Math.max(...geometry.map((g) => g.footer)) -
-            Math.min(...geometry.map((g) => g.footer)),
+          Math.abs(g.footer - g.expectedFooter),
           JSON.stringify(geometry),
         ).toBeLessThan(2);
+      }
     }
   });
 }
