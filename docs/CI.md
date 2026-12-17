@@ -23,7 +23,7 @@ Testes de navegador das telas mapeadas podem acompanhar a mudança de apresenta�
 - `checks` roda documentação, apresentação ou o gate completo.
 - `browsers` executa todos os cenários desktop/mobile escolhidos. Na regressão completa, dois shards disjuntos executam a coleção inteira; em apresentação, um shard executa as suítes afetadas.
 - `design` valida os protótipos na regressão completa. Não é repetido por uma mudança isolada na apresentação real.
-- `webkit-boundaries` conserva os cenários de WebKit/macOS quando a área afetada exige ou quando a regressão é completa.
+- `webkit-boundaries` conserva os cenários de WebKit quando a área afetada exige ou quando a regressão é completa. Roda no WebKit do Playwright em Linux (`ubuntu-latest`) desde 17/12/2026: no macOS o job ficava na fila sem máquina até ser cancelado, o que travava o `validate` sem relação com o código.
 - `validate` sempre executa após os anteriores e exige sucesso de cada job necessário; só aceita `skipped` nos jobs dispensados pelo plano. Falhas, cancelamentos e skips inesperados bloqueiam a aprovação.
 
 Gate, design e browsers agora usam runners separados. Não se aumentou o limite de30min nem os timeouts de testes; não há novos retries ou skips de cenários. A divisão reduz o tempo de parede, mas pode aumentar minutos de runner na regressão completa. Não há promessa de tempo fixo: filas e downloads continuam externos. Instalação das dependências de sistema é preservada; não se confia em um cache de binários para substituir bibliotecas do sistema.
