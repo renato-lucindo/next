@@ -74,7 +74,7 @@ test("histórico pagina e abre versão sem substituir a decisão em edição", a
     .getByRole("button", { name: "Editar jogo Lobos × Lobos B", exact: true })
     .click();
   await page
-    .getByRole("button", { name: "Situação e decisões do jogo", exact: true })
+    .getByRole("tab", { name: "Publicação e situação", exact: true })
     .click();
   await page
     .getByRole("textbox", { name: "Motivo da ocorrência", exact: true })
@@ -270,7 +270,7 @@ test("duas abas recusam versão antiga sem substituir edição", async ({
     .getByRole("button", { name: "Editar jogo Lobos × Lobos B", exact: true })
     .click();
   await other
-    .getByRole("button", { name: "Situação e decisões do jogo", exact: true })
+    .getByRole("tab", { name: "Publicação e situação", exact: true })
     .click();
   await other
     .getByRole("combobox", { name: "Tipo da ocorrência", exact: true })
@@ -327,7 +327,7 @@ test("confere e salva cancelamento dentro do jogo sem perder a resposta incerta"
     .getByRole("button", { name: "Editar jogo Lobos × Lobos B", exact: true })
     .click();
   await page
-    .getByRole("button", { name: "Situação e decisões do jogo", exact: true })
+    .getByRole("tab", { name: "Publicação e situação", exact: true })
     .click();
   await expect(
     page.getByRole("combobox", { name: "Tipo da ocorrência", exact: true }),

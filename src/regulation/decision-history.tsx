@@ -204,20 +204,22 @@ export function DecisionHistory(p: Props) {
       ) : (
         <p>Nenhuma decisão registrada.</p>
       )}
-      <div className="reg-actions">
-        <button
-          disabled={busy || !p.enabled || offset === 0}
-          onClick={() => void page(Math.max(0, offset - 20))}
-        >
-          Decisões mais recentes
-        </button>
-        <button
-          disabled={busy || !p.enabled || !more}
-          onClick={() => void page(offset + 20)}
-        >
-          Mais decisões anteriores
-        </button>
-      </div>
+      {(offset > 0 || more) && (
+        <div className="reg-actions">
+          <button
+            disabled={busy || !p.enabled || offset === 0}
+            onClick={() => void page(Math.max(0, offset - 20))}
+          >
+            Decisões mais recentes
+          </button>
+          <button
+            disabled={busy || !p.enabled || !more}
+            onClick={() => void page(offset + 20)}
+          >
+            Mais decisões anteriores
+          </button>
+        </div>
+      )}
       {detail && (
         <section className="reg-review">
           <h5>Decisão histórica — versão {detail.version}</h5>

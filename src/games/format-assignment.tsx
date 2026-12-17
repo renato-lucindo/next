@@ -118,7 +118,7 @@ export function GameFormatAssignment(p: {
     }
   }
   return (
-    <details className="game-officiating">
+    <details className="game-collapsible">
       <summary>Grupo ou confronto · opcional</summary>
       <p>Os jogos podem ser lançados e finalizados sem esta associação.</p>
       {error && <p role="status">{error}</p>}

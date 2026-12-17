@@ -8,6 +8,7 @@ export const officialRoles = [
   "scorer",
   "timer",
   "shotClock",
+  "commissioner",
 ] as const;
 export const officialNameSchema = z
   .string()
@@ -36,6 +37,7 @@ export function emptyOfficiating() {
     scorer: null,
     timer: null,
     shotClock: null,
+    commissioner: null,
   };
 }
 export const officiatingSchema = z
@@ -46,6 +48,9 @@ export const officiatingSchema = z
     scorer: officialSelectionSchema.nullable(),
     timer: officialSelectionSchema.nullable(),
     shotClock: officialSelectionSchema.nullable(),
+    // Representante: opcional para manter compatibilidade com o banco e com
+    // clientes que ainda conhecem só as seis funções de quadra e mesa.
+    commissioner: officialSelectionSchema.nullable().optional(),
   })
   .strict()
   .refine(
@@ -57,9 +62,10 @@ export const officiatingSchema = z
         (slots.shotClock && !slots.timer)
       )
         return false;
-      const ids = officialRoles.flatMap((role) =>
-        slots[role] ? [slots[role].id.toLowerCase()] : [],
-      );
+      const ids = officialRoles.flatMap((role) => {
+        const slot = slots[role];
+        return slot ? [slot.id.toLowerCase()] : [];
+      });
       return new Set(ids).size === ids.length;
     },
     {
@@ -84,6 +90,7 @@ export const officiatingSnapshotSchema = z
     scorer: officialSnapshot,
     timer: officialSnapshot,
     shotClock: officialSnapshot,
+    commissioner: officialSnapshot.optional(),
   })
   .strict();
 export const gameEditorSnapshotSchema = z
