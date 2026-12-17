@@ -903,7 +903,7 @@ export function GamesWorkspace(props: Props) {
                   ? "Salvando…"
                   : uncertain
                     ? "Envio não confirmado"
-                    : dirty
+                    : dirty || formatDirty
                       ? "Alterações não salvas"
                       : status ||
                         (savedGame
