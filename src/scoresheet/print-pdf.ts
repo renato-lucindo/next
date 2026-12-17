@@ -378,7 +378,14 @@ function teamBlock(
   });
   const hy = ty + 7 + 2 * 14;
   c.text("DESAFIO TÉCNICO", LEFT + 150, hy + tb / 2, 7, { bold: true });
-  timeoutBoxes(c, LEFT + 222, hy, tb, ["closed", "closed"]);
+  // Head coach challenge: not used in these competitions, closed at the end.
+  timeoutBoxes(
+    c,
+    LEFT + 222,
+    hy,
+    tb,
+    partial ? [null, null] : ["closed", "closed"],
+  );
 
   // Player table.
   const gy = ty + 50;
@@ -803,19 +810,30 @@ function footer(c: Canvas, m: PrintModel, y: number) {
     py + 22,
     W - M - RS_X,
     7.5,
-    true,
+    !m.partial,
   );
-  labelled(c, "Hora final:", m.header.endTime, RS_X, py + 36, 110, 7.5, true);
+  labelled(
+    c,
+    "Hora final:",
+    m.header.endTime,
+    RS_X,
+    py + 36,
+    110,
+    7.5,
+    !m.partial,
+  );
   c.rect(M, y, RS_X - M - 8, 52, THICK);
   c.rect(RS_X - 4, y, W - M - RS_X + 4, 52, THICK);
 
   const oy = y + 58;
   const o = m.officials;
-  const left: [string, string][] = [
-    ["Apontador:", o.scorer],
-    ["Cronometrista:", o.timer],
-    ['Operador 24":', o.shotClock],
-    ["Representante:", ""],
+  // A partial sheet only closes what is missing for good: officials who
+  // were not appointed. Representative and protest stay open.
+  const left: [string, string, boolean][] = [
+    ["Apontador:", o.scorer, true],
+    ["Cronometrista:", o.timer, true],
+    ['Operador 24":', o.shotClock, true],
+    ["Representante:", "", !m.partial],
   ];
   // Referees only sign here (their names are in the header); the field of
   // an official who was not appointed is closed.
@@ -823,10 +841,10 @@ function footer(c: Canvas, m: PrintModel, y: number) {
     ["Árbitro:", !o.referee],
     ["Fiscal 1:", !o.umpire1],
     ["Fiscal 2:", !o.umpire2],
-    ["Ass. do Capitão em Caso de Protesto:", true],
+    ["Ass. do Capitão em Caso de Protesto:", !m.partial],
   ];
-  left.forEach(([label, value], i) =>
-    labelled(c, label, value, M + 4, oy + 12 + i * 15, 246, 7.5, true),
+  left.forEach(([label, value, close], i) =>
+    labelled(c, label, value, M + 4, oy + 12 + i * 15, 246, 7.5, close),
   );
   right.forEach(([label, close], i) =>
     labelled(c, label, "", 296, oy + 12 + i * 15, W - M - 300, 7.5, close),
@@ -872,6 +890,8 @@ function scoutPage(c: Canvas, m: PrintModel, logo?: PDFImage) {
   );
   const COL = { no: 0, name: 1, fouls: 2, period: 3, points: 3 + periods };
   const centre = (i: number) => (xs[i] + xs[i + 1]) / 2;
+  // Partial sheet: periods not started yet show a dash instead of 0.
+  const started = (q: number) => !m.partial || q <= m.completedPeriods;
   const table = (t: PrintTeam, top: number) => {
     const players = t.players.filter((p) => p.played);
     c.rect(X, top, TW, R + 2, THICK);
@@ -916,7 +936,7 @@ function scoutPage(c: Canvas, m: PrintModel, logo?: PDFImage) {
       for (let q = 0; q < periods; q++) {
         const v = p.points[q] ?? 0;
         sum[q] += v;
-        c.text(String(v), centre(COL.period + q), y, 9, {
+        c.text(started(q) ? String(v) : "-", centre(COL.period + q), y, 9, {
           bold: true,
           align: "center",
           color: color(q === 0 || q === 2 ? "red" : "blue"),
@@ -943,11 +963,17 @@ function scoutPage(c: Canvas, m: PrintModel, logo?: PDFImage) {
       },
     );
     sum.forEach((v, q) =>
-      c.text(String(v), centre(COL.period + q), ty + R / 2, 9.5, {
-        bold: true,
-        align: "center",
-        color: color(q === 0 || q === 2 ? "red" : "blue"),
-      }),
+      c.text(
+        started(q) ? String(v) : "-",
+        centre(COL.period + q),
+        ty + R / 2,
+        9.5,
+        {
+          bold: true,
+          align: "center",
+          color: color(q === 0 || q === 2 ? "red" : "blue"),
+        },
+      ),
     );
     c.rect(X, top, TW, R + 2 + rows * R, THICK);
     c.line(X, ty, X + TW, ty, THICK, BLACK);
