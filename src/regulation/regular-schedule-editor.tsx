@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { api, ApiFailure, isSessionFailure } from "../competition/api";
 import { saveResultSchema } from "../competition/contract";
-import { saveGameSchema, type SaveGame } from "../games/contract";
+import {
+  gameListingSchema,
+  saveGameSchema,
+  type GameListItem,
+  type SaveGame,
+} from "../games/contract";
 import type { CompetitionSetup } from "./format";
 import {
   competitionSetupViewSchema,
@@ -29,6 +34,7 @@ export function RegularScheduleEditor(props: Props) {
     [sourceKey, setSourceKey] = useState(""),
     [page, setPage] = useState(0),
     [busy, setBusy] = useState(false),
+    [loading, setLoading] = useState(false),
     [error, setError] = useState(""),
     [status, setStatus] = useState(""),
     [uncertain, setUncertain] = useState(false);
@@ -48,7 +54,7 @@ export function RegularScheduleEditor(props: Props) {
     stale = !!rows.length && key !== sourceKey,
     unsaved = rows.some((r) => !r.saved),
     savedCount = rows.filter((r) => r.saved).length,
-    locked = busy || uncertain || props.disabled;
+    locked = busy || loading || uncertain || props.disabled;
   function mayLeave() {
     return (
       !busy &&
@@ -83,19 +89,42 @@ export function RegularScheduleEditor(props: Props) {
   useEffect(() => {
     if (error) alert.current?.focus();
   }, [error]);
-  function generate() {
+  /** Existing games with stage and round, to keep rounds free of repeats. */
+  async function loadGames() {
+    const games: GameListItem[] = [];
+    for (let offset = 0; offset < 10000; offset += 20) {
+      const page = await api(
+        `/api/games?disputeId=${view.disputeId}&q=&offset=${offset}`,
+        gameListingSchema,
+      );
+      games.push(...page.items);
+      if (!page.hasMore) break;
+    }
+    const loaded = new Set(games.map((g) => g.id)),
+      known = new Set([
+        ...view.games.map((g) => g.id),
+        ...rows.filter((r) => r.saved).map((r) => r.command.game.id),
+      ]);
+    if (
+      games.some((g) => g.disputeId !== view.disputeId) ||
+      loaded.size !== games.length ||
+      [...known].some((id) => !loaded.has(id))
+    )
+      throw new ApiFailure(
+        409,
+        "Os jogos mudaram. Recarregue os dados antes de gerar novamente.",
+      );
+    return games;
+  }
+  async function generate() {
     if (locked || (unsaved && !mayLeave())) return;
+    const source = key;
     setError("");
     setStatus("");
+    setLoading(true);
     try {
-      const games = [
-        ...new Map(
-          [
-            ...view.games,
-            ...rows.filter((r) => r.saved).map((r) => r.command.game),
-          ].map((g) => [g.id, g]),
-        ).values(),
-      ];
+      const games = await loadGames();
+      if (!alive.current) return;
       const pairings = generateRegularSchedule({
         setup,
         registrationIds: view.registrations.map((r) => r.id),
@@ -125,12 +154,20 @@ export function RegularScheduleEditor(props: Props) {
           },
         })),
       );
-      setSourceKey(key);
+      setSourceKey(source);
       setPage(0);
       if (!pairings.length)
         setStatus("Todos os confrontos deste formato já estão cadastrados.");
     } catch (failure) {
-      setError((failure as Error).message);
+      if (!alive.current) return;
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : "Não foi possível gerar os confrontos.",
+      );
+      if (isSessionFailure(failure)) props.onSessionLost();
+    } finally {
+      if (alive.current) setLoading(false);
     }
   }
   async function save() {
@@ -238,8 +275,12 @@ export function RegularScheduleEditor(props: Props) {
                 }}
               />
             </label>
-            <button type="button" disabled={locked} onClick={generate}>
-              Gerar confrontos
+            <button
+              type="button"
+              disabled={locked}
+              onClick={() => void generate()}
+            >
+              {loading ? "Gerando confrontos…" : "Gerar confrontos"}
             </button>
           </div>
           {error && (

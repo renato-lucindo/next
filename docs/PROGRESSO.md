@@ -14,6 +14,7 @@ Atualizado em 16/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-3
 - Build, dry-run, 15 testes unitários e oito browsers da composição PASS. Deploy alterou apenas três assets administrativos. Smoke remoto: raiz, `/admin`, health e bundle 200; bundle contém geração e troca de mando; catálogo e configuração sem sessão 401. Login humano remoto não exercitado. Configurações, segredos e bindings existentes preservados; outros serviços e PRs não foram alterados. Sem migration, DDL/DML remoto, merge ou publicação de dados.
 - Alterações preexistentes de `CONTRIBUTING.md`, skills locais e `skills-lock.json` continuam no checkout original `sync/trabalho-casa`. Unidade em worktree próprio. PRs #89 e #90 apenas consultadas.
 - Retomada manual em 26/11/2026 após reset conferido: janela de 5h com 100% restante e semanal com 55%. Nenhuma automação desta unidade foi criada; não há retomada pendente a cancelar.
+- 17/12/2026: atendidos os dois apontamentos da revisão automática. O gerador lê os jogos existentes com rodada e não põe uma equipe em duas partidas da mesma rodada (o jogo vai para a primeira rodada livre do turno). O formato fica travado enquanto os confrontos são salvos ou aguardam confirmação. Main incorporada por merge.
 - Unidade concluída para revisão na PR #91. Próximo passo: revisão/aceite do responsável. Não integrar nem implantar sem instrução correspondente.
 
 ## Correções do banco — 16/12/2026

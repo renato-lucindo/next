@@ -94,6 +94,68 @@ describe("confrontos da fase regular", () => {
       }),
     ).toHaveLength(1);
   });
+  it("respeita as rodadas já ocupadas pelos jogos existentes", () => {
+    const [a, b, c, d] = ids;
+    const existing = [
+      {
+        homeRegistrationId: a,
+        awayRegistrationId: b,
+        stageKind: "round_robin" as const,
+        round: 1,
+      },
+    ];
+    for (const turns of [1, 2] as const) {
+      const games = generateRegularSchedule({
+        ...input(4, turns),
+        games: existing,
+      });
+      expect(games).toHaveLength(6 * turns - 1);
+      const all = [...existing, ...games];
+      for (const round of new Set(all.map((g) => g.round))) {
+        const teams = all
+          .filter((g) => g.round === round)
+          .flatMap((g) => [g.homeRegistrationId, g.awayRegistrationId]);
+        expect(new Set(teams).size).toBe(teams.length);
+      }
+      expect(
+        games.some(
+          (g) =>
+            pair(g.homeRegistrationId, g.awayRegistrationId) === pair(a, b),
+        ),
+      ).toBe(turns === 2);
+      expect(
+        new Set(
+          games.map((g) => pair(g.homeRegistrationId, g.awayRegistrationId)),
+        ),
+      ).toEqual(
+        new Set(
+          [
+            [a, c],
+            [a, d],
+            [b, c],
+            [b, d],
+            [c, d],
+            ...(turns === 2 ? [[a, b]] : []),
+          ].map(([x, y]) => pair(x, y)),
+        ),
+      );
+    }
+  });
+  it("ignora rodadas de jogos eliminatórios ao ocupar rodadas", () => {
+    expect(
+      generateRegularSchedule({
+        ...input(4),
+        games: [
+          {
+            homeRegistrationId: ids[0],
+            awayRegistrationId: ids[1],
+            stageKind: "knockout",
+            round: 1,
+          },
+        ],
+      }),
+    ).toEqual(generateRegularSchedule(input(4)));
+  });
   it("recusa quantidade inválida, inscrições repetidas, grupos incompletos e prévia excessiva", () => {
     for (const teamCount of [NaN, 0, 1, 2.5, 3, 1001])
       expect(() =>

@@ -5,9 +5,16 @@ type Opponents = {
   awayRegistrationId: string;
   stageKind?: "round_robin" | "knockout";
 };
+type ExistingGame = Opponents & { round?: number | null };
 export type RegularPairing = Opponents & { round: number; groupIndex: number };
 
-/** Preview only: existing games are never changed by schedule generation. */
+/**
+ * Preview only: existing games are never changed by schedule generation.
+ * Rounds already used by a team in existing regular-season games are treated
+ * as occupied, so no team gets two games in the same round. A generated game
+ * whose round is taken moves to the first round of its turn that is free for
+ * both teams (or a later one, if the turn has no free round left).
+ */
 export function generateRegularSchedule({
   setup,
   registrationIds,
@@ -17,7 +24,7 @@ export function generateRegularSchedule({
   setup: CompetitionSetup;
   registrationIds: string[];
   teamCount: number;
-  games: Opponents[];
+  games: ExistingGame[];
 }): RegularPairing[] {
   if (setup.mode !== "standard" || setup.groupCount < 1)
     throw Error(
@@ -54,11 +61,23 @@ export function generateRegularSchedule({
       "O formato excede o limite de 10000 jogos. Reduza a quantidade ou organize mais grupos.",
     );
   const key = (a: string, b: string) => [a, b].sort().join(":"),
-    existing = new Map<string, Opponents[]>();
+    existing = new Map<string, Opponents[]>(),
+    occupied = new Map<string, Set<number>>();
+  const busy = (team: string) => {
+    let rounds = occupied.get(team);
+    if (!rounds) occupied.set(team, (rounds = new Set()));
+    return rounds;
+  };
+  const free = (a: string, b: string, round: number) =>
+    !busy(a).has(round) && !busy(b).has(round);
   for (const game of games) {
     if (game.stageKind === "knockout") continue;
     const id = key(game.homeRegistrationId, game.awayRegistrationId);
     existing.set(id, [...(existing.get(id) ?? []), game]);
+    if (game.round != null) {
+      busy(game.homeRegistrationId).add(game.round);
+      busy(game.awayRegistrationId).add(game.round);
+    }
   }
   const result: RegularPairing[] = [];
   groups.forEach((group, groupIndex) => {
@@ -86,19 +105,32 @@ export function generateRegularSchedule({
           existing.get(key(game.homeRegistrationId, game.awayRegistrationId)) ??
           [];
         if (prior.length > turn) continue;
-        const source = turn && prior[0] ? prior[0] : game;
+        const source = turn && prior[0] ? prior[0] : game,
+          home = turn ? source.awayRegistrationId : source.homeRegistrationId,
+          away = turn ? source.homeRegistrationId : source.awayRegistrationId;
+        let round = game.round + turn * rounds;
+        if (!free(home, away, round)) {
+          round = turn * rounds + 1;
+          while (!free(home, away, round)) round++;
+        }
+        busy(home).add(round);
+        busy(away).add(round);
         result.push({
           ...game,
-          homeRegistrationId: turn
-            ? source.awayRegistrationId
-            : source.homeRegistrationId,
-          awayRegistrationId: turn
-            ? source.homeRegistrationId
-            : source.awayRegistrationId,
-          round: game.round + turn * rounds,
+          homeRegistrationId: home,
+          awayRegistrationId: away,
+          round,
         });
       }
     }
   });
-  return result;
+  return result
+    .map((game, index) => ({ game, index }))
+    .sort(
+      (a, b) =>
+        a.game.groupIndex - b.game.groupIndex ||
+        a.game.round - b.game.round ||
+        a.index - b.index,
+    )
+    .map(({ game }) => game);
 }

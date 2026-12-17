@@ -181,12 +181,23 @@ test("conserva comandos após resposta perdida e não repete itens já confirmad
   await expect(
     page.getByText("1 de 2 confrontos salvos", { exact: true }),
   ).toBeVisible();
+  // O formato fica travado até o envio ser confirmado, para o recarregamento
+  // final não descartar edições feitas no meio do lote.
+  await expect(
+    page.getByRole("combobox", { name: "Turnos", exact: true }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("combobox", { name: "Organização", exact: true }),
+  ).toBeDisabled();
   await page
     .getByRole("button", { name: "Repetir envio dos confrontos", exact: true })
     .click();
   await expect(
     page.getByText("2 confrontos salvos", { exact: true }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("combobox", { name: "Turnos", exact: true }),
+  ).toBeEnabled();
   expect(attempts).toHaveLength(3);
   expect(attempts[1]).toEqual(attempts[2]);
   expect(f.games.size).toBe(2);
