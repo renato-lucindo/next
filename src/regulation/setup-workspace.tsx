@@ -18,6 +18,7 @@ import { SetupOptions } from "./setup-options";
 import { TiePanel } from "./tie-panel";
 import { RegulationProjection } from "./projection";
 import { LegacySetupEditor } from "./setup-legacy-editor";
+import { RegularScheduleEditor } from "./regular-schedule-editor";
 import "./setup.css";
 export const seriesFormatLabels = {
   single: "Jogo único",
@@ -60,15 +61,20 @@ export function CompetitionSetupWorkspace(props: Props) {
     [needsReload, setNeedsReload] = useState(false),
     [perRound, setPerRound] = useState(false),
     [draftLocked, setDraftLocked] = useState(false),
+    [scheduleLocked, setScheduleLocked] = useState(false),
     [tieEditing, setTieEditing] = useState(false),
     [customGroups, setCustomGroups] = useState(false);
   const pending = useRef<SaveCompetitionSetup | null>(null),
     alive = useRef(true),
     draftGuard = useRef(() => true),
+    scheduleGuard = useRef(() => true),
     errorRef = useRef<HTMLParagraphElement>(null),
     path = `/api/competition-setups/${props.disputeId}`;
   const dirty = !!document && definitionKey(document) !== baseline,
-    locked = busy || uncertain || needsReload || !props.enabled;
+    locked = busy || uncertain || needsReload || !props.enabled,
+    // While generated games are being saved, the format must stay as it is:
+    // the batch ends with reload(), which would discard edits made meanwhile.
+    formLocked = locked || scheduleLocked;
   function report(e: unknown) {
     if (!alive.current) return;
     setError(
@@ -128,6 +134,7 @@ export function CompetitionSetupWorkspace(props: Props) {
   useEffect(() => {
     props.guard.current = () =>
       !busy &&
+      scheduleGuard.current() &&
       draftGuard.current() &&
       (!(dirty || uncertain) ||
         window.confirm(
@@ -152,7 +159,7 @@ export function CompetitionSetupWorkspace(props: Props) {
     if (error) errorRef.current?.focus();
   }, [error]);
   function change(f: (d: CompetitionSetup) => void) {
-    if (locked || !document) return;
+    if (formLocked || !document) return;
     setDocument((current) => {
       if (!current) return current;
       const next = structuredClone(current);
@@ -202,7 +209,8 @@ export function CompetitionSetupWorkspace(props: Props) {
       conflict ||
       needsReload ||
       tieEditing ||
-      draftLocked
+      draftLocked ||
+      scheduleLocked
     )
       return;
     if (!pending.current) {
@@ -335,7 +343,7 @@ export function CompetitionSetupWorkspace(props: Props) {
                 <button
                   type="button"
                   className="setup-link"
-                  disabled={locked || draftLocked}
+                  disabled={formLocked || draftLocked}
                   onClick={() =>
                     change((d) => {
                       const next = defaultCompetitionSetup();
@@ -358,7 +366,9 @@ export function CompetitionSetupWorkspace(props: Props) {
                   Organização
                   <select
                     value={customGroups ? "custom" : document.groupCount}
+                    disabled={scheduleLocked}
                     onChange={(e) => {
+                      if (formLocked) return;
                       if (e.target.value === "custom") {
                         setCustomGroups(true);
                         return;
@@ -384,6 +394,7 @@ export function CompetitionSetupWorkspace(props: Props) {
                     Turnos
                     <select
                       value={document.turns}
+                      disabled={scheduleLocked}
                       onChange={(e) =>
                         change((d) => {
                           d.turns = Number(e.target.value) as 1 | 2;
@@ -404,6 +415,7 @@ export function CompetitionSetupWorkspace(props: Props) {
                       min={1}
                       max={32}
                       value={numberValue(document.groupCount)}
+                      disabled={scheduleLocked}
                       onChange={(e) =>
                         structure((d) => {
                           d.groupCount = e.target.valueAsNumber;
@@ -418,6 +430,19 @@ export function CompetitionSetupWorkspace(props: Props) {
                   As equipes cadastradas entram no grupo automaticamente.
                 </p>
               )}
+              <RegularScheduleEditor
+                setup={document}
+                view={view}
+                dirty={dirty}
+                disabled={locked || custom || draftLocked}
+                guard={scheduleGuard}
+                onLock={setScheduleLocked}
+                onSessionLost={props.onSessionLost}
+                onSaved={async () => {
+                  props.onSaved();
+                  await reload();
+                }}
+              />
               {document.groupCount > 1 && document.knockoutSize > 0 && (
                 <div className="setup-vacancies">
                   <label className="setup-field">
@@ -428,6 +453,7 @@ export function CompetitionSetupWorkspace(props: Props) {
                       min={0}
                       max={1000}
                       value={numberValue(document.directPerGroup)}
+                      disabled={scheduleLocked}
                       onChange={(e) =>
                         change((d) => {
                           d.directPerGroup = e.target.valueAsNumber;
@@ -443,6 +469,7 @@ export function CompetitionSetupWorkspace(props: Props) {
                       min={0}
                       max={1000}
                       value={numberValue(document.extras[0]?.count ?? 0)}
+                      disabled={scheduleLocked}
                       onChange={(e) =>
                         change((d) => {
                           const count = e.target.valueAsNumber;
@@ -472,7 +499,7 @@ export function CompetitionSetupWorkspace(props: Props) {
               )}
             </fieldset>
             <fieldset
-              disabled={locked || custom || draftLocked}
+              disabled={formLocked || custom || draftLocked}
               className="setup-section"
             >
               <legend>Eliminatórias</legend>
@@ -581,7 +608,7 @@ export function CompetitionSetupWorkspace(props: Props) {
             </fieldset>
             <details className="setup-advanced-disclosure">
               <summary>Opções avançadas</summary>
-              <fieldset className="setup-advanced" disabled={locked}>
+              <fieldset className="setup-advanced" disabled={formLocked}>
                 <legend className="sr-only">Opções avançadas</legend>
                 {custom ? (
                   <LegacySetupEditor
@@ -777,7 +804,7 @@ export function CompetitionSetupWorkspace(props: Props) {
               <button
                 type="button"
                 className="setup-link"
-                disabled={locked || draftLocked}
+                disabled={formLocked || draftLocked}
                 onClick={() => {
                   setDocument(structuredClone(view.document));
                   setStatus("");
@@ -796,6 +823,7 @@ export function CompetitionSetupWorkspace(props: Props) {
                 conflict ||
                 tieEditing ||
                 draftLocked ||
+                scheduleLocked ||
                 !props.enabled ||
                 (!dirty && !uncertain)
               }
