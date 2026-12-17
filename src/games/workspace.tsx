@@ -1113,7 +1113,9 @@ export function GamesWorkspace(props: Props) {
                 }
               >
                 {savedGame?.state === "finished" ? (
-                  <legend>Local e número</legend>
+                  <legend className="admin-visually-hidden">
+                    Local e número
+                  </legend>
                 ) : (
                   <legend>
                     Agenda <span>Preenchimento opcional</span>
@@ -1206,7 +1208,9 @@ export function GamesWorkspace(props: Props) {
                     className="competition-form game-actual-times-section"
                     disabled={busy || uncertain || conflict || decisionLocked}
                   >
-                    <legend>Horários reais (America/Sao_Paulo)</legend>
+                    <legend className="admin-visually-hidden">
+                      Horários reais
+                    </legend>
                     <div className="game-actual-times">
                       <label>
                         Data dos horários reais
