@@ -88,6 +88,7 @@ export interface PrintModel {
     scorer: string;
     timer: string;
     shotClock: string;
+    commissioner: string;
   };
   teams: { home: PrintTeam; away: PrintTeam };
   running: { home: RunningMark[]; away: RunningMark[] };
@@ -498,6 +499,7 @@ export function buildPrintModel(
       scorer: o.scorer ?? "",
       timer: o.timer ?? "",
       shotClock: o.shotClock ?? "",
+      commissioner: o.commissioner ?? "",
     },
     teams: { home, away },
     running,

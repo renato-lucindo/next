@@ -30,6 +30,13 @@ it("grava o representante (commissioner) sem quebrar clientes de seis funções"
         )
       ).rows[0].o;
 
+    const printDefinition = (
+      await db.query<{ d: string }>(
+        "select pg_get_functiondef('private.game_sheet_print_payload(uuid)'::regprocedure) d",
+      )
+    ).rows[0].d;
+    expect(printDefinition).toContain("'commissioner'");
+
     // Cliente novo: sete funções, com representante.
     await db.exec(
       "select public.save_game_editor(pg_temp.o_command(100,pg_temp.o_empty()||jsonb_build_object('referee',pg_temp.o_new(500,'Árbitro'),'commissioner',pg_temp.o_new(501,'Representante Silva'))))",

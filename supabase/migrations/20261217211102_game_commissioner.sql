@@ -3,8 +3,9 @@
 -- * o comando pode omitir "commissioner"; nesse caso o representante já gravado
 --   é preservado (só as funções enviadas são substituídas);
 -- * o snapshot do editor só inclui "commissioner" quando há representante.
--- A súmula impressa (get_game_sheet_print/get_public_game_sheet_print) filtra as
--- funções explicitamente e não muda aqui.
+-- A súmula impressa (admin e pública) passa a levar "commissioner" em officials.
+-- A chave só aparece quando há representante, o que só o editor novo consegue
+-- gravar; o PDF antigo (contrato .strict() sem a chave) não é afetado antes disso.
 alter table private.game_official_assignments drop constraint game_official_assignments_role_check;
 alter table private.game_official_assignments add constraint game_official_assignments_role_check
  check(role in('referee','umpire1','umpire2','scorer','timer','shotClock','commissioner'));
@@ -95,4 +96,51 @@ begin
  values(cmd,actor,gid,c,result,private.game_editor_officiating(gid));
  return result;
 exception when invalid_text_representation or numeric_value_out_of_range or not_null_violation or check_violation or unique_violation or foreign_key_violation then raise sqlstate 'PT400' using message='invalid_officiating';
+end$$;
+
+-- Súmula impressa: inclui o representante entre os oficiais.
+create or replace function private.game_sheet_print_payload(gid uuid) returns jsonb
+language plpgsql stable security invoker set search_path='' as $$
+declare sheet jsonb;
+begin
+ sheet:=public.get_game_sheet(gid);
+ if sheet is null then return null; end if;
+ return (
+  select jsonb_build_object(
+   'gameId',g.id,
+   'organizer',case when o.id is null or o.kind='system' then null
+     else jsonb_build_object('name',o.name,'abbreviation',o.abbreviation) end,
+   'championship',c.name,
+   'seasonYear',s.year,
+   'dispute',jsonb_build_object('gender',d.gender,'category',d.category,'division',d.division),
+   'game',jsonb_build_object(
+     'date',g.scheduled_date,
+     'time',to_char(g.scheduled_time,'HH24:MI'),
+     'venue',g.venue,
+     'number',g.game_number,
+     'startedAt',to_char(g.started_at,'YYYY-MM-DD"T"HH24:MI'),
+     'endedAt',to_char(g.ended_at,'YYYY-MM-DD"T"HH24:MI')),
+   'home',jsonb_build_object('name',coalesce(nullif(hr.name,''),ht.name)),
+   'away',jsonb_build_object('name',coalesce(nullif(ar.name,''),at.name)),
+   'sheet',sheet,
+   'federationRegistrations',coalesce((
+     select jsonb_object_agg(e.person_id,a.federation_registration)
+     from public.game_sheet_entries e
+     join private.athletes a on a.person_id=e.person_id
+     where e.game_id=g.id and nullif(a.federation_registration,'') is not null),'{}'::jsonb),
+   'officials',coalesce((
+     select jsonb_object_agg(case when x.role='crewchief' then 'referee' else x.role end,x.name_snapshot)
+     from private.game_official_assignments x
+     where x.game_id=g.id and x.role in ('referee','crewchief','umpire1','umpire2','scorer','timer','shotClock','commissioner')),'{}'::jsonb))
+  from public.games g
+  join public.disputes d on d.id=g.dispute_id
+  join public.seasons s on s.id=d.season_id
+  join public.championships c on c.id=s.championship_id
+  left join private.competition_organizers o on o.id=c.organizer_id
+  join public.registrations hr on hr.id=g.home_registration_id
+  join public.teams ht on ht.id=hr.team_id
+  join public.registrations ar on ar.id=g.away_registration_id
+  join public.teams at on at.id=ar.team_id
+  where g.id=gid
+ );
 end$$;

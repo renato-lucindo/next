@@ -54,6 +54,7 @@ export const sheetPrintSchema = z
         scorer: officialName,
         timer: officialName,
         shotClock: officialName,
+        commissioner: officialName,
       })
       .partial()
       .strict(),

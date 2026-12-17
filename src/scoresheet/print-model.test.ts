@@ -170,6 +170,17 @@ describe("printable scoresheet model", () => {
     });
     expect(m.officials.referee).toBe("Árbitro Principal");
     expect(m.officials.umpire1).toBe("");
+    expect(m.officials.commissioner).toBe("");
+    expect(
+      buildPrintModel(
+        input([["home", 1, "4", "2"]], 4, {
+          officials: {
+            referee: "Árbitro Principal",
+            commissioner: "Rep. Silva",
+          },
+        }),
+      ).officials.commissioner,
+    ).toBe("Rep. Silva");
     const [ana, bia, carla] = m.teams.home.players;
     expect(ana).toMatchObject({
       registration: "135498",
@@ -430,6 +441,24 @@ describe("printable scoresheet model", () => {
       await renderScoresheetPdf(buildPrintModel(input(many))),
     );
     expect(long.getPageCount()).toBe(3);
+  });
+
+  it("prints the representative's name in the officials block", async () => {
+    const { extractText } = await import("unpdf");
+    const bytes = await renderScoresheetPdf(
+      buildPrintModel(
+        input([["home", 1, "4", "2"]], 4, {
+          officials: {
+            referee: "Árbitro Principal",
+            commissioner: "Representante Silva",
+          },
+        }),
+      ),
+    );
+    const { text } = await extractText(new Uint8Array(bytes), {
+      mergePages: true,
+    });
+    expect(text).toMatch(/Representante:\s*Representante Silva/u);
   });
 
   it("embeds an organizer logo and ignores unusable bytes", async () => {
