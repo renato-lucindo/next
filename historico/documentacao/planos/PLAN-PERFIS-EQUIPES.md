@@ -30,6 +30,6 @@
 - Ruling: compor APIs públicas existentes em vez de criar uma nova API/migration — os contratos existentes já cobrem a entrega; evita duplicar autorização e domínio. Custo: mais requisições, limitadas por concorrência e capacidade explícitas.
 - Execução e revisão final pelo agente principal; não há ferramenta de subagente disponível nesta sessão. Não declarar parecer independente.
 
-- Implementação e revisão focal concluídas. Gate completo local aprovado (848 testes unitários, banco local, transportes, builds, Worker/PDF, fronteira cliente e segredos). Design verificado. Primeira CI executada; correções de acessibilidade e fixtures comprovadas focalmente. Exigir CI completa da revisão, sem tratar ensaios interrompidos como aprovação. [Evidência](design/VALIDACAO-PERFIS-EQUIPES.md).
+- Implementação e revisão focal concluídas. Gate completo local aprovado (848 testes unitários, banco local, transportes, builds, Worker/PDF, fronteira cliente e segredos). Design verificado. Primeira CI executada; correções de acessibilidade e fixtures comprovadas focalmente. Exigir CI completa da revisão, sem tratar ensaios interrompidos como aprovação. [Evidência](../validacoes/VALIDACAO-PERFIS-EQUIPES.md).
 
 - Encerramento da implementação: código `cfee448`, PR #89, CI completa `45052047536` aprovada nos sete checks. Atualização posterior apenas documental. Aguarda Worker autorizado e novo aceite visual antes de integrar; nenhum serviço foi publicado.

@@ -1,6 +1,6 @@
 # Equipes — refinamento conforme Jogadores
 
-Unidade de05/11/2026, branch `codex/equipes-refinamento`, base inicial `76b90da` (PR59). Pedido integral em [spec](../superpowers/specs/2026-11-05-equipes-refinamento.md), execução no [plano](../superpowers/plans/2026-11-05-equipes-refinamento.md). Esta entrega reúne UI, contrato, cálculos, filtros e testes na mesma PR.
+Unidade de05/11/2026, branch `codex/equipes-refinamento`, base inicial `76b90da` (PR59). Pedido integral em [spec](../../../docs/superpowers/specs/2026-11-05-equipes-refinamento.md), execução no [plano](../../../docs/superpowers/plans/2026-11-05-equipes-refinamento.md). Esta entrega reúne UI, contrato, cálculos, filtros e testes na mesma PR.
 
 ## Contrato e cálculos
 
@@ -28,7 +28,7 @@ Aplicadas ui-ux-pro-max (busca keyboard focus filtering: Focus States/Focus Not 
 
 Revisão autoral, sem ferramenta de subagentes disponível e sem alegar parecer independente. Foi encontrado e corrigido conflito de especificidade que tornava Pos. estática; teste geométrico RED→GREEN. Em execução exploratória sobreposta, um servidor encerrado pela primeira suíte gerou ERR_CONNECTION_REFUSED; execução sequencial posterior passou, sem alterar timeout/retries/skips. Dois erros de preparação de testes de PB (atleta já reserva e fixture PDF sem coletivo) foram corrigidos após inspeção; não mudaram regra de produto.
 
-[Quadro histórico atual](../evidencias/2026-11-05-equipes-historico.md):25jogos/50lados,34sem agregado coletivo novo;15técnicas reconstituídas e mínimoGD4. PB disponível nos50lados. Documentos originais preservados; FR/GD ainda dependem de conferência onde ausentes. Não há republicação, backfill ou substituição privada da consulta pública.
+[Quadro histórico atual](../../../docs/evidencias/2026-11-05-equipes-historico.md):25jogos/50lados,34sem agregado coletivo novo;15técnicas reconstituídas e mínimoGD4. PB disponível nos50lados. Documentos originais preservados; FR/GD ainda dependem de conferência onde ausentes. Não há republicação, backfill ou substituição privada da consulta pública.
 
 ## Entrega e limites
 

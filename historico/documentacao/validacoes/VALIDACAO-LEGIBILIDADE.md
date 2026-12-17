@@ -1,6 +1,6 @@
 # Legibilidade ampliada — validação
 
-Unidade autorizada em 06/11/2026, [PR #66](https://github.com/renato-lucindo/base-do-basquete-next/pull/66), base `a3cd9745956a1d32709e0a4d35a9f3d0d9c3d691`. [Plano](../superpowers/plans/2026-11-06-legibilidade-rotulos-interface.md). O corpo da PR registra os resultados finais da CI do candidato e do SHA integrado, além do source/deployment efetivamente entregue no preview. A preparação local não constitui deploy.
+Unidade autorizada em 06/11/2026, [PR #66](https://github.com/renato-lucindo/base-do-basquete-next/pull/66), base `a3cd9745956a1d32709e0a4d35a9f3d0d9c3d691`. [Plano](../../../docs/superpowers/plans/2026-11-06-legibilidade-rotulos-interface.md). O corpo da PR registra os resultados finais da CI do candidato e do SHA integrado, além do source/deployment efetivamente entregue no preview. A preparação local não constitui deploy.
 
 ## Comportamento implementado
 
@@ -24,7 +24,7 @@ Axe continua executando suas regras. Em arbitragem, textos parcialmente cortados
 ## Evidência verificável
 
 - Gate local `npm run gate` no material `d43decd`: **PASS**, incluindo 731 unitários/153 arquivos, banco, HTTP/Workerd, build, limites do cliente e segredos. Log `.readability-gate-d43decd.log`. O último ajuste de CSS das abas é posterior; a CI do candidato final é a prova da composição completa.
-- CI [42269664570](https://github.com/renato-lucindo/base-do-basquete-next/actions/runs/42269664570), `d43decd`: gate, design e WebKit PASS; browsers falharam no link de aba a 320 px e numa expectativa antiga de foco. Ambas receberam correção focal, sem alterar timeouts, retries ou skips. Execuções anteriores e seus limites permanecem no [histórico](../../historico/progresso/2026-11-06-legibilidade-limite-excepcional.md).
+- CI [42269664570](https://github.com/renato-lucindo/base-do-basquete-next/actions/runs/42269664570), `d43decd`: gate, design e WebKit PASS; browsers falharam no link de aba a 320 px e numa expectativa antiga de foco. Ambas receberam correção focal, sem alterar timeouts, retries ou skips. Execuções anteriores e seus limites permanecem no [histórico](../../progresso/2026-11-06-legibilidade-limite-excepcional.md).
 - Focais: `.readability-final-consumers.log`, 57 PASS/11 skips preexistentes; `.readability-alias-green.log`, 16 unitários PASS. Testes novos de legibilidade cobrem os limites 639/640, 1920/1366/390/320, nomes, rótulos, foco e ampliação adicional. Regressão integral e estado final dos checks estão na PR; não somar execuções parciais como aprovação completa.
 - Captura anterior real em 1920×1080: `.preview-artifacts/readability-real-before-1920.png`, mesma equipe AMPRL, 17 atletas, Por jogo, PPJ decrescente e 12 colunas da referência. Capturas finais do serviço e seus limites são entregues na conversa/PR.
 - Baseline público das duas disputas, totais/médias, equipes e jogadores: `.preview-artifacts/readability-public-numbers-before-summary.json`, hash numérico `a476bdd57b0fedb9f78ee4f0df0ee5aa566edea74e7cc1cf2b06b377f29ece2a`. A comparação posterior exige igualdade dos números, ordem, IDs e versões; nenhum teste publica jogo humano.

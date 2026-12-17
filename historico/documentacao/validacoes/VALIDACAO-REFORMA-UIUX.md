@@ -1,6 +1,6 @@
 # Validação da reforma de UI/UX
 
-Unidade `codex/reforma-uiux-piloto`, base `eff36fe0eda76962e6babbc4a9464a98c3dad478`, iniciada em 03/11/2026. [design system vigente](DESIGN-SYSTEM.md); SHA e CI no [checkpoint](../PROGRESSO.md) e na PR da unidade.
+Unidade `codex/reforma-uiux-piloto`, base `eff36fe0eda76962e6babbc4a9464a98c3dad478`, iniciada em 03/11/2026. [design system vigente](../../../docs/design/DESIGN-SYSTEM.md); SHA e CI no [checkpoint](../../../docs/PROGRESSO.md) e na PR da unidade.
 
 ## Integração nas rotas reais — autorização de04/11
 

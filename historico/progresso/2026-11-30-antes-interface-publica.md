@@ -6,7 +6,7 @@ Atualizado em27/11/2026. [Checkpoint anterior](2026-11-27-antes-tabelas-mobile.m
 
 Mesma branch `codex/perfis-equipes`; fonte publicada **2d21f200c5e76694fc6db0e3a9ecab8543250bbe**.
 [PR89 e resultado real da CI do HEAD](https://github.com/renato-lucindo/next/pull/89/checks) ·
-[matriz](../../docs/PLAN-TABELAS-MOBILE.md) · [validação](../../docs/design/VALIDACAO-TABELAS-MOBILE.md).
+[matriz](../documentacao/planos/PLAN-TABELAS-MOBILE.md) · [validação](../documentacao/validacoes/VALIDACAO-TABELAS-MOBILE.md).
 
 [![CI atual](https://github.com/renato-lucindo/next/actions/workflows/ci.yml/badge.svg?branch=codex%2Fperfis-equipes&event=pull_request)](https://github.com/renato-lucindo/next/pull/89/checks)
 
@@ -24,7 +24,7 @@ formato, tipos, builds, limites cliente/servidor e segredos aprovados. Catálogo
 Fonte2d21f20 completa a identidade acessível com#camisa, campos de data/pontos consistentes e palavras inteiras.
 Tipos, lint/formato, build e fronteiras repetidos;138Chromium+16WebKit e1súmula com3OT azuis PASS.
 A CI450d458 aprovou gate/design/102WebKit, mas reprovou7asserções Chromium; causas e correções na
-[validação](../../docs/design/VALIDACAO-TABELAS-MOBILE.md). Não tratar esse run como aprovação; conferir o HEAD atual.
+[validação](../documentacao/validacoes/VALIDACAO-TABELAS-MOBILE.md). Não tratar esse run como aprovação; conferir o HEAD atual.
 Matriz final de oito larguras:16Chromium+16WebKit, incluída na revisão ampliada acima;
 32WebKit de toque/desktop anteriores PASS. [40 capturas sintéticas e provas publicadas](../../docs/design/evidencias/2026-11-27-tabelas-mobile).
 Não usar a CI anterior de8418673 para aprovar esta fonte: o resultado obrigatório e o SHA atual

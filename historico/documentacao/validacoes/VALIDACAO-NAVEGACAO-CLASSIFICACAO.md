@@ -1,8 +1,8 @@
 # Navegação e classificação pública — validação da PR #89
 
-Pedido de26/11/2026. [Matriz e execução](../PLAN-NAVEGACAO-CLASSIFICACAO.md).
+Pedido de26/11/2026. [Matriz e execução](../planos/PLAN-NAVEGACAO-CLASSIFICACAO.md).
 Mesma branch `codex/perfis-equipes`, partida `517c140`; sem nova PR ou merge.
-A evidência específica desta revisão está em [capturas e medições](evidencias/2026-11-26-navegacao-classificacao/).
+A evidência específica desta revisão está em [capturas e medições](../../../docs/design/evidencias/2026-11-26-navegacao-classificacao).
 As provas anteriores de perfis/tabelas permanecem em VALIDACAO-PERFIS-EQUIPES.md.
 
 ## Referências e adoção
@@ -30,7 +30,7 @@ alinhamento, largura natural/visível, perfis à esquerda, foco, painéis e axe.
   classificação e estatísticas, formulário, diálogo e axe PASS nas seis larguras existentes.
 - Páginas reais locais:108combinações, seis páginas × nove larguras × Chromium/WebKit;
   dados públicos da Copa ES por15GETs, sem fixture ou escrita de dados humanos.
-  [Medições](evidencias/2026-11-26-navegacao-classificacao/paginas-reais-local.json).
+  [Medições](../../../docs/design/evidencias/2026-11-26-navegacao-classificacao/paginas-reais-local.json).
 
 A inspeção visual incluiu classificação, jogos, equipes, jogadores e os dois perfis.
 Conferidos J → Jogos, PTS → Pontos de classificação e AVG → Cesta average na classificação;
@@ -53,12 +53,12 @@ nenhum código/teste/runtime adicional ou republicação por documentação.
 - Reproduzido localmente antes de corrigir. Em805fc5b, retirar padding do retorno
   compartilhado restaurou desktop394 e mobile502−46=456, sem alterar o teste, seus limites
   ou o alvo anterior de28px. Build foundation e **30 Chromium +26 WebKit finais PASS**.
-  [Registro da regressão e correção](evidencias/2026-11-26-navegacao-classificacao/regressao-ci.json).
+  [Registro da regressão e correção](../../../docs/design/evidencias/2026-11-26-navegacao-classificacao/regressao-ci.json).
   -96 testes adicionais de consumidores do retorno PASS; mantidas asserções de origem,
   URL, filtros, paginação e rolagem. Catálogo final Chromium PASS após reconciliar exemplos.
 - Fonte final publicada: **108 combinações reais** (seis páginas × nove larguras × Chromium/WebKit),
   sem overflow de página; identificação textual à esquerda e números da classificação centrais.
-  [Medições publicadas](evidencias/2026-11-26-navegacao-classificacao/paginas-reais-publicadas.json).
+  [Medições publicadas](../../../docs/design/evidencias/2026-11-26-navegacao-classificacao/paginas-reais-publicadas.json).
   As24capturas desta pasta representam a fonte805fc5b, incluindo os perfis com retorno compacto.
 
 **CI do HEAD de entrega:** [checks da PR #89](https://github.com/renato-lucindo/next/pull/89/checks).
@@ -70,8 +70,8 @@ Este link acompanha o HEAD documental; não atribuir aprovação ao run inicial 
 Admin versão4b9e492a-91c2-419e-97a2-c93ce33d9c64/deploymentc9840f29-5715-44d9-b66f-3c3ea24ce78e;
 preview versãoda9db656-e8de-41de-a756-4dd22ba12c15/deployment389d106d-bce7-416d-9a7c-7e65cca47f8d.
 Health/raiz200, APIs privadas401/403 e76assets comparados porSHA256.
-[HTTP/assets](evidencias/2026-11-26-navegacao-classificacao/publicacao-http.json) e
-[versões/configurações](evidencias/2026-11-26-navegacao-classificacao/servicos-publicados.json).
+[HTTP/assets](../../../docs/design/evidencias/2026-11-26-navegacao-classificacao/publicacao-http.json) e
+[versões/configurações](../../../docs/design/evidencias/2026-11-26-navegacao-classificacao/servicos-publicados.json).
 Vínculos, namespace de sessões, aliases e configurações existentes conservados.
 
 Admin-publicacao permaneceu exatamente na versão7c5830cf da PR #91, com fonte

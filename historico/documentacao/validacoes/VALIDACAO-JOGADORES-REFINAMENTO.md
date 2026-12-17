@@ -1,6 +1,6 @@
 # Validação — refinamento de Estatísticas dos Jogadores
 
-Unidade `codex/estatisticas-jogadores`, baseada em main5d028e5. Pedido e plano explícitos de05/11/2026. Escopo restrito à página de Jogadores e sua projeção de consulta. SHA/PR/CI e publicação efetiva ficam no [checkpoint](../PROGRESSO.md).
+Unidade `codex/estatisticas-jogadores`, baseada em main5d028e5. Pedido e plano explícitos de05/11/2026. Escopo restrito à página de Jogadores e sua projeção de consulta. SHA/PR/CI e publicação efetiva ficam no [checkpoint](../../../docs/PROGRESSO.md).
 
 ## Implementação
 

@@ -10,7 +10,7 @@ Este índice orienta agentes iniciando em novas sessões. Leia o documento que c
 
 | Documento                               | Quando ler                                                                |
 | --------------------------------------- | ------------------------------------------------------------------------- |
-| [`AGENTS.md`](../AGENTS.md)             | Início de qualquer sessão. Regras de Git, cota, CI e workflow.            |
+| [`AGENTS.md`](../AGENTS.md)             | Início de qualquer sessão. Regras de Git, CI, produção e workflow.        |
 | [`CONTRIBUTING.md`](../CONTRIBUTING.md) | Início de qualquer sessão. Comandos, branches, verificação e entrega.     |
 | [`docs/PROGRESSO.md`](PROGRESSO.md)     | Início de qualquer sessão. Estado atual, unidades ativas e próximo passo. |
 
@@ -60,7 +60,7 @@ Este índice orienta agentes iniciando em novas sessões. Leia o documento que c
 ### 3.5 Banco de dados e segurança
 
 0. [`docs/database/`](database/README.md) — arquitetura do banco auditada em 16/12/2026 (DEV): onde está cada dado, RPCs, fluxos, segurança e diferenças entre ambientes. Ler antes de criar consulta, RPC ou migration
-1. [`docs/decisoes/`](decisoes/) — decisões arquiteturais numeradas (001–019); ler apenas as relevantes ao contexto
+1. [`docs/decisoes/`](decisoes) — decisões arquiteturais numeradas (001–019); ler apenas as relevantes ao contexto
 2. [`historico/documentacao/analises/ACESSO-ADMINISTRATIVO.md`](../historico/documentacao/analises/ACESSO-ADMINISTRATIVO.md) — evidência histórica de bootstrap concluído (consultar somente se necessário; regra vigente nos ADRs 003/004)
 3. `especificacao/BASE-DO-BASQUETE-ARQUITETURA-20261022/docs/ARQUITETURA.md` — módulos, dependências e segurança
 4. `especificacao/BASE-DO-BASQUETE-ARQUITETURA-20261022/docs/CONTRATOS.md` — fórmulas, formatos e interfaces dos módulos
@@ -70,7 +70,7 @@ Este índice orienta agentes iniciando em novas sessões. Leia o documento que c
 
 ### 3.6 Regras de negócio e competições
 
-1. [`docs/decisoes/`](decisoes/) — em especial: `006-equipes-inscricoes.md`, `012-regulamento-declarativo.md`, `013-classificacao-publica-confirmada.md`
+1. [`docs/decisoes/`](decisoes) — em especial: `006-equipes-inscricoes.md`, `012-regulamento-declarativo.md`, `013-classificacao-publica-confirmada.md`
 2. `especificacao/BASE-DO-BASQUETE-ARQUITETURA-20261022/docs/ESCOPO.md` — requisitos e vocabulário do produto
 3. `especificacao/BASE-DO-BASQUETE-ARQUITETURA-20261022/docs/CONTRATOS.md` — regras esportivas e interfaces dos módulos
 4. [`docs/MATRIZ-ESCOPO.md`](MATRIZ-ESCOPO.md) — situação de cada percurso; o que já foi validado
@@ -140,7 +140,7 @@ Estes documentos estão em `especificacao/BASE-DO-BASQUETE-ARQUITETURA-20261022/
 
 ## 6. Decisões arquiteturais (ADRs)
 
-Diretório: [`docs/decisoes/`](decisoes/). Leia **apenas** as decisões relevantes ao contexto. Os 19 ADRs foram preservados. Notas de vigência identificam os recortes históricos e as substituições parciais (001, 003, 009, 016 e 018); nenhuma decisão foi revogada apenas por idade. Novidades da PR #38 permanecem condicionadas à sua integração.
+Diretório: [`docs/decisoes/`](decisoes). Leia **apenas** as decisões relevantes ao contexto. Os 19 ADRs foram preservados. Notas de vigência identificam os recortes históricos e as substituições parciais (001, 003, 009, 016 e 018); nenhuma decisão foi revogada apenas por idade. Novidades da PR #38 permanecem condicionadas à sua integração.
 
 | Decisão | Assunto                                 |
 | ------- | --------------------------------------- |
@@ -179,7 +179,7 @@ Preservados para consulta pontual. **Não substituem decisões vigentes.**
 | [`historico/documentacao/`](../historico/documentacao/README.md)            | Planos, relatos, análises e handoffs preservados; pendências vigentes estão na matriz/checkpoint |
 | [`historico/progresso/`](../historico/progresso/README.md)                  | Checkpoints anteriores de progresso                                                              |
 | [`histórico de validações`](../historico/documentacao/README.md#validacoes) | Evidências de validação técnica (por percurso)                                                   |
-| [`docs/evidencias/`](evidencias/)                                           | Benchmarks, concorrência e capturas de testes                                                    |
+| [`docs/evidencias/`](evidencias)                                            | Benchmarks, concorrência e capturas de testes                                                    |
 
 > [!NOTE]
 > `historico/documentacao/AJUSTES-DE-EXPERIENCIA.md` contém feedbacks de protótipo de 22–27/10. Regras permanentes aplicáveis foram absorvidas em `docs/design/`. Não tratar as orientações históricas como requisitos atuais sem verificar se foram incorporadas.

@@ -1,7 +1,7 @@
 # Validação — interface pública, tabelas e navegação
 
 Revisão de30/11/2026, fonte **2e332c290475641ccec4b1d6b314a6c5060c6974**, branch codex/perfis-equipes, mesma[PR89](https://github.com/renato-lucindo/next/pull/89).
-[Matriz aprovada](../PLAN-TABELAS-MOBILE.md) · [provas atuais](evidencias/2026-11-30-publico-enxuto/) · [validação anterior preservada](../../historico/progresso/2026-11-30-validacao-tabelas-anterior.md).
+[Matriz aprovada](../planos/PLAN-TABELAS-MOBILE.md) · [provas atuais](../../../docs/design/evidencias/2026-11-30-publico-enxuto) · [validação anterior preservada](../../progresso/2026-11-30-validacao-tabelas-anterior.md).
 
 ## Resultado observado
 
@@ -48,7 +48,7 @@ Referência: guia-completo-autonomo, seções05–09, PADROES.md e PUBLICO.md. R
 ## Publicação e limites
 
 Fonte2e332c290475641ccec4b1d6b314a6c5060c6974 em admin/preview, conforme autorização vigente do responsável. Admin versão02ff160b-89d4-46cb-8e91-91832ff1e3f4, deploymentdb061d59-c6e8-4c43-8e22-3299b07672f4. Preview versãoade083ec-4eec-4bc7-8bcc-8501007a1569, deployment2e830641-1c8d-400b-8077-eda7ea17caef.
-[HTTP/assets](evidencias/2026-11-30-publico-enxuto/publicacao-http.json) · [serviços](evidencias/2026-11-30-publico-enxuto/servicos.json) · [páginas reais](evidencias/2026-11-30-publico-enxuto/paginas-reais-publicadas.json).
+[HTTP/assets](../../../docs/design/evidencias/2026-11-30-publico-enxuto/publicacao-http.json) · [serviços](../../../docs/design/evidencias/2026-11-30-publico-enxuto/servicos.json) · [páginas reais](../../../docs/design/evidencias/2026-11-30-publico-enxuto/paginas-reais-publicadas.json).
 
 admin-publicacao preservado: versão7c5830cf-6770-4cc6-84a2-7c47b1cdeb5f, deployment0550af8b-8e47-45ef-9d7d-5714a14e1ba9, namespace2f3752c7b23049e0a4dec04ba7b05e8f. Configurações e bindings comparados antes/depois, desconsiderando somente fonte e anotações esperadas; sessões preservadas. Sem banco remoto, migration, escrita de dados humanos, alteração de cálculos ou merge. Revisão autoral; sem parecer independente, leitor de tela humano ou aceite humano presumidos.
 
