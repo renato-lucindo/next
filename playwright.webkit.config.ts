@@ -1,7 +1,9 @@
 import { defineConfig } from "@playwright/test";
 import base from "./playwright.config";
 
-// WebKit on Windows does not expose CSS overscroll-behavior. CI uses macOS.
+// WebKit on Windows does not expose CSS overscroll-behavior. CI runs these
+// scenarios with Playwright's WebKit on Linux (ubuntu-latest): macOS runners
+// stayed queued until the job was cancelled, without ever running the tests.
 export default defineConfig({
   ...base,
   grep: /refinamento público|Equipes|bordas|barra superior|súmula desktop|boxscore conserva|rótulos PP%|partida aceita|recortes atualizam|máximos e totais|alinhamento, DNP/,
