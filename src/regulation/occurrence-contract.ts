@@ -35,14 +35,13 @@ export const saveGameOccurrenceSchema = z
   })
   .strict()
   .superRefine((c, ctx) => {
-    if (
-      (c.effect === null && c.expectedVersion === 0) ||
-      (c.effect?.kind === "wo" && c.expectedRegulationVersion === 0)
-    )
+    // A W.O. without a published regulation is allowed: competitions set up
+    // in the flexible configuration keep the W.O. rule there, and the
+    // database refuses the decision when neither defines one.
+    if (c.effect === null && c.expectedVersion === 0)
       ctx.addIssue({
         code: "custom",
-        message:
-          "Revise a ocorrência existente e o regulamento antes de confirmar.",
+        message: "Revise a ocorrência existente antes de confirmar.",
       });
     if (new TextEncoder().encode(JSON.stringify(c)).length > 65536)
       ctx.addIssue({

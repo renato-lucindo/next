@@ -1,6 +1,12 @@
 # Progresso atual
 
-Atualizado em 17/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
+Atualizado em 19/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
+
+## W.O. pela súmula — 19/12/2026
+
+- [PR #100](https://github.com/renato-lucindo/next/pull/100): a súmula ganhou o campo **Equipe ausente**. Só a equipe presente é relacionada e **Registrar W.O.** grava a decisão W.O. do jogo (sem finalizar súmula, sem placar empatado). O W.O. não publica jogo disputado e fica fora das estatísticas e médias dos atletas (decisão do responsável). O PDF imprime a equipe ausente.
+- Contrato, prévia e `private.save_game_occurrence` aceitam a regra de W.O. da configuração flexível (`competition_setups.occurrenceRules.wo`) quando não há regulamento. Migrations `20261219055950_flexible_wo_rule` e `20261219060556_flexible_wo_withdrawal` (W.O. da configuração conta como resultado anterior na desistência) aplicadas no banco em 19/12.
+- Regra do responsável (19/12/2026): aplicar as migrations ao concluir, sem esperar autorização.
 
 ## Organização do repositório — 17/12/2026
 

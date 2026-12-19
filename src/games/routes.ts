@@ -191,7 +191,17 @@ export async function gamesRoute(request: Request, env: Env, url: URL) {
     const final =
       published?.source.kind === "sheet" &&
       published.source.version === r.value.sheet.version;
-    const model = buildPrintModel(r.value, { partial: !final });
+    // A game decided by W.O. prints the absent team (FIBA 4.4.4, 20-0).
+    const occurrence = await session.getGameOccurrence(id.data, 0);
+    const effect = occurrence.ok ? occurrence.value.head?.effect : null;
+    let forfeit: "home" | "away" | undefined;
+    if (effect?.kind === "wo") {
+      const game = await session.getGame(id.data);
+      if (game.ok)
+        forfeit =
+          effect.winnerRegistrationId === game.value.home.id ? "away" : "home";
+    }
+    const model = buildPrintModel(r.value, { partial: !final, forfeit });
     const bytes = await renderScoresheetPdf(model, {
       logo: await organizerLogo(env, url, r.value),
     });

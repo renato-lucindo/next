@@ -1476,3 +1476,93 @@ test("a late historical response cannot replace the selected newer version", asy
       .filter({ hasText: "Carregando versão selecionada" }),
   ).toHaveCount(0);
 });
+
+test("W.O.: relaciona só a equipe presente e registra a decisão sem placar", async ({
+  page,
+}) => {
+  const f = await fixture(page);
+  const home = f.registrations.get(tid(5))!;
+  const state = {
+    disputeId: tid(3),
+    gameId: tid(80),
+    gameVersion: 1,
+    publicationVersion: 0,
+    regulationVersion: 0,
+    contextFingerprint: "c".repeat(64),
+    head: null as null | Record<string, unknown>,
+    history: [] as Record<string, unknown>[],
+    hasMore: false,
+  };
+  const sent: Record<string, unknown>[] = [];
+  await page.route(`**/api/games/${tid(80)}/occurrence`, async (route) => {
+    if (route.request().method() === "GET")
+      return route.fulfill({ json: state });
+    const c = route.request().postDataJSON() as Record<string, unknown>;
+    sent.push(c);
+    const savedAt = "2026-10-23T23:00:00Z";
+    state.head = {
+      id: c.occurrenceId,
+      disputeId: tid(3),
+      gameId: tid(80),
+      version: 1,
+      gameVersion: 1,
+      publicationVersion: 0,
+      regulationVersion: 0,
+      contextFingerprint: state.contextFingerprint,
+      effect: c.effect,
+      reason: c.reason,
+      actorId: tid(9),
+      savedAt,
+    };
+    state.history = [
+      {
+        id: c.occurrenceId,
+        version: 1,
+        reason: c.reason,
+        actorId: tid(9),
+        savedAt,
+        active: true,
+      },
+    ];
+    return route.fulfill({
+      json: {
+        commandId: c.commandId,
+        disputeId: tid(3),
+        gameId: tid(80),
+        occurrenceId: c.occurrenceId,
+        version: 1,
+        savedAt,
+        contextFingerprint: state.contextFingerprint,
+      },
+    });
+  });
+  await open(page);
+  await page
+    .getByRole("combobox", { name: "Equipe ausente", exact: true })
+    .selectOption("away");
+  await expect(
+    page.getByText(
+      "Equipe ausente (W.O.): não há atletas nem comissão a relacionar.",
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", {
+      name: "Concluir preparação e lançar ações",
+      exact: true,
+    }),
+  ).toHaveCount(0);
+  await page.getByLabel("Titular Atleta home 0", { exact: true }).check();
+  await page
+    .getByRole("button", { name: "Registrar W.O.", exact: true })
+    .click();
+  await expect(page.getByText(/Jogo decidido por W\.O\./u)).toBeVisible();
+  const doc = f.snapshot()!.document;
+  expect(doc.participants.length).toBeGreaterThan(0);
+  expect(doc.participants.every((p) => p.side === "home")).toBe(true);
+  expect(doc.events).toEqual([]);
+  expect(sent).toHaveLength(1);
+  expect(sent[0]).toMatchObject({
+    effect: { kind: "wo", winnerRegistrationId: home.id },
+    expectedRegulationVersion: 0,
+  });
+});
