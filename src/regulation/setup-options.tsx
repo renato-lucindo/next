@@ -70,9 +70,6 @@ export function SetupOptions({
       {d.groupCount > 1 && (
         <details>
           <summary>Equipes e grupos</summary>
-          <p className="setup-hint">
-            A distribuição dos grupos é independente dos lançamentos dos jogos.
-          </p>
           <div className="setup-fields">
             {Array.from({ length: d.groupCount }, (_, i) => (
               <label key={i} className="setup-field">
@@ -241,9 +238,6 @@ export function SetupOptions({
             {view.organizationPendingGameIds.length} pendente(s)
           </span>
         </summary>
-        <p className="setup-hint">
-          Resultados ficam disponíveis mesmo sem grupo ou confronto definido.
-        </p>
         <label className="setup-field bb-query-field">
           <span className="bb-query-label">Buscar jogo</span>
           <SearchInput

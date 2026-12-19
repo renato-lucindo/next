@@ -530,7 +530,10 @@
 }
 .public-header.site-header .public-header-search button {
   flex: none;
-  min-height: 2.25rem;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 2.5rem;
   border: 0;
   padding: 0.375rem;
   background: transparent;

@@ -2,11 +2,18 @@
 
 Atualizado em 19/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
 
+## Refinamento de textos, cabeçalho do admin e busca pública — 19/12/2026
+
+- Branch `fix/melhorias-ux-admin-publico`: removidos textos auxiliares redundantes no cadastro de pessoas (`src/people/person-fields.tsx`), no editor de jogo (`src/games/workspace.tsx` — remoção de "Não encontrou uma equipe na disputa?" e enxugamento de `#actual-time-help`) e em **Formato e classificação** (`src/regulation/setup-workspace.tsx`, `src/regulation/setup-options.tsx`), preservando avisos de pendência reais e `aria-describedby`.
+- Adicionado placeholder `Buscar ou digitar local…` em `VenuePicker` (`src/games/venue-picker.tsx`) e igualado o `gap` de `.venue-picker` no modo compacto (`src/competition/compact.css`), nivelando todos os rótulos e campos da linha **Agenda**.
+- Cabeçalho do campeonato (`src/competition/screen.tsx`, `src/competition/screen.css`) separado em duas linhas limpas (nome + seletor de disputa + voltar acima; barra de abas em linha única ocupando 100% abaixo), eliminando quebra das 5 abas em 1366px.
+- Barra de busca global pública (`src/public-ui/navigation.css`): botão **Buscar na base** nivelado à altura de `2.5rem` (40px) do campo de busca a partir de 640px.
+- 133 testes Playwright (desktop e mobile) + `npm run gate:ui` PASS. Publicação automática do `admin` via merge na `main` após CI verde; `preview` preservado (aguardando publicação manual quando autorizada).
+
 ## Alinhamento de campos e remoção de textos redundantes no admin — 19/12/2026
 
-- Branch `fix/alinhamento-campos`: uniformizada altura e alinhamento vertical de controles na mesma linha em **Jogos** (`Importar PDFs` e `+ Novo jogo` acompanhando a referência de 44px dos filtros), cabeçalho da disputa (`Disputa atual` e `Voltar aos campeonatos` em 44px), diálogo **Novo/Editar jogo** (5 campos da **Agenda** e checkbox de **Horários reais** alinhados em `2.625rem`, com rótulos nivelados), botões compactos (`2.25rem` em `.compact-pilot`, diálogo de pessoa, rodapé da comissão/navegação da súmula e critérios de desempate).
+- [PR #104](https://github.com/renato-lucindo/next/pull/104) (merge `9af2af2`, CI verde): uniformizada altura e alinhamento vertical de controles na mesma linha em **Jogos** (`Importar PDFs` e `+ Novo jogo` acompanhando a referência de 44px dos filtros), cabeçalho da disputa (`Disputa atual` e `Voltar aos campeonatos` em 44px), diálogo **Novo/Editar jogo** (5 campos da **Agenda** e checkbox de **Horários reais** alinhados em `2.625rem`, com rótulos nivelados), botões compactos (`2.25rem` em `.compact-pilot`, diálogo de pessoa, rodapé da comissão/navegação da súmula e critérios de desempate).
 - Removidos os textos redundantes `Horários de Brasília.` (mantendo a exibição da duração calculada quando houver horário de fim) e `Marque apenas para jogos eliminatórios.` no editor de jogo.
-- Teste de regressão em `tests/game-editor.spec.ts`, 41 testes Playwright focais + 11 de `game-editor` (desktop e mobile) e `npm run gate:ui` PASS. Publicação automática do `admin` via merge na `main` após CI verde; `preview` preservado.
 
 ## Publicação de W.O. e fechamento da súmula em PDF — 19/12/2026
 

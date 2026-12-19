@@ -112,7 +112,7 @@
 .game-editor-dialog .game-registration-tools {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 1rem;
   flex-wrap: wrap;
   margin: 0.5625rem 0 1.1875rem;
@@ -120,11 +120,6 @@
 .game-editor-dialog .game-swap-row {
   display: flex;
   justify-content: flex-end;
-}
-.game-editor-dialog .game-registration-tools p {
-  color: var(--bb-muted);
-  font-size: calc(var(--bb-font-detail) + 0.125rem);
-  margin: 0;
 }
 .game-editor-dialog .game-add-registration {
   background: transparent;
@@ -500,9 +495,6 @@
   .game-editor-dialog .game-registration-tools {
     align-items: flex-start;
     gap: 0.625rem;
-  }
-  .game-editor-dialog .game-registration-tools p {
-    max-width: 8.75rem;
   }
   .game-editor-dialog .game-add-registration {
     text-align: right;

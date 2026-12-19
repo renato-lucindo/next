@@ -1130,7 +1130,6 @@ export function GamesWorkspace(props: Props) {
                   )}
                 </div>
                 <div className="game-registration-tools">
-                  <p>Não encontrou uma equipe na disputa?</p>
                   <button
                     ref={auxiliaryTrigger}
                     type="button"
@@ -1322,10 +1321,8 @@ export function GamesWorkspace(props: Props) {
                       id="actual-time-help"
                       className="game-actual-time-feedback"
                     >
-                      Início e fim usam a mesma data. Um fim anterior ao início
-                      seleciona o dia seguinte; confira essa opção ao cruzar a
-                      meia-noite. A agenda permanece fixa e horários ausentes no
-                      legado ficam em branco.
+                      Fim anterior ao início marca o dia seguinte
+                      automaticamente.
                     </p>
                     <p
                       id="actual-time-error"

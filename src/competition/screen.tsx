@@ -209,6 +209,36 @@ export function CompetitionWorkspace({
       {competition && context && (
         <>
           <div className="competition-context-header">
+            <div className="competition-context-selection">
+              <h2 ref={heading} tabIndex={-1}>
+                {competition.name}
+              </h2>
+              <label className="competition-destination bb-query-field">
+                <span className="bb-query-label">Disputa atual</span>
+                <select
+                  aria-label="Disputa atual"
+                  value={selected}
+                  onChange={(event) => {
+                    if (!mayLeave()) return;
+                    setSelected(event.target.value);
+                    setRoute(competition.id, event.target.value, area);
+                  }}
+                >
+                  {contexts.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                className="secondary competition-back"
+                onClick={back}
+              >
+                Voltar aos campeonatos
+              </button>
+            </div>
             <nav className="competition-tabs" aria-label="Áreas do campeonato">
               <button
                 type="button"
@@ -253,36 +283,6 @@ export function CompetitionWorkspace({
                 Equipes publicadas
               </a>
             </nav>
-            <div className="competition-context-selection">
-              <h2 ref={heading} tabIndex={-1}>
-                {competition.name}
-              </h2>
-              <label className="competition-destination bb-query-field">
-                <span className="bb-query-label">Disputa atual</span>
-                <select
-                  aria-label="Disputa atual"
-                  value={selected}
-                  onChange={(event) => {
-                    if (!mayLeave()) return;
-                    setSelected(event.target.value);
-                    setRoute(competition.id, event.target.value, area);
-                  }}
-                >
-                  {contexts.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button
-                type="button"
-                className="secondary competition-back"
-                onClick={back}
-              >
-                Voltar aos campeonatos
-              </button>
-            </div>
           </div>
           <div hidden={area !== "regulation"}>
             {flexibleCompetitionEnabled() ? (

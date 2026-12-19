@@ -192,16 +192,16 @@
 
 .competition-context-header {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: end;
-  gap: 0.75rem 1rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
   margin-bottom: 0.625rem;
   padding-bottom: 0.5rem;
   border-bottom: 1px solid var(--bb-line);
 }
 .competition-workspace .competition-context-header .competition-tabs {
-  flex: 1 1 38rem;
+  flex: none;
+  width: 100%;
   align-items: center;
   margin: 0;
   padding: 0;
@@ -218,9 +218,10 @@
 }
 .competition-context-selection {
   display: grid;
-  grid-template-columns: fit-content(12rem) minmax(0, 17rem) max-content;
-  align-items: end;
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 18rem) max-content;
+  align-items: center;
   gap: 0.75rem;
+  width: 100%;
   min-width: 0;
 }
 .competition-context-selection h2 {

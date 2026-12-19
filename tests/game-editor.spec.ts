@@ -273,6 +273,21 @@ test("campos na mesma linha mantêm mesma altura e alinhamento sem textos redund
     page.getByRole("button", { name: "Voltar aos campeonatos", exact: true }),
   ]);
 
+  const tabItems = page
+    .getByRole("navigation", { name: "Áreas do campeonato", exact: true })
+    .locator("button, a");
+  await expect(tabItems).toHaveCount(5);
+  const tabBoxes = await tabItems.evaluateAll((els) =>
+    els.map((el) => {
+      const r = el.getBoundingClientRect();
+      return { y: r.y, height: r.height };
+    }),
+  );
+  expect(
+    Math.max(...tabBoxes.map((b) => b.y)) -
+      Math.min(...tabBoxes.map((b) => b.y)),
+  ).toBeLessThanOrEqual(1);
+
   await sameRow([
     page.getByRole("searchbox", { name: "Buscar jogo", exact: true }),
     page.getByRole("combobox", { name: "Equipe", exact: true }),
@@ -286,16 +301,25 @@ test("campos na mesma linha mantêm mesma altura e alinhamento sem textos redund
   const dialog = page.getByRole("dialog", { name: "Novo jogo", exact: true });
   await expect(dialog).toBeVisible();
 
+  const venue = dialog.getByRole("combobox", { name: "Local", exact: true });
+  await expect(venue).toHaveAttribute(
+    "placeholder",
+    "Buscar ou digitar local…",
+  );
+
   await sameRow([
     dialog.getByLabel("Data do jogo", { exact: true }),
     dialog.getByLabel("Hora de início", { exact: true }),
     dialog.getByLabel("Hora de fim", { exact: true }),
-    dialog.getByRole("combobox", { name: "Local", exact: true }),
+    venue,
     dialog.getByLabel("Número do jogo", { exact: true }),
   ]);
 
   await expect(dialog.getByText("Horários de Brasília.")).toHaveCount(0);
   await expect(
     dialog.getByText("Marque apenas para jogos eliminatórios."),
+  ).toHaveCount(0);
+  await expect(
+    dialog.getByText("Não encontrou uma equipe na disputa?"),
   ).toHaveCount(0);
 });

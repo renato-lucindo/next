@@ -38,7 +38,17 @@ for (const width of [320, 375, 390, 430, 639, 640, 768, 1366, 1920]) {
     if (width < 640) {
       await expect(submit).toBeHidden();
       await expect(search).toHaveAttribute("placeholder", "Buscar na base");
-    } else await expect(submit).toBeVisible();
+    } else {
+      await expect(submit).toBeVisible();
+      const [searchBox, submitBox] = await Promise.all([
+        search.boundingBox(),
+        submit.boundingBox(),
+      ]);
+      expect(
+        Math.abs(searchBox!.height - submitBox!.height),
+      ).toBeLessThanOrEqual(1);
+      expect(Math.abs(searchBox!.y - submitBox!.y)).toBeLessThanOrEqual(1);
+    }
     const block = page.locator(".standings-explorer");
     const legend = block.getByRole("region", {
       name: "Legenda da classificação",
