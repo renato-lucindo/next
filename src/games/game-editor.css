@@ -1,4 +1,5 @@
 .game-editor-dialog {
+  --game-control-height: 2.625rem;
   width: min(53rem, calc(100vw - 2rem));
   border-radius: var(--bb-radius);
 }
@@ -67,12 +68,15 @@
   font-size: calc(var(--bb-font-detail) + 0.125rem);
   gap: 0.4375rem;
 }
-.game-editor-dialog input:not([type="checkbox"]) {
+.game-editor-dialog input:not([type="checkbox"]):not([type="radio"]) {
+  box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  min-height: 2.25rem;
+  height: var(--game-control-height);
+  min-height: var(--game-control-height);
   padding: 0.375rem 0.625rem;
   font-size: calc(var(--bb-font-body) + 0.125rem);
+  line-height: 1.25;
   border: 1px solid var(--bb-control-line);
   border-radius: 0.3125rem;
 }
@@ -94,7 +98,7 @@
   position: absolute;
   right: 0.125rem;
   top: 0.125rem;
-  min-height: 2.3125rem;
+  min-height: calc(var(--game-control-height) - 0.25rem);
   width: 2rem;
   padding: 0;
   border: 0;
@@ -136,16 +140,28 @@
 .game-editor-dialog .game-agenda {
   border-top: 1px solid var(--bb-line);
   padding-top: 1.0625rem;
+  margin-bottom: 1.125rem;
 }
 .game-editor-dialog .game-agenda-grid {
   display: grid;
   grid-template-columns: 8.5rem 6.875rem 6.875rem minmax(0, 1fr) 6.5625rem;
   gap: 0.75rem;
+  align-items: end;
+}
+.game-editor-dialog .game-agenda-grid > label,
+.game-editor-dialog .venue-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4375rem;
+  min-width: 0;
+}
+.game-editor-dialog .game-agenda-grid label {
+  line-height: 1.25rem;
 }
 .game-editor-dialog .game-agenda-hint {
   font-size: calc(var(--bb-font-detail) + 0.125rem);
   color: var(--bb-muted);
-  margin: 0.5625rem 0 1.125rem;
+  margin: 0.5625rem 0 0;
 }
 .game-editor-dialog .game-classification {
   display: grid;
@@ -155,10 +171,14 @@
   align-items: start;
 }
 .game-editor-dialog .game-knockout-fields {
-  --game-knockout-control-height: 2.625rem;
+  --game-knockout-control-height: var(--game-control-height);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: minmax(4.25rem, auto) auto;
+  /* Rótulo da rodada (1.25rem + 0.4375rem) + campo: o checkbox fica na linha do campo. */
+  grid-template-rows: minmax(
+    calc(1.6875rem + var(--game-control-height)),
+    auto
+  );
   column-gap: 1.125rem;
   align-items: end;
   min-width: 0;
@@ -182,12 +202,6 @@
   margin: 0;
   accent-color: #075fca;
   flex: none;
-}
-.game-editor-dialog .game-knockout-hint {
-  grid-column: 1;
-  font-size: 0.6875rem;
-  color: var(--bb-muted);
-  margin: 0;
 }
 .game-editor-dialog .game-field-error {
   color: #a12720;
@@ -299,7 +313,7 @@
   flex-direction: row;
   align-items: center;
   gap: 0.5rem;
-  min-height: 2.25rem;
+  min-height: var(--game-control-height);
 }
 .game-editor-dialog .game-actual-times .game-end-next-day input {
   width: 1.0625rem;
@@ -592,6 +606,13 @@
 .games-workspace .competition-title {
   align-items: end;
   flex-direction: row;
+}
+/* Ações na mesma linha dos filtros acompanham a referência de 44px das consultas. */
+.games-workspace > .competition-title > button {
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  font-size: 1rem;
+  padding-block: 0.375rem;
 }
 .game-list-filters {
   display: grid;

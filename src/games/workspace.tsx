@@ -1231,9 +1231,8 @@ export function GamesWorkspace(props: Props) {
                 </div>
                 {savedGame?.state !== "finished" && (
                   <p className="game-agenda-hint" role="status">
-                    Horários de Brasília.
                     {editor.game.endAt &&
-                      " Duração total (inclui intervalos): " +
+                      "Duração total (inclui intervalos): " +
                         `${Math.floor(durationMinutes(editor.game.startAt, editor.game.endAt)! / 60)}h${String(durationMinutes(editor.game.startAt, editor.game.endAt)! % 60).padStart(2, "0")}min.`}
                     {editor.game.startAt &&
                       editor.game.endAt &&
@@ -1419,9 +1418,6 @@ export function GamesWorkspace(props: Props) {
                       }
                     />
                   </div>
-                  <p className="game-knockout-hint">
-                    Marque apenas para jogos eliminatórios.
-                  </p>
                 </div>
               </fieldset>
               {flexible && (

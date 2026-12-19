@@ -2,6 +2,12 @@
 
 Atualizado em 19/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
 
+## Alinhamento de campos e remoção de textos redundantes no admin — 19/12/2026
+
+- Branch `fix/alinhamento-campos`: uniformizada altura e alinhamento vertical de controles na mesma linha em **Jogos** (`Importar PDFs` e `+ Novo jogo` acompanhando a referência de 44px dos filtros), cabeçalho da disputa (`Disputa atual` e `Voltar aos campeonatos` em 44px), diálogo **Novo/Editar jogo** (5 campos da **Agenda** e checkbox de **Horários reais** alinhados em `2.625rem`, com rótulos nivelados), botões compactos (`2.25rem` em `.compact-pilot`, diálogo de pessoa, rodapé da comissão/navegação da súmula e critérios de desempate).
+- Removidos os textos redundantes `Horários de Brasília.` (mantendo a exibição da duração calculada quando houver horário de fim) e `Marque apenas para jogos eliminatórios.` no editor de jogo.
+- Teste de regressão em `tests/game-editor.spec.ts`, 41 testes Playwright focais + 11 de `game-editor` (desktop e mobile) e `npm run gate:ui` PASS. Publicação automática do `admin` via merge na `main` após CI verde; `preview` preservado.
+
 ## Publicação de W.O. e fechamento da súmula em PDF — 19/12/2026
 
 - Branch `fix/wo-publicacao-sumula-pdf`: em **Salvamento e publicação** da súmula, jogos com equipe ausente passam a exibir **Salvar rascunho** e **Salvar e publicar** (ou **Salvar e republicar** quando há nova edição ou versão do jogo atualizada), gravando o rascunho, registrando/atualizando a decisão de W.O. e publicando a visibilidade do jogo quando estava em rascunho privado (`draft` → `published`), mantendo W.O. fora de `public.published_games` e das estatísticas dos atletas.

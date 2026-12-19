@@ -323,6 +323,9 @@
   flex: 1;
   font-size: 0.6875rem;
 }
+.competition-setup .setup-criteria li button.setup-link {
+  min-height: 2.25rem;
+}
 .competition-setup .setup-check {
   display: flex;
   align-items: center;
