@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PDFDocument } from "pdf-lib";
+import { PDFArray, PDFDocument, PDFRawStream } from "pdf-lib";
 import {
   sheetPrintSchema,
   type SheetPrint,
@@ -378,7 +378,7 @@ describe("printable scoresheet model", () => {
     expect(classifyFoul("U2", "4", "FIBA_2026")).toBeNull();
   });
 
-  it("prints a forfeit as 20-0 with the absent team and closed partials", () => {
+  it("prints a forfeit as 20-0 with the absent team, closed present fouls, double score closure and no scout page", async () => {
     const m = buildPrintModel(input([["home", 1, "4", "2"]]), {
       forfeit: "away",
     });
@@ -391,6 +391,75 @@ describe("printable scoresheet model", () => {
     );
     expect(m.winner).toBe("Mandante");
     expect(m.notes).toContain("W.O.");
+    const bytes = await renderScoresheetPdf(m);
+    const doc = await PDFDocument.load(bytes);
+    // W.O. generates only the scoresheet page (no scout page).
+    expect(doc.getPageCount()).toBe(1);
+    const { extractText } = await import("unpdf");
+    const { text } = await extractText(new Uint8Array(bytes), {
+      mergePages: true,
+    });
+    expect(text).toContain("AUSENTE");
+    expect(text).not.toContain("Resumo Técnico");
+    // Inspect drawn lines in the PDF content stream for exact closing geometry.
+    const zlib = await import("node:zlib");
+    const page = doc.getPage(0);
+    const looked = doc.context.lookup(page.node.Contents());
+    const refs =
+      looked instanceof PDFArray
+        ? Array.from({ length: looked.size() }, (_, i) => looked.get(i))
+        : [page.node.Contents()];
+    const stream = refs
+      .map((ref) => doc.context.lookup(ref))
+      .filter((s): s is PDFRawStream => s instanceof PDFRawStream)
+      .map((s) => zlib.inflateSync(s.contents).toString("latin1"))
+      .join("\n");
+    // Collect blue line segments: color 0.1 0.25 0.8 RG followed by width w, x1 y1 m x2 y2 l S.
+    const blueLines: {
+      x1: number;
+      y1: number;
+      x2: number;
+      y2: number;
+      w: number;
+    }[] = [];
+    const re =
+      /0\.1 0\.25 0\.8 RG\s+([0-9.]+) w\s+\[\] 0 d\s+([0-9.]+) ([0-9.]+) m\s+(?:[0-9.]+ [0-9.]+ m\s+)?([0-9.]+) ([0-9.]+) l\s+S/gu;
+    let match: RegExpExecArray | null;
+    while ((match = re.exec(stream)) !== null) {
+      blueLines.push({
+        w: Number(match[1]),
+        x1: Number(match[2]),
+        y1: Number(match[3]),
+        x2: Number(match[4]),
+        y2: Number(match[5]),
+      });
+    }
+    // Two horizontal closing strokes (1.4pt) at the start of both A and B columns (4 lines total).
+    const startClosureLines = blueLines.filter(
+      (l) =>
+        Math.abs(l.w - 1.4) < 0.05 &&
+        Math.abs(l.y1 - l.y2) < 0.1 &&
+        l.x1 >= 311,
+    );
+    expect(startClosureLines).toHaveLength(4);
+    // Home (present) team block starts at top=122 (gy=186); starter row 0 (y=198.4, mid=204.6 -> pdfY≈637.29)
+    // and coach row (y=347.2, mid=353.4 -> pdfY≈488.49) must have foul closing lines (0.9pt).
+    const H = 841.89;
+    const hasHorizontalBlueAt = (yFromTop: number, minX: number) =>
+      blueLines.some(
+        (l) =>
+          Math.abs(l.w - 0.9) < 0.05 &&
+          Math.abs(l.y1 - l.y2) < 0.1 &&
+          Math.abs(H - l.y1 - yFromTop) < 0.5 &&
+          l.x1 >= minX,
+      );
+    // Present team (home): starter #4 foul boxes 1-5 closed, and coach foul boxes 1-3 closed.
+    expect(hasHorizontalBlueAt(122 + 14 + 50 + 12.4 * 1.5, 240)).toBe(true);
+    expect(hasHorizontalBlueAt(122 + 14 + 50 + 12.4 * 13.5, 260)).toBe(true);
+    // Absent team (away): block starts at aEnd + 6 = 372 + 6 = 378; coach and assistant rows must NOT be closed.
+    const awaySy = 378 + 14 + 50 + 12.4 * 13;
+    expect(hasHorizontalBlueAt(awaySy + 12.4 / 2, 60)).toBe(false);
+    expect(hasHorizontalBlueAt(awaySy + 12.4 * 1.5, 60)).toBe(false);
   });
 
   it("keeps a partial sheet open from the current period on", async () => {

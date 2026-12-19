@@ -13,7 +13,11 @@ import { identifyPlayerEvents, preparationJerseyError } from "./sheet-identity";
 import { SheetPreparation } from "./sheet-preparation";
 import { SheetLiveTables, SheetPartials } from "./sheet-live-tables";
 import { SheetActionHistory } from "./sheet-action-history";
-import { SheetWalkover } from "./sheet-walkover";
+import {
+  SheetWalkover,
+  WalkoverPublicationPanel,
+  useSheetWalkover,
+} from "./sheet-walkover";
 import { AdminDialog } from "../competition/admin-dialog";
 import { Icon } from "../ui-system/components";
 import { AdminToast } from "../ui-system/admin-toast";
@@ -707,6 +711,23 @@ export function GameSheetWorkspace(props: Props) {
       () => (engine ? projectSheet(engine) : null),
       [engine],
     );
+  const walkover = useSheetWalkover({
+    game: props.game,
+    document: d ?? null,
+    absent,
+    reason,
+    flexible,
+    enabled: props.enabled && hasSheet,
+    reloadKey: epoch,
+    onAbsentChange: (side) => changeAbsent(side, false),
+    saveDraft: () =>
+      !dirty && version > 0 && !uncertain ? Promise.resolve(true) : save(),
+    onLock: setWalkoverLocked,
+    onSessionLost: props.onSessionLost,
+    onSaved: props.onSaved,
+    onStatus: setStatus,
+    onClearReason: () => setReason(""),
+  });
   function name(id: string) {
     return (
       snapshot?.participants.find((p) => p.rosterEntryId === id)?.person.name ??
@@ -928,19 +949,10 @@ export function GameSheetWorkspace(props: Props) {
               </div>
               <SheetWalkover
                 game={props.game}
-                document={d}
                 absent={absent}
                 disabled={!props.enabled || locked || candidatesLoading}
-                onAbsentChange={(side) => changeAbsent(side, false)}
+                controller={walkover}
                 onSelect={(side) => changeAbsent(side)}
-                saveDraft={() =>
-                  !dirty && version > 0 && !uncertain
-                    ? Promise.resolve(true)
-                    : save()
-                }
-                onLock={setWalkoverLocked}
-                onSessionLost={props.onSessionLost}
-                onSaved={props.onSaved}
               />
               {candidatesLoading && (
                 <p role="status">Carregando elencos e comissão…</p>
@@ -1507,16 +1519,28 @@ export function GameSheetWorkspace(props: Props) {
                 </label>
               )}
               {absent ? (
-                <div className="competition-actions">
-                  <button
-                    type="button"
-                    className="secondary"
-                    disabled={busy || conflict || walkoverLocked}
-                    onClick={() => void save()}
-                  >
-                    {uncertain ? "Repetir envio da súmula" : "Salvar rascunho"}
-                  </button>
-                </div>
+                <WalkoverPublicationPanel
+                  controller={walkover}
+                  draftAction={
+                    <button
+                      type="button"
+                      className="secondary"
+                      disabled={busy || conflict || walkoverLocked}
+                      onClick={() => void save()}
+                    >
+                      {uncertain
+                        ? "Repetir envio da súmula"
+                        : "Salvar rascunho"}
+                    </button>
+                  }
+                  disabled={
+                    !props.enabled ||
+                    busy ||
+                    uncertain ||
+                    conflict ||
+                    candidatesLoading
+                  }
+                />
               ) : (
                 <PublicationPanel
                   key={`${props.game.id}:${gameVersion}:${version}`}
@@ -1593,6 +1617,15 @@ export function GameSheetWorkspace(props: Props) {
                 />
               )}
               <div className="competition-actions sheet-publication-links">
+                {walkover.published && (
+                  <a
+                    href={`/publico.html#${props.game.disputeId}?secao=classificacao`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Ver classificação pública
+                  </a>
+                )}
                 {publicationForGame?.resultVisible && (
                   <a
                     href={`/resultado.html#${gameId}`}

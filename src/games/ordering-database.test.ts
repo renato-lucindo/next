@@ -154,3 +154,80 @@ it("returns a confirmed score for a hidden game, preserves zero and rejects non-
     rollback;
   `);
 });
+
+it("shows W.O. score, decision status and finished filter from flexible setup without publishing played facts", async () => {
+  const fixture = await readFile("supabase/tests/publication.sql", "utf8");
+  await db.exec(fixture.slice(0, fixture.indexOf("set local role anon;")));
+  await db.exec(`
+    insert into private.competition_setups(dispute_id,version,document,actor_id,saved_at)
+    values(pg_temp.pu_id(3),1,'{"occurrenceRules":{"wo":{"winnerLeaguePoints":2,"loserLeaguePoints":0,"score":{"winner":20,"loser":0}}}}',pg_temp.pu_id(98),now());
+    set local role authenticated;
+    set local request.jwt.claim.sub='f9200000-0000-4000-8000-000000000098';
+  `);
+  const { rows: stateRows } = await db.query<{
+    s: {
+      disputeId: string;
+      gameVersion: number;
+      publicationVersion: number;
+      regulationVersion: number;
+      contextFingerprint: string;
+    };
+  }>("select public.get_game_occurrence_state(pg_temp.pu_id(9)) s");
+  const st = stateRows[0].s;
+  const cmd = {
+    commandId: "f9200000-0000-4000-8000-000000009001",
+    disputeId: st.disputeId,
+    gameId: "f9200000-0000-4000-8000-000000000009",
+    occurrenceId: "f9200000-0000-4000-8000-000000009002",
+    expectedVersion: 0,
+    expectedGameVersion: st.gameVersion,
+    expectedPublicationVersion: st.publicationVersion,
+    expectedRegulationVersion: st.regulationVersion,
+    expectedContextFingerprint: st.contextFingerprint,
+    effect: {
+      kind: "wo",
+      winnerRegistrationId: "f9200000-0000-4000-8000-000000000006",
+    },
+    reason: "W.O.: equipe A ausente.",
+    acknowledgeImpact: false,
+  };
+  await db.query("select public.save_game_occurrence($1::jsonb)", [
+    JSON.stringify(cmd),
+  ]);
+  const all = gameListingSchema.parse(
+    (
+      await db.query<{ r: unknown }>(
+        "select public.list_admin_games_with_scores(pg_temp.pu_id(3),'',0,'date','asc') r",
+      )
+    ).rows[0].r,
+  );
+  const woGame = all.items.find((g) => g.id.endsWith("000000000009"));
+  expect(woGame).toMatchObject({
+    decision: "wo",
+    score: { home: 0, away: 20 },
+  });
+  const finished = gameListingSchema.parse(
+    (
+      await db.query<{ r: unknown }>(
+        "select public.list_admin_games_filtered(pg_temp.pu_id(3),'',0,'date','asc',null,'finished',null) r",
+      )
+    ).rows[0].r,
+  );
+  expect(finished.items.map((g) => g.id)).toContain(woGame!.id);
+  const scheduled = gameListingSchema.parse(
+    (
+      await db.query<{ r: unknown }>(
+        "select public.list_admin_games_filtered(pg_temp.pu_id(3),'',0,'date','asc',null,'scheduled',null) r",
+      )
+    ).rows[0].r,
+  );
+  expect(scheduled.items.map((g) => g.id)).not.toContain(woGame!.id);
+  expect(
+    (
+      await db.query<{ n: number }>(
+        "select count(*)::int n from public.published_games where game_id=pg_temp.pu_id(9)",
+      )
+    ).rows,
+  ).toEqual([{ n: 0 }]);
+  await db.exec("rollback;");
+});

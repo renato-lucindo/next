@@ -1611,14 +1611,22 @@ export function GamesWorkspace(props: Props) {
                     <td>{g.venue ?? "A definir"}</td>
                     <td>
                       <span
-                        className={`game-list-state${g.state === "finished" ? " is-finished" : ""}`}
+                        className={`game-list-state${g.state === "finished" || g.decision ? " is-finished" : ""}`}
                       >
                         <Icon
-                          name={g.state === "finished" ? "check" : "clock"}
+                          name={
+                            g.state === "finished" || g.decision
+                              ? "check"
+                              : "clock"
+                          }
                         />
-                        {g.state === "finished"
-                          ? "Resultado registrado"
-                          : "Sem resultado"}
+                        {g.decision === "wo"
+                          ? "W.O."
+                          : g.decision === "award"
+                            ? "Decisão"
+                            : g.state === "finished"
+                              ? "Resultado registrado"
+                              : "Sem resultado"}
                       </span>
                     </td>
                     <td className="game-list-operations">
