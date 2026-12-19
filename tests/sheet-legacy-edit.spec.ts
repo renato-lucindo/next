@@ -154,7 +154,14 @@ for (const version of [undefined, 2] as const)
     await shirt.press("Enter");
     await shirt.fill("00");
     await shirt.press("Tab");
-    await expect(page.getByRole("alert")).toContainText("já está ocupada");
+    await expect(shirt).toHaveValue("00");
+    await expect(shirt).toHaveAttribute("aria-invalid", "true");
+    await page
+      .getByRole("button", { name: "Concluir preparação e lançar ações" })
+      .click();
+    await expect(page.getByRole("alert")).toContainText("Camisa 00 duplicada");
+    await shirt.fill("17");
+    await shirt.press("Enter");
     await expect(shirt).toHaveValue("17");
     await shirt.fill("18");
     await shirt.press("Escape");

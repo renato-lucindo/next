@@ -13,6 +13,7 @@ export const preparationCandidateSchema = z
     registrationId: z.uuid(),
     personId: z.uuid(),
     jersey: jersey.nullable(),
+    federationRegistration: z.string().max(40).nullable().optional(),
     person,
   })
   .strict()
@@ -74,6 +75,7 @@ export const preparationContextSchema = z
     gameId: z.uuid(),
     gameVersion: z.number().int().positive(),
     sides: z.object({ home: side, away: side }).strict(),
+    federationRegistrations: z.record(z.uuid(), z.string().max(40)).optional(),
   })
   .strict()
   .refine((c) => c.sides.home.registrationId !== c.sides.away.registrationId);

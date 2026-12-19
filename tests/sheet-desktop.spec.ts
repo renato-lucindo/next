@@ -766,6 +766,121 @@ test.describe("desktop scoresheet MVP", () => {
         ?.document.participants.filter((p) => p.side === "away" && p.starter),
     ).toHaveLength(4);
   });
+  test("allows direct jersey swap with temporary duplicate, blocks advance until resolved, shows searchable registration and keeps single-line headers", async ({
+    page,
+  }) => {
+    const f = await desktopSheetFixture(page, 14);
+    f.context.sides.home.roster[0].federationRegistration = "102030";
+    f.context.sides.home.roster[1].federationRegistration = "204060";
+    f.context.sides.home.roster[5].person.name = "Lucas Silva";
+    f.context.sides.home.roster[5].federationRegistration = "304050";
+    f.context.sides.home.roster[12].person.name = "Lucas Silva";
+    f.context.sides.home.roster[12].federationRegistration = "998877";
+    f.context.sides.home.roster[13].federationRegistration = "554433";
+    await openDesktopSheet(page);
+
+    // Headers stay on a single line without mid-word wrapping at 1366x768 and 1920x1080.
+    for (const viewport of [
+      { width: 1366, height: 768 },
+      { width: 1920, height: 1080 },
+    ]) {
+      await page.setViewportSize(viewport);
+      const tableA = page.getByRole("table", {
+        name: "Preparação equipe A",
+        exact: true,
+      });
+      for (const header of ["Titular", "Capitão", "Entrou"]) {
+        const box = await tableA
+          .getByRole("columnheader", { name: header, exact: true })
+          .boundingBox();
+        expect(box!.height).toBeLessThan(36);
+      }
+    }
+
+    // Registration numbers are visible and right-aligned inside the athlete search bars.
+    const tableA = page.getByRole("table", {
+      name: "Preparação equipe A",
+      exact: true,
+    });
+    const reg1 = tableA.locator(".sheet-athlete-reg", { hasText: "102030" });
+    const reg2 = tableA.locator(".sheet-athlete-reg", { hasText: "204060" });
+    await expect(reg1).toBeVisible();
+    await expect(reg2).toBeVisible();
+    const reg1Box = (await reg1.boundingBox())!;
+    const reg2Box = (await reg2.boundingBox())!;
+    expect(
+      Math.abs(reg1Box.x + reg1Box.width - (reg2Box.x + reg2Box.width)),
+    ).toBeLessThan(2);
+
+    // Search by registration number distinguishes homonyms.
+    const slot12 = page.getByLabel("Atleta A vaga 12", { exact: true });
+    await slot12.click();
+    await slot12.fill("998877");
+    const option = page.getByRole("option", {
+      name: "Lucas Silva · registro 998877",
+      exact: true,
+    });
+    await expect(option).toBeVisible();
+    await option.click();
+    await expect(
+      tableA.locator(".sheet-athlete-reg", { hasText: "998877" }),
+    ).toBeVisible();
+
+    // Direct 2-step jersey swap: allow temporary duplicate, block advancing, then allow once resolved.
+    await chooseFive(page);
+    const shirt1 = page.getByLabel("Camisa de Jogador A 1", { exact: true });
+    const shirt2 = page.getByLabel("Camisa de Jogador A 2", { exact: true });
+    await shirt1.fill("2");
+    await shirt1.press("Enter");
+    await expect(shirt1).toHaveValue("2");
+    await expect(shirt1).toHaveAttribute("aria-invalid", "true");
+    await expect(shirt2).toHaveAttribute("aria-invalid", "true");
+    await expect(page.locator(".sheet-preparation-blocker")).toContainText(
+      "Camisa 2 duplicada na equipe A",
+    );
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.screenshot({
+      path: ".preview-artifacts/sheet-preparation-ux-duplicate-1366.png",
+      fullPage: true,
+      animations: "disabled",
+    });
+
+    await page
+      .getByRole("button", { name: "Concluir preparação e lançar ações" })
+      .click();
+    await expect(page.getByRole("alert")).toContainText(
+      "Camisa 2 duplicada na equipe A",
+    );
+    await expect(tableA).toBeVisible();
+
+    // Complete swap in 1 more edit.
+    await shirt2.fill("1");
+    await shirt2.press("Enter");
+    await expect(shirt1).toHaveAttribute("aria-invalid", "false");
+    await expect(shirt2).toHaveAttribute("aria-invalid", "false");
+    await expect(page.locator(".sheet-preparation-blocker")).toHaveCount(0);
+
+    // Undo in preparation restores an accidentally removed athlete.
+    await page
+      .getByRole("button", { name: "Remover Jogador A 3 deste jogo" })
+      .click();
+    await expect(
+      page.getByLabel("Camisa de Jogador A 3", { exact: true }),
+    ).toHaveCount(0);
+    await page
+      .getByRole("button", { name: "Desfazer ajuste na preparação" })
+      .click();
+    await expect(
+      page.getByLabel("Camisa de Jogador A 3", { exact: true }),
+    ).toBeVisible();
+
+    await page
+      .getByRole("button", { name: "Concluir preparação e lançar ações" })
+      .click();
+    await expect(
+      page.getByLabel("Camisa ou alvo", { exact: true }),
+    ).toBeFocused();
+  });
 });
 
 test("scoresheet reflows at CSS widths equivalent to 200% desktop zoom", async ({

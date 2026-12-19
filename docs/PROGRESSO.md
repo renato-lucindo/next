@@ -2,6 +2,13 @@
 
 Atualizado em 19/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
 
+## UX da preparação da súmula — 19/12/2026
+
+- Branch `feat/preparacao-sumula-ux`, [PR #101](https://github.com/renato-lucindo/next/pull/101). Permite camisas duplicadas temporariamente em **Preparar relacionados e comissão** (inclusive com ações já lançadas, preservando `playerRosterEntryId`), com destaque visual e bloqueio explícito ao avançar/salvar até a correção.
+- Número de registro federativo visível no canto direito da barra de busca dos atletas (alinhado) e pesquisável no combobox; sugestão de escalação/titulares/capitão/comissão/camisas ajustada para buscar a súmula salva mais próxima da data do jogo (também cobrindo lançamentos retroativos de jogos anteriores).
+- Melhorias de UX: cabeçalhos em linha única (`Titular`, `Capitão`, `Entrou`), ordem estável das linhas durante edição, seleção automática do campo de camisa ao focar, resumo de prontidão por equipe, data do jogo no cabeçalho, Desfazer/Refazer na preparação e alinhamento do rodapé da comissão.
+- Migration `20261219063651_sheet_preparation_ux` aplicada em `nizmasjddyrhmevvfviz` (conferida somente leitura nos 20 jogos mais antigos: 20/20 com sugestão, 19/20 com registro federativo, `anon` negado, sem novos alertas nos advisors).
+
 ## W.O. pela súmula — 19/12/2026
 
 - [PR #100](https://github.com/renato-lucindo/next/pull/100): a súmula ganhou o campo **Equipe ausente**. Só a equipe presente é relacionada e **Registrar W.O.** grava a decisão W.O. do jogo (sem finalizar súmula, sem placar empatado). O W.O. não publica jogo disputado e fica fora das estatísticas e médias dos atletas (decisão do responsável). O PDF imprime a equipe ausente.

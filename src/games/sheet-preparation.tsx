@@ -1,6 +1,6 @@
 import { SearchInput } from "../ui-system/query-controls";
-import { useState, useId, useEffect } from "react";
-import { changeSheetJersey } from "./sheet-identity";
+import { useState, useId, useEffect, useRef } from "react";
+import { changeSheetJersey, duplicateJerseysForSide } from "./sheet-identity";
 import type {
   PreparationCandidate,
   PreparationContext,
@@ -9,14 +9,20 @@ import type { PersistedSheet, SheetSnapshot } from "./sheet-contract";
 import type { GameSnapshot } from "./contract";
 import { shirtOrder } from "./preparation";
 import type { Side } from "../domain/scoresheet";
+
+const formatBrDate = (date: string) =>
+  date.replace(/^(\d{4})-(\d{2})-(\d{2})$/u, "$3/$2/$1");
+
 function JerseyField({
   label,
   value,
+  conflict,
   disabled,
   onCommit,
 }: {
   label: string;
   value: string;
+  conflict: boolean;
   disabled: boolean;
   onCommit: (value: string) => void;
 }) {
@@ -50,8 +56,10 @@ function JerseyField({
         maxLength={2}
         value={draft}
         disabled={disabled}
-        aria-invalid={!!error}
+        className={error || conflict ? "sheet-jersey-conflict" : undefined}
+        aria-invalid={!!error || conflict}
         aria-describedby={error ? errorId : undefined}
+        onFocus={(e) => e.currentTarget.select()}
         onChange={(e) => {
           if (/^\d{0,2}$/u.test(e.target.value)) {
             setDraft(e.target.value);
@@ -82,84 +90,114 @@ function JerseyField({
 function AthletePicker({
   label,
   value,
+  registration,
   candidates,
   disabled,
   onSelect,
 }: {
   label: string;
   value: string;
+  registration: string | null;
   candidates: PreparationCandidate[];
   disabled: boolean;
   onSelect: (id: string) => void;
 }) {
   const [query, setQuery] = useState<string | null>(null),
     [active, setActive] = useState(0),
-    listId = useId();
+    listId = useId(),
+    listboxRef = useRef<HTMLDivElement>(null);
   const folded = (s: string) =>
     s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
   const matches = candidates.filter((c) =>
     folded(
-      `${c.person.name} ${c.person.nickname ?? ""} ${c.jersey ?? ""}`,
+      `${c.person.name} ${c.person.nickname ?? ""} ${c.jersey ?? ""} ${c.federationRegistration ?? ""}`,
     ).includes(folded(query ?? "")),
   );
+  useEffect(() => {
+    if (query === null) return;
+    listboxRef.current
+      ?.querySelector<HTMLElement>('[aria-selected="true"]')
+      ?.scrollIntoView({ block: "nearest" });
+  }, [query, active]);
   const pick = (id: string) => {
     onSelect(id);
     setQuery(null);
     setActive(0);
   };
+  const showRegistration = query === null && !!registration;
   return (
     <div className="sheet-athlete-picker">
-      <SearchInput
-        role="combobox"
-        aria-label={label}
-        aria-autocomplete="list"
-        aria-expanded={query !== null}
-        aria-controls={listId}
-        aria-activedescendant={
-          query !== null && matches[active] ? `${listId}-${active}` : undefined
-        }
-        disabled={disabled}
-        value={query ?? value}
-        placeholder="Buscar atleta"
-        autoComplete="off"
-        onFocus={() => {
-          setQuery("");
-          setActive(0);
-        }}
-        onChange={(e) => {
-          setQuery(e.target.value);
-          setActive(0);
-        }}
-        onBlur={(e) => {
-          if (!e.currentTarget.parentElement?.contains(e.relatedTarget))
-            setQuery(null);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            e.preventDefault();
-            setQuery(null);
+      <div className="sheet-athlete-field">
+        <SearchInput
+          role="combobox"
+          aria-label={label}
+          aria-autocomplete="list"
+          aria-expanded={query !== null}
+          aria-controls={listId}
+          aria-activedescendant={
+            query !== null && matches[active]
+              ? `${listId}-${active}`
+              : undefined
           }
-          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-            e.preventDefault();
-            setQuery((q) => q ?? "");
-            setActive((i) =>
-              Math.max(
-                0,
-                Math.min(
-                  matches.length - 1,
-                  i + (e.key === "ArrowDown" ? 1 : -1),
+          className={
+            showRegistration ? "sheet-athlete-input-with-reg" : undefined
+          }
+          disabled={disabled}
+          value={query ?? value}
+          placeholder="Buscar por nome ou registro"
+          autoComplete="off"
+          onFocus={() => {
+            setQuery("");
+            setActive(0);
+          }}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setActive(0);
+          }}
+          onBlur={(e) => {
+            if (
+              !e.currentTarget
+                .closest(".sheet-athlete-picker")
+                ?.contains(e.relatedTarget)
+            )
+              setQuery(null);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.preventDefault();
+              setQuery(null);
+            }
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+              e.preventDefault();
+              setQuery((q) => q ?? "");
+              setActive((i) =>
+                Math.max(
+                  0,
+                  Math.min(
+                    matches.length - 1,
+                    i + (e.key === "ArrowDown" ? 1 : -1),
+                  ),
                 ),
-              ),
-            );
-          }
-          if (e.key === "Enter" && query !== null) {
-            e.preventDefault();
-            if (matches[active]) pick(matches[active].id);
-          }
-        }}
-      />
+              );
+            }
+            if (e.key === "Enter" && query !== null) {
+              e.preventDefault();
+              if (matches[active]) pick(matches[active].id);
+            }
+          }}
+        />
+        {showRegistration && (
+          <span
+            className="sheet-athlete-reg"
+            title={`Registro: ${registration}`}
+          >
+            {registration}
+          </span>
+        )}
+      </div>
       {query !== null && (
         <div
+          ref={listboxRef}
           role="listbox"
           id={listId}
           aria-label={label + " disponíveis"}
@@ -170,19 +208,31 @@ function AthletePicker({
               <button
                 type="button"
                 role="option"
-                aria-label={c.person.name}
+                className="sheet-athlete-option"
+                aria-label={
+                  c.federationRegistration
+                    ? `${c.person.name} · registro ${c.federationRegistration}`
+                    : c.person.name
+                }
                 aria-selected={i === active}
                 key={c.id}
                 id={`${listId}-${i}`}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => pick(c.id)}
               >
-                {c.person.name}
-                {c.jersey !== null && <small> · #{c.jersey}</small>}
+                <span className="sheet-athlete-option-main">
+                  {c.person.name}
+                  {c.jersey !== null && <small> · #{c.jersey}</small>}
+                </span>
+                {c.federationRegistration && (
+                  <span className="sheet-athlete-option-reg">
+                    {c.federationRegistration}
+                  </span>
+                )}
               </button>
             ))
           ) : (
-            <p>Nenhum atleta disponível.</p>
+            <p className="sheet-athlete-empty">Nenhum atleta disponível.</p>
           )}
         </div>
       )}
@@ -227,14 +277,31 @@ export function SheetPreparation({
       {(["home", "away"] as const).map((side) => {
         const letter = side === "home" ? "A" : "B",
           c = context.sides[side],
-          rows = d.participants.filter((p) => p.side === side).sort(shirtOrder),
+          rows = d.participants.filter((p) => p.side === side),
           reg = side === "home" ? game.home : game.away,
-          staff = d.staff[side];
+          staff = d.staff[side],
+          duplicates = duplicateJerseysForSide(d.participants, side),
+          duplicateSet = new Set(duplicates),
+          missingJerseys = rows.some((p) => !p.jersey),
+          startersCount = rows.filter((p) => p.starter).length,
+          captainRow = staff.captainRosterEntryId
+            ? rows.find((p) => p.rosterEntryId === staff.captainRosterEntryId)
+            : undefined;
         const name = (id: string) =>
           c.roster.find((r) => r.id === id)?.person.name ??
           snapshot?.participants.find((r) => r.rosterEntryId === id)?.person
             .name ??
           "Atleta relacionado";
+        const registrationOf = (id: string) => {
+          const fromRoster = c.roster.find((r) => r.id === id);
+          if (fromRoster) return fromRoster.federationRegistration ?? null;
+          const personId = snapshot?.participants.find(
+            (r) => r.rosterEntryId === id,
+          )?.person.id;
+          return (
+            (personId && context.federationRegistrations?.[personId]) || null
+          );
+        };
         const update = (
           id: string,
           patch: Partial<PersistedSheet["participants"][number]>,
@@ -265,6 +332,13 @@ export function SheetPreparation({
               </p>
             </section>
           );
+        const isLaterSuggestion =
+          !!c.previous?.date && !!game.date && c.previous.date > game.date;
+        const sourceLabel = snapshot
+          ? "Preparação salva deste jogo."
+          : c.previous
+            ? `${isLaterSuggestion ? "Sugestão da súmula salva mais próxima" : "Sugestão da última súmula salva"}${c.previous.date ? " · " + formatBrDate(c.previous.date) : ""}, versão ${c.previous.version}.`
+            : "Primeiro jogo: elenco preenchido por camisa.";
         return (
           <section
             className="sheet-team-card"
@@ -274,14 +348,34 @@ export function SheetPreparation({
             <h4>
               Equipe {letter} · {reg.name}
             </h4>
-            <p className="sheet-source">
-              {snapshot
-                ? "Preparação salva deste jogo."
-                : c.previous
-                  ? `Sugestão da última súmula salva${c.previous.date ? " · " + c.previous.date : ""}, versão ${c.previous.version}.`
-                  : "Primeiro jogo: elenco preenchido por camisa."}{" "}
-              {rows.filter((p) => p.starter).length}/5 titulares.
-            </p>
+            <div className="sheet-source">
+              <p className="sheet-source-origin">{sourceLabel}</p>
+              <div className="sheet-source-metrics">
+                <span>{rows.length}/12 relacionados</span>
+                <span
+                  className={
+                    startersCount !== 5 ? "sheet-source-warn" : undefined
+                  }
+                >
+                  {startersCount}/5 titulares
+                </span>
+                <span className={!captainRow ? "sheet-source-warn" : undefined}>
+                  {captainRow
+                    ? `Capitão: ${captainRow.jersey ? `#${captainRow.jersey}` : name(captainRow.rosterEntryId)}`
+                    : "Sem capitão"}
+                </span>
+                {duplicates.length > 0 && (
+                  <span className="sheet-source-danger">
+                    {duplicates.length === 1
+                      ? `Camisa ${duplicates[0]} duplicada`
+                      : `Camisas ${duplicates.join(", ")} duplicadas`}
+                  </span>
+                )}
+                {missingJerseys && (
+                  <span className="sheet-source-danger">Falta camisa</span>
+                )}
+              </div>
+            </div>
             <table
               className="sheet-preparation-table"
               aria-label={`Preparação equipe ${letter}`}
@@ -303,12 +397,17 @@ export function SheetPreparation({
                   const row = rows[i],
                     id = row?.rosterEntryId,
                     currentName = row ? name(row.rosterEntryId) : "",
+                    currentRegistration = row
+                      ? registrationOf(row.rosterEntryId)
+                      : null,
                     hasActions =
                       !!row &&
                       d.events.some(
                         (e) =>
                           e.side === side &&
-                          (e.target === row.jersey ||
+                          ((e.playerRosterEntryId
+                            ? e.playerRosterEntryId === id
+                            : e.target === row.jersey) ||
                             (!staff.coachStaffEntryId &&
                               staff.captainRosterEntryId === id &&
                               ["B", "C"].includes(e.target))),
@@ -320,6 +419,8 @@ export function SheetPreparation({
                       jersey: c.lastJerseys[r.id] ?? r.jersey,
                     }))
                     .sort(shirtOrder);
+                  const jerseyConflict =
+                    !!row && (!row.jersey || duplicateSet.has(row.jersey));
                   return (
                     <tr key={id ?? `empty-${i}`}>
                       <td>
@@ -327,6 +428,7 @@ export function SheetPreparation({
                           <JerseyField
                             label={`Camisa de ${currentName}`}
                             value={row.jersey}
+                            conflict={jerseyConflict}
                             disabled={disabled}
                             onCommit={(jersey) => {
                               if (
@@ -335,6 +437,7 @@ export function SheetPreparation({
                                     d,
                                     row.rosterEntryId,
                                     jersey,
+                                    { allowDuplicate: true },
                                   ),
                                 )
                               )
@@ -349,6 +452,7 @@ export function SheetPreparation({
                         <AthletePicker
                           label={`Atleta ${letter} vaga ${i + 1}`}
                           value={currentName}
+                          registration={currentRegistration}
                           candidates={candidates}
                           disabled={
                             disabled || !!snapshot?.confirmed || hasActions
@@ -359,24 +463,24 @@ export function SheetPreparation({
                               (r) => r.id === selected,
                             );
                             if (!candidate) return;
-                            const remaining = d.participants.filter(
-                              (p) => p.rosterEntryId !== id,
-                            );
+                            const nextEntry = {
+                              rosterEntryId: selected,
+                              side,
+                              jersey:
+                                c.lastJerseys[selected] ??
+                                candidate.jersey ??
+                                "",
+                              starter: false,
+                              played: false,
+                            };
+                            const nextParticipants = id
+                              ? d.participants.map((p) =>
+                                  p.rosterEntryId === id ? nextEntry : p,
+                                )
+                              : [...d.participants, nextEntry];
                             onChange({
                               ...d,
-                              participants: [
-                                ...remaining,
-                                {
-                                  rosterEntryId: selected,
-                                  side,
-                                  jersey:
-                                    c.lastJerseys[selected] ??
-                                    candidate.jersey ??
-                                    "",
-                                  starter: false,
-                                  played: false,
-                                },
-                              ],
+                              participants: nextParticipants,
                               staff: {
                                 ...d.staff,
                                 [side]: {
