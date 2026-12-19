@@ -325,7 +325,9 @@ function teamBlock(
   completed = t.periods.length,
 ) {
   // A partial sheet leaves open what can still be filled in.
-  const closing = played && !partial;
+  // In a W.O., the present team's unused foul boxes (starters and coaches)
+  // are closed, while the absent team stays open under "AUSENTE".
+  const closing = !partial && !t.absent;
   c.text(`Equipe ${t.label}:`, LEFT + 3, top + 6, 9, { bold: true });
   c.text(t.name, LEFT + 53, top + 6, 9, {
     bold: true,
@@ -486,7 +488,7 @@ function teamBlock(
     }
   }
   const sy = gy + ROW * (lines + 1);
-  staffRow(c, "Técnico", t.coach, sy, staffX, foulW, right, closing);
+  staffRow(c, "Técnico", t.coach, sy, staffX, foulW, right, closing, absent);
   staffRow(
     c,
     "Ass. Técnico",
@@ -496,6 +498,7 @@ function teamBlock(
     foulW,
     right,
     closing,
+    absent,
   );
   const bottom = sy + ROW * 2;
   // Section contours, as on the paper form: the foul boxes are framed, and
@@ -591,7 +594,8 @@ function staffRow(
   foulsX: number,
   foulW: number,
   right: number,
-  played: boolean,
+  closing: boolean,
+  absent: boolean,
 ) {
   c.rect(LEFT, y, LEFT_W, ROW);
   c.line(foulsX, y, foulsX, y + ROW);
@@ -601,7 +605,7 @@ function staffRow(
   const mid = y + ROW / 2;
   const nameX = LEFT + 46;
   if (!row.name) {
-    c.line(nameX + 2, mid, right - 2, mid, 0.9, BLUE);
+    if (!absent) c.line(nameX + 2, mid, right - 2, mid, 0.9, BLUE);
     return;
   }
   c.text(row.name, nameX, mid, 6.5, {
@@ -610,7 +614,8 @@ function staffRow(
     maxWidth: foulsX - nameX - 3,
   });
   foulCells(c, row.fouls, 3, foulsX, y, foulW);
-  if (played) closeFouls(c, Math.min(row.fouls.length, 3), 3, foulsX, y, foulW);
+  if (closing)
+    closeFouls(c, Math.min(row.fouls.length, 3), 3, foulsX, y, foulW);
 }
 
 // Running score: 4 groups of 40 rows, each group [A jersey | A | B | B jersey].
@@ -623,6 +628,7 @@ function runningScore(
   running: { home: RunningMark[]; away: RunningMark[] },
   offset: number,
   scorelessStart: PrintModel["scorelessStart"],
+  partial = false,
 ) {
   c.text("CONTAGEM DE PONTOS", RS_X + RS_W / 2, RS_TOP + 5, 8, {
     bold: true,
@@ -726,17 +732,24 @@ function runningScore(
           y = top + RS_ROW + 0.8 + k * 1.9;
         c.line(x1, y, x1 + groupW / 2, y, 1.6, color(lineInk));
       });
-    // A team that never scored closes its first column.
-    if (running[side].length === 0 && offset === 0) {
+    // A team that never scored closes its first column with two horizontal
+    // closing strokes at the top before the diagonal.
+    if (running[side].length === 0 && offset === 0 && !partial) {
       const gx = half(RS_X);
-      c.line(
-        gx + 1,
-        top + RS_ROW + 1,
-        gx + groupW / 2 - 1,
-        bottom - 1,
-        1.2,
-        BLUE,
-      );
+      const existing = scorelessStart[side];
+      const base = top + RS_ROW + 0.8;
+      let lastY: number;
+      if (existing.length > 0) {
+        const endInk = color(existing[existing.length - 1]);
+        lastY = base + existing.length * 1.9;
+        c.line(gx, lastY, gx + groupW / 2, lastY, 1.6, endInk);
+      } else {
+        const firstY = top + RS_ROW;
+        c.line(gx, firstY, gx + groupW / 2, firstY, 1.4, BLUE);
+        lastY = firstY + 2.4;
+        c.line(gx, lastY, gx + groupW / 2, lastY, 1.4, BLUE);
+      }
+      c.line(gx + 1, lastY + 1.2, gx + groupW / 2 - 1, bottom - 1, 1.2, BLUE);
     }
   }
   return bottom;
@@ -1008,7 +1021,7 @@ export async function renderScoresheetPdf(
     teamBlock(c, t, top, played, m.partial, m.completedPeriods);
   const aEnd = block(m.teams.home, 122);
   const bEnd = block(m.teams.away, aEnd + 6);
-  const rsEnd = runningScore(c, m.running, 0, m.scorelessStart);
+  const rsEnd = runningScore(c, m.running, 0, m.scorelessStart, m.partial);
   footer(c, m, Math.max(bEnd, rsEnd) + 6);
   c.rect(M - 4, 14, W - 2 * M + 8, H - 28, THICK);
   // Scores above 160 continue on another sheet with only the running score.
@@ -1016,10 +1029,10 @@ export async function renderScoresheetPdf(
   for (let offset = 160; played && offset < max; offset += 160) {
     const extra = new Canvas(pdf.addPage([W, H]), fonts);
     header(extra, m, logo, m.partial ? "SÚMULA PARCIAL" : "SÚMULA");
-    runningScore(extra, m.running, offset, m.scorelessStart);
+    runningScore(extra, m.running, offset, m.scorelessStart, m.partial);
     extra.rect(M - 4, 14, W - 2 * M + 8, H - 28, THICK);
   }
-  scoutPage(new Canvas(pdf.addPage([W, H]), fonts), m, logo);
+  if (played) scoutPage(new Canvas(pdf.addPage([W, H]), fonts), m, logo);
   return pdf.save();
 }
 

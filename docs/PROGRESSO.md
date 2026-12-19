@@ -2,6 +2,13 @@
 
 Atualizado em 19/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
 
+## Publicação de W.O. e fechamento da súmula em PDF — 19/12/2026
+
+- Branch `fix/wo-publicacao-sumula-pdf`: em **Salvamento e publicação** da súmula, jogos com equipe ausente passam a exibir **Salvar rascunho** e **Salvar e publicar** (ou **Salvar e republicar** quando há nova edição ou versão do jogo atualizada), gravando o rascunho, registrando/atualizando a decisão de W.O. e publicando a visibilidade do jogo quando estava em rascunho privado (`draft` → `published`), mantendo W.O. fora de `public.published_games` e das estatísticas dos atletas.
+- Lista administrativa de jogos (`private.list_admin_games_filtered`, migration `20261219141557_admin_wo_game_listing` aplicada em `nizmasjddyrhmevvfviz`) passa a exibir o placar da regra de W.O. (`20 × 0` / `0 × 20`) e situação **W.O.** (e **Decisão** em vitórias administrativas), conferido somente leitura no jogo 19 (`51b280d3-efd5-4e7e-b52f-d238ec859e26`: `decision: "wo"`, `score: { home: 0, away: 20 }`, sem novos alertas nos advisors).
+- PDF da súmula de W.O. (`src/scoresheet/print-pdf.ts`): inclui os dois traços horizontais de fechamento no início da contagem de pontos antes da diagonal, fecha os campos de faltas de titulares e comissão da equipe presente, mantém abertos os campos de técnico/assistente da equipe ausente e não gera a página de scout (1 página).
+- Gate local (`npm run gate`) e 64 testes Playwright (`sheet`, `sheet-desktop`, `finalization`, `games`, `admin-accessibility`) PASS. Publicação do `admin` via merge na `main` após CI verde; `preview` preservado.
+
 ## UX da preparação da súmula — 19/12/2026
 
 - Branch `feat/preparacao-sumula-ux`, [PR #101](https://github.com/renato-lucindo/next/pull/101). Permite camisas duplicadas temporariamente em **Preparar relacionados e comissão** (inclusive com ações já lançadas, preservando `playerRosterEntryId`), com destaque visual e bloqueio explícito ao avançar/salvar até a correção.

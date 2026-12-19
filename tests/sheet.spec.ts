@@ -1477,7 +1477,7 @@ test("a late historical response cannot replace the selected newer version", asy
   ).toHaveCount(0);
 });
 
-test("W.O.: relaciona só a equipe presente e registra a decisão sem placar", async ({
+test("W.O.: relaciona só a equipe presente e publica a decisão sem placar", async ({
   page,
 }) => {
   const f = await fixture(page);
@@ -1493,19 +1493,31 @@ test("W.O.: relaciona só a equipe presente e registra a decisão sem placar", a
     history: [] as Record<string, unknown>[],
     hasMore: false,
   };
+  let visibility = {
+    gameId: tid(80),
+    disputeId: tid(3),
+    version: 1,
+    gameVersion: 1,
+    publicationVersion: 0,
+    visibility: "draft" as "draft" | "published",
+    reason: "Jogo criado como rascunho",
+    savedAt: "2026-10-23T22:00:00Z",
+  };
   const sent: Record<string, unknown>[] = [];
+  const visibilitySent: Record<string, unknown>[] = [];
   await page.route(`**/api/games/${tid(80)}/occurrence`, async (route) => {
     if (route.request().method() === "GET")
       return route.fulfill({ json: state });
     const c = route.request().postDataJSON() as Record<string, unknown>;
     sent.push(c);
     const savedAt = "2026-10-23T23:00:00Z";
+    const nextVersion = Number(c.expectedVersion) + 1;
     state.head = {
       id: c.occurrenceId,
       disputeId: tid(3),
       gameId: tid(80),
-      version: 1,
-      gameVersion: 1,
+      version: nextVersion,
+      gameVersion: state.gameVersion,
       publicationVersion: 0,
       regulationVersion: 0,
       contextFingerprint: state.contextFingerprint,
@@ -1517,7 +1529,7 @@ test("W.O.: relaciona só a equipe presente e registra a decisão sem placar", a
     state.history = [
       {
         id: c.occurrenceId,
-        version: 1,
+        version: nextVersion,
         reason: c.reason,
         actorId: tid(9),
         savedAt,
@@ -1530,10 +1542,42 @@ test("W.O.: relaciona só a equipe presente e registra a decisão sem placar", a
         disputeId: tid(3),
         gameId: tid(80),
         occurrenceId: c.occurrenceId,
-        version: 1,
+        version: nextVersion,
         savedAt,
         contextFingerprint: state.contextFingerprint,
       },
+    });
+  });
+  await page.route(`**/api/games/${tid(80)}/visibility`, async (route) => {
+    if (route.request().method() === "GET")
+      return route.fulfill({ json: visibility });
+    const c = route.request().postDataJSON() as Record<string, unknown>;
+    visibilitySent.push(c);
+    visibility = {
+      ...visibility,
+      version: Number(c.expectedVersion) + 1,
+      visibility: c.visibility as "draft" | "published",
+      reason: String(c.reason),
+      savedAt: "2026-10-23T23:01:00Z",
+    };
+    return route.fulfill({
+      json: {
+        commandId: c.commandId,
+        gameId: tid(80),
+        version: visibility.version,
+        visibility: visibility.visibility,
+        savedAt: visibility.savedAt,
+      },
+    });
+  });
+  await page.route("**/foundation.html", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      body: (await response.text()).replace(
+        "<head>",
+        '<head><meta name="bb-flexible-competition" content="true">',
+      ),
     });
   });
   await open(page);
@@ -1553,9 +1597,15 @@ test("W.O.: relaciona só a equipe presente e registra a decisão sem placar", a
   ).toHaveCount(0);
   await page.getByLabel("Titular Atleta home 0", { exact: true }).check();
   await page
-    .getByRole("button", { name: "Registrar W.O.", exact: true })
+    .getByRole("button", { name: "Salvar e publicar", exact: true })
     .click();
   await expect(page.getByText(/Jogo decidido por W\.O\./u)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Salvar e republicar", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Ver classificação pública", exact: true }),
+  ).toBeVisible();
   const doc = f.snapshot()!.document;
   expect(doc.participants.length).toBeGreaterThan(0);
   expect(doc.participants.every((p) => p.side === "home")).toBe(true);
@@ -1564,5 +1614,10 @@ test("W.O.: relaciona só a equipe presente e registra a decisão sem placar", a
   expect(sent[0]).toMatchObject({
     effect: { kind: "wo", winnerRegistrationId: home.id },
     expectedRegulationVersion: 0,
+  });
+  expect(visibilitySent).toHaveLength(1);
+  expect(visibilitySent[0]).toMatchObject({
+    gameId: tid(80),
+    visibility: "published",
   });
 });
