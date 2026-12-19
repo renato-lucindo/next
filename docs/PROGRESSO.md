@@ -13,8 +13,8 @@ Atualizado em 19/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-3
 
 - Branch `feat/preparacao-sumula-ux`, [PR #101](https://github.com/renato-lucindo/next/pull/101). Permite camisas duplicadas temporariamente em **Preparar relacionados e comissão** (inclusive com ações já lançadas, preservando `playerRosterEntryId`), com destaque visual e bloqueio explícito ao avançar/salvar até a correção.
 - Número de registro federativo visível no canto direito da barra de busca dos atletas (alinhado) e pesquisável no combobox; sugestão de escalação/titulares/capitão/comissão/camisas ajustada para buscar a súmula salva mais próxima da data do jogo (também cobrindo lançamentos retroativos de jogos anteriores).
-- Melhorias de UX: cabeçalhos em linha única (`Titular`, `Capitão`, `Entrou`), ordem estável das linhas durante edição, seleção automática do campo de camisa ao focar, resumo de prontidão por equipe, data do jogo no cabeçalho, Desfazer/Refazer na preparação e alinhamento do rodapé da comissão.
-- Migration `20261219063651_sheet_preparation_ux` aplicada em `nizmasjddyrhmevvfviz` (conferida somente leitura nos 20 jogos mais antigos: 20/20 com sugestão, 19/20 com registro federativo, `anon` negado, sem novos alertas nos advisors).
+- Melhorias de UX: cabeçalhos em linha única (`Titular`, `Capitão`, `Entrou`), reordenação automática por camisa (`0, 1…99, 00`) mantida durante edição, seleção automática do campo de camisa ao focar, resumo de prontidão por equipe, data do jogo no cabeçalho, Desfazer/Refazer na preparação e alinhamento do rodapé da comissão.
+- Migration `20261219063651_sheet_preparation_ux` aplicada em `nizmasjddyrhmevvfviz` (conferida somente leitura nos 20 jogos mais antigos: 20/20 com sugestão, 19/20 com registro federativo, `anon` negado, sem novos alertas nos advisors). PR #101 integrada em `644176d`; correção de reordenação por camisa em `fix/ordenacao-camisa-preparacao`.
 
 ## W.O. pela súmula — 19/12/2026
 
