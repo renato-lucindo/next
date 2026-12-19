@@ -189,6 +189,17 @@ export class SupabaseCompetitionSetups {
       projection,
     });
   }
+  /** W.O. rule of the flexible setup, when the dispute has one. */
+  async occurrenceRules(token: string, disputeId: string) {
+    const state = await this.rpc(
+      "get_competition_setup",
+      { p_dispute_id: z.uuid().parse(disputeId) },
+      competitionSetupStateSchema,
+      token,
+    );
+    if (state.disputeId !== disputeId) throw unavailable();
+    return state.document?.occurrenceRules ?? null;
+  }
   async save(token: string, input: SaveCompetitionSetup) {
     const command = saveCompetitionSetupSchema.parse(input);
     const r = await this.rpc(

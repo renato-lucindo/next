@@ -198,6 +198,8 @@ type Props = {
   onChange: (d: PersistedSheet) => boolean;
   onError: (message: string) => void;
   onManage: (side: Side) => void;
+  /** Team absent in a game decided by W.O.: it gets no players or staff. */
+  absent?: Side | null;
 };
 export function SheetPreparation({
   document: d,
@@ -208,6 +210,7 @@ export function SheetPreparation({
   onChange,
   onError,
   onManage,
+  absent = null,
 }: Props) {
   const selectedPeople = new Set(
     d.participants.flatMap((p) => {
@@ -247,6 +250,21 @@ export function SheetPreparation({
             ...d,
             staff: { ...d.staff, [side]: { ...staff, ...patch } },
           });
+        if (side === absent)
+          return (
+            <section
+              className="sheet-team-card"
+              key={side}
+              aria-label={`Preparação da equipe ${letter}`}
+            >
+              <h4>
+                Equipe {letter} · {reg.name}
+              </h4>
+              <p className="sheet-source">
+                Equipe ausente (W.O.): não há atletas nem comissão a relacionar.
+              </p>
+            </section>
+          );
         return (
           <section
             className="sheet-team-card"

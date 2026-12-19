@@ -4,6 +4,7 @@ import { invalidSession } from "../access/vault";
 import { HttpError } from "../server/http";
 import type { Database } from "../server/database.types";
 import { SupabaseRegulations } from "./provider";
+import { SupabaseCompetitionSetups } from "./setup-provider";
 import {
   previewRegulationDefinition,
   type RegulationState,
@@ -135,6 +136,7 @@ function priorGames(s: RegulationState, rid: string) {
 }
 export class SupabaseDecisions {
   private readonly regulations: SupabaseRegulations;
+  private readonly setups: SupabaseCompetitionSetups;
   constructor(
     private readonly config: { url: string; key: string },
     private readonly send: (
@@ -143,6 +145,7 @@ export class SupabaseDecisions {
     ) => Promise<Response> = (url, init) => fetch(url, init),
   ) {
     this.regulations = new SupabaseRegulations(config, send);
+    this.setups = new SupabaseCompetitionSetups(config, send);
   }
   async getOccurrence(token: string, gameId: string, start = 0) {
     gameId = uuid(gameId);
@@ -256,10 +259,23 @@ export class SupabaseDecisions {
       )
         throw unavailable();
     } else if (active) throw unavailable();
-    if (c.effect?.kind === "wo" && !r.definition?.occurrenceRules.wo)
-      throw new HttpError(400, "wo_rule_required", messages.wo_rule_required);
-    const before = calculate(r),
-      next = structuredClone(r);
+    let base: RegulationState = r;
+    if (c.effect?.kind === "wo" && !r.definition?.occurrenceRules.wo) {
+      // Flexible competitions keep the W.O. rule in their setup; the
+      // database applies the same fallback when saving.
+      const rules = await this.setups.occurrenceRules(token, c.disputeId);
+      if (!rules?.wo)
+        throw new HttpError(400, "wo_rule_required", messages.wo_rule_required);
+      base = {
+        ...r,
+        definition: {
+          ...(r.definition ?? emptyDefinition()),
+          occurrenceRules: rules,
+        },
+      } as RegulationState;
+    }
+    const before = calculate(base),
+      next = structuredClone(base);
     next.context.occurrences = next.context.occurrences.filter(
       (o) => o.gameId !== c.gameId,
     );
