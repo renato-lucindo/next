@@ -259,21 +259,10 @@ export class SupabaseDecisions {
       )
         throw unavailable();
     } else if (active) throw unavailable();
-    let base: RegulationState = r;
-    if (c.effect?.kind === "wo" && !r.definition?.occurrenceRules.wo) {
-      // Flexible competitions keep the W.O. rule in their setup; the
-      // database applies the same fallback when saving.
-      const rules = await this.setups.occurrenceRules(token, c.disputeId);
-      if (!rules?.wo)
-        throw new HttpError(400, "wo_rule_required", messages.wo_rule_required);
-      base = {
-        ...r,
-        definition: {
-          ...(r.definition ?? emptyDefinition()),
-          occurrenceRules: rules,
-        },
-      } as RegulationState;
-    }
+    const base =
+      c.effect?.kind === "wo" ? await this.withSetupWoRule(token, r) : r;
+    if (c.effect?.kind === "wo" && !base.definition?.occurrenceRules.wo)
+      throw new HttpError(400, "wo_rule_required", messages.wo_rule_required);
     const before = calculate(base),
       next = structuredClone(base);
     next.context.occurrences = next.context.occurrences.filter(
@@ -327,7 +316,11 @@ export class SupabaseDecisions {
       s.contextFingerprint !== c.expectedContextFingerprint
     )
       throw conflict("context_conflict");
-    const r = await this.source(token, c.disputeId, s);
+    const source = await this.source(token, c.disputeId, s);
+    // W.O. decided under the flexible setup rule count as prior results too.
+    const r = source.context.occurrences.some((o) => o.effect.kind === "wo")
+      ? await this.withSetupWoRule(token, source)
+      : source;
     const active = r.context.withdrawals.find(
       (w) => w.registrationId === c.registrationId,
     );
@@ -392,12 +385,32 @@ export class SupabaseDecisions {
       baseVersion: c.expectedVersion,
       regulationVersion: r.version,
       contextFingerprint: r.contextFingerprint,
-      definition: r.definition,
-      before: projection(before, r),
-      after: projection(after, r),
+      definition: source.definition,
+      before: projection(before, source),
+      after: projection(after, source),
       requiresImpact: s.previousGameIds.length > 0 || s.head !== null,
       affected: { before: affected(before, ids), after: affected(after, ids) },
     });
+  }
+  /**
+   * Flexible competitions keep the W.O. rule in their setup instead of a
+   * regulation; the database applies the same fallback. The result is only
+   * used for calculations, never returned as the regulation definition.
+   */
+  private async withSetupWoRule(
+    token: string,
+    r: RegulationState,
+  ): Promise<RegulationState> {
+    if (r.definition?.occurrenceRules.wo) return r;
+    const rules = await this.setups.occurrenceRules(token, r.disputeId);
+    if (!rules?.wo) return r;
+    return {
+      ...r,
+      definition: {
+        ...(r.definition ?? emptyDefinition()),
+        occurrenceRules: rules,
+      },
+    } as RegulationState;
   }
   async saveOccurrence(token: string, input: unknown) {
     const c = saveGameOccurrenceSchema.safeParse(input);

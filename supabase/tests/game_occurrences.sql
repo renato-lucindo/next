@@ -138,6 +138,7 @@ do $$begin if to_regclass('private.competition_setups') is not null then
  set local role authenticated;
  perform pg_temp.pu_assert(public.save_game_occurrence(pg_temp.oc_command(45,1,jsonb_build_object('kind','wo','winnerRegistrationId',(select home_registration_id from public.games where id=pg_temp.pu_id(607))),pg_temp.pu_id(607)))->'version'='2','WO uses the flexible setup rule when no regulation exists');
  reset role;
+ perform pg_temp.pu_assert(pg_temp.pu_id(607)=any(private.withdrawal_prior_games(g.home_registration_id,g.dispute_id)),'setup-rule WO counts as a prior result for withdrawals') from public.games g where g.id=pg_temp.pu_id(607);
 end if;end$$;
 set local role authenticated;
 select public.get_game_occurrence_state(pg_temp.pu_id(600)) as additional_occurrence_state;

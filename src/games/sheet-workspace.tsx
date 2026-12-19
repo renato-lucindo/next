@@ -563,7 +563,9 @@ export function GameSheetWorkspace(props: Props) {
     }
   }
   function changeAbsent(side: Side | null, strip = true) {
-    if (side && strip && d) {
+    // A confirmed sheet keeps its participants: the W.O. decision replaces
+    // its result without rewriting the confirmed source.
+    if (side && strip && d && !snapshot?.confirmed) {
       if (d.events.length) {
         setError(
           "Exclua as ações lançadas antes de registrar o jogo como W.O.",
