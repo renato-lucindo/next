@@ -65,6 +65,8 @@ it("preserves captain-coach and no-assistant choices from the source instead of 
   expect(suggestPreparation(c).staff.home.coachStaffEntryId).toBeNull();
   h.previous.coachPersonId = id(901);
   expect(suggestPreparation(c).staff.home.assistantStaffEntryId).toBeNull();
+  h.previous.coachPersonId = id(903);
+  expect(suggestPreparation(c).staff.home.coachStaffEntryId).toBe(id(902));
 });
 it("first game automatically relates eleven, leaves the twelfth empty and does not invent roles", () => {
   const r = suggestPreparation(context());

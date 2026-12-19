@@ -6,7 +6,12 @@ import {
   toEngineSheet,
   validatePersistedSheet,
 } from "./sheet-contract";
-import { changeSheetJersey, identifyPlayerEvents } from "./sheet-identity";
+import {
+  changeSheetJersey,
+  duplicateJerseysForSide,
+  identifyPlayerEvents,
+  preparationJerseyError,
+} from "./sheet-identity";
 import { authorAction } from "./sheet-event-author";
 
 const id = (n: number) =>
@@ -131,6 +136,33 @@ describe.each([undefined, 2] as const)(
       const next = changeSheetJersey(d, id(1), "12");
       expect(next.events.at(-1)).toEqual(d.events.at(-1));
       expect(aggregate(toEngineSheet(next)).errors).toEqual([]);
+    });
+    it("allows direct two-step jersey swaps with allowDuplicate while reporting conflict until resolved", () => {
+      const d = sample(version);
+      const mid = changeSheetJersey(d, id(1), "00", { allowDuplicate: true });
+      expect(duplicateJerseysForSide(mid.participants, "home")).toEqual(["00"]);
+      expect(preparationJerseyError(mid, "lançar ações")).toContain(
+        "Camisa 00 duplicada na equipe A",
+      );
+      expect(() => validatePersistedSheet(mid)).toThrow();
+      const swapped = changeSheetJersey(mid, id(2), "0", {
+        allowDuplicate: true,
+      });
+      expect(duplicateJerseysForSide(swapped.participants, "home")).toEqual([]);
+      expect(preparationJerseyError(swapped, "lançar ações")).toBeNull();
+      expect(() => validatePersistedSheet(swapped)).not.toThrow();
+      const totals = aggregate(toEngineSheet(swapped));
+      expect(totals.errors).toEqual([]);
+      expect(totals.players.find((p) => p.actorId === id(1))).toMatchObject({
+        jersey: "00",
+        points: 2,
+        fouls: 1,
+      });
+      expect(totals.players.find((p) => p.actorId === id(2))).toMatchObject({
+        jersey: "0",
+        points: 3,
+        fouls: 0,
+      });
     });
   },
 );

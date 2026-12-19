@@ -54,7 +54,8 @@ export function suggestPreparation(
     const heads = c.staff.filter((s) => s.role === "head"),
       assistants = c.staff;
     const coach = previous
-      ? heads.find((s) => s.personId === previous.coachPersonId)
+      ? (heads.find((s) => s.personId === previous.coachPersonId) ??
+        c.staff.find((s) => s.personId === previous.coachPersonId))
       : heads.length === 1
         ? heads[0]
         : undefined;

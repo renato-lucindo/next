@@ -9,7 +9,7 @@ import { api, ApiFailure, isSessionFailure } from "../competition/api";
 import { aggregate, periodLabel, type Side } from "../domain/scoresheet";
 import { deleteAction } from "../scoresheet/actions";
 import { authorAction } from "./sheet-event-author";
-import { identifyPlayerEvents } from "./sheet-identity";
+import { identifyPlayerEvents, preparationJerseyError } from "./sheet-identity";
 import { SheetPreparation } from "./sheet-preparation";
 import { SheetLiveTables, SheetPartials } from "./sheet-live-tables";
 import { SheetActionHistory } from "./sheet-action-history";
@@ -409,7 +409,10 @@ export function GameSheetWorkspace(props: Props) {
     preparationOpen,
     helpOpen,
   ]);
-  function mutate(next: PersistedSheet) {
+  function mutate(
+    next: PersistedSheet,
+    options?: { allowDuplicateJerseys?: boolean },
+  ) {
     if (locked || !history) return false;
     try {
       if (snapshot?.confirmed) {
@@ -427,7 +430,10 @@ export function GameSheetWorkspace(props: Props) {
             "Os relacionados confirmados não podem ser alterados. Corrija somente a camisa do mesmo atleta.",
           );
       }
-      const document = next.events.length ? validatePersistedSheet(next) : next;
+      const document =
+        next.events.length && !options?.allowDuplicateJerseys
+          ? validatePersistedSheet(next)
+          : next;
       setHistory({
         present: document,
         past: [...history.past.slice(-49), history.present],
@@ -546,6 +552,8 @@ export function GameSheetWorkspace(props: Props) {
     }
   }
   function preparationProblem(doc: PersistedSheet): string | null {
+    const jerseyProblem = preparationJerseyError(doc, "lançar ações");
+    if (jerseyProblem) return jerseyProblem;
     try {
       assertStartingFive(toEngineSheet(doc));
       validatePersistedSheet(doc);
@@ -593,6 +601,14 @@ export function GameSheetWorkspace(props: Props) {
       confirm: false as const,
       reason,
     };
+    const saveJerseyProblem = preparationJerseyError(
+      command.document,
+      "salvar",
+    );
+    if (saveJerseyProblem) {
+      setError(saveJerseyProblem);
+      return;
+    }
     try {
       validatePersistedSheet(command.document);
     } catch (e) {
@@ -849,9 +865,31 @@ export function GameSheetWorkspace(props: Props) {
         <>
           {preparationOpen && (
             <>
-              <h4 className="sheet-section-heading">
-                Preparar relacionados e comissão
-              </h4>
+              <div className="sheet-preparation-header">
+                <h4 className="sheet-section-heading">
+                  Preparar relacionados e comissão
+                </h4>
+                {(props.game.number !== null ||
+                  props.game.date ||
+                  props.game.time) && (
+                  <p className="sheet-preparation-meta">
+                    {[
+                      props.game.number !== null
+                        ? `Jogo #${props.game.number}`
+                        : null,
+                      props.game.date
+                        ? props.game.date.replace(
+                            /^(\d{4})-(\d{2})-(\d{2})$/u,
+                            "$3/$2/$1",
+                          )
+                        : null,
+                      props.game.time,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                )}
+              </div>
               {candidatesLoading && (
                 <p role="status">Carregando elencos e comissão…</p>
               )}
@@ -862,18 +900,64 @@ export function GameSheetWorkspace(props: Props) {
                   game={props.game}
                   snapshot={snapshot}
                   disabled={locked || candidatesLoading}
-                  onChange={mutate}
+                  onChange={(next) =>
+                    mutate(next, { allowDuplicateJerseys: true })
+                  }
                   onError={setError}
                   onManage={setAuxiliary}
                 />
               )}
-              <button
-                className="primary"
-                disabled={locked || candidatesLoading || !context}
-                onClick={() => void save(true)}
-              >
-                Concluir preparação e lançar ações
-              </button>
+              <div className="competition-actions sheet-preparation-actions">
+                <button
+                  type="button"
+                  className="primary"
+                  disabled={locked || candidatesLoading || !context}
+                  onClick={() => void save(true)}
+                >
+                  Concluir preparação e lançar ações
+                </button>
+                <button
+                  type="button"
+                  aria-label="Desfazer ajuste na preparação"
+                  disabled={locked || !history.past.length}
+                  onClick={() => {
+                    const last = history.past.at(-1);
+                    if (last) {
+                      setHistory({
+                        present: last,
+                        past: history.past.slice(0, -1),
+                        future: [...history.future, d],
+                      });
+                      setError("");
+                    }
+                  }}
+                >
+                  Desfazer
+                </button>
+                <button
+                  type="button"
+                  aria-label="Refazer ajuste na preparação"
+                  disabled={locked || !history.future.length}
+                  onClick={() => {
+                    const last = history.future.at(-1);
+                    if (last) {
+                      setHistory({
+                        present: last,
+                        past: [...history.past, d].slice(-50),
+                        future: history.future.slice(0, -1),
+                      });
+                      setError("");
+                    }
+                  }}
+                >
+                  Refazer
+                </button>
+                {preparationJerseyError(d, "lançar ações") && (
+                  <p className="sheet-preparation-blocker">
+                    {preparationJerseyError(d, "lançar ações")}
+                  </p>
+                )}
+              </div>
             </>
           )}
           <div hidden={preparationOpen}>

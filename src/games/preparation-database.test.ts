@@ -12,7 +12,11 @@ it.each(["zero", "upgrade"])(
       const files = (await readdir("supabase/migrations"))
         .filter((f) => f.endsWith(".sql"))
         .sort();
-      const added = files.filter((f) => f.endsWith("_sheet_preparation.sql"));
+      const added = files.filter(
+        (f) =>
+          f.endsWith("_sheet_preparation.sql") ||
+          f.endsWith("_sheet_preparation_ux.sql"),
+      );
       for (const f of files.filter(
         (f) => mode === "zero" || !added.includes(f),
       ))
@@ -32,10 +36,13 @@ it.each(["zero", "upgrade"])(
       const result = await db.query<{ context: unknown }>(
         "select public.get_game_sheet_preparation(pg_temp.sd_id(9)) context",
       );
+      const parsed = preparationContextSchema.parse(result.rows[0].context);
+      expect(parsed.sides.home.roster).toHaveLength(23);
       expect(
-        preparationContextSchema.parse(result.rows[0].context).sides.home
-          .roster,
-      ).toHaveLength(23);
+        parsed.sides.home.roster.find(
+          (r) => r.id === "fd300000-0000-4000-8000-000000000101",
+        )?.federationRegistration,
+      ).toBe("100001");
       await db.exec(assertions);
     } finally {
       await db.close();
