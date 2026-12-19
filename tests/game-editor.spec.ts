@@ -248,3 +248,54 @@ test("rodada inválida mantém edição e jogo regular salva sem etapa nem rodad
     knockoutStage: null,
   });
 });
+
+test("campos na mesma linha mantêm mesma altura e alinhamento sem textos redundantes", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop");
+  await gamesFixture(page);
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto(
+    `http://127.0.0.1:5174/foundation.html#campeonato/${tid(1)}/${tid(3)}/jogos`,
+  );
+
+  const sameRow = async (locators: ReturnType<typeof page.locator>[]) => {
+    const boxes = await Promise.all(locators.map((loc) => loc.boundingBox()));
+    for (const box of boxes) expect(box).not.toBeNull();
+    const ys = boxes.map((b) => b!.y);
+    const hs = boxes.map((b) => b!.height);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThanOrEqual(1);
+    expect(Math.max(...hs) - Math.min(...hs)).toBeLessThanOrEqual(1);
+  };
+
+  await sameRow([
+    page.getByRole("combobox", { name: "Disputa atual", exact: true }),
+    page.getByRole("button", { name: "Voltar aos campeonatos", exact: true }),
+  ]);
+
+  await sameRow([
+    page.getByRole("searchbox", { name: "Buscar jogo", exact: true }),
+    page.getByRole("combobox", { name: "Equipe", exact: true }),
+    page.getByRole("combobox", { name: "Situação", exact: true }),
+    page.getByLabel("Data", { exact: true }),
+    page.getByRole("button", { name: "Importar PDFs", exact: true }),
+    page.getByRole("button", { name: "Novo jogo", exact: true }),
+  ]);
+
+  await page.getByRole("button", { name: "Novo jogo", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Novo jogo", exact: true });
+  await expect(dialog).toBeVisible();
+
+  await sameRow([
+    dialog.getByLabel("Data do jogo", { exact: true }),
+    dialog.getByLabel("Hora de início", { exact: true }),
+    dialog.getByLabel("Hora de fim", { exact: true }),
+    dialog.getByRole("combobox", { name: "Local", exact: true }),
+    dialog.getByLabel("Número do jogo", { exact: true }),
+  ]);
+
+  await expect(dialog.getByText("Horários de Brasília.")).toHaveCount(0);
+  await expect(
+    dialog.getByText("Marque apenas para jogos eliminatórios."),
+  ).toHaveCount(0);
+});

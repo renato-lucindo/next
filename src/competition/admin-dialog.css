@@ -166,7 +166,7 @@
 }
 .member-dialog .person-fields-grid input,
 .member-dialog .person-fields-grid select {
-  min-height: 2.125rem;
+  min-height: 2.25rem;
   padding: 0.3125rem 0.5rem;
   font-size: 0.875rem;
 }

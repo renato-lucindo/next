@@ -250,18 +250,19 @@
 .game-sheet .sheet-staff-footer select {
   width: 100%;
   padding: 0.25rem 0.375rem;
-  min-height: 2rem;
+  min-height: 2.25rem;
 }
 .sheet-staff-footer p {
   margin: 0;
   color: var(--bb-muted);
   align-self: end;
-  min-height: 2rem;
+  min-height: 2.25rem;
   display: flex;
   align-items: center;
 }
-.sheet-staff-footer > button {
+.game-sheet .sheet-staff-footer > button {
   margin-inline-start: auto;
+  min-height: 2.25rem;
 }
 .sheet-live-table th:first-child {
   width: 1.6875rem;
@@ -748,6 +749,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
+}
+.competition-workspace .game-sheet .sheet-navigation-links > button {
+  min-height: 2.25rem;
 }
 .competition-workspace .game-sheet button.sheet-info-trigger {
   color: var(--bb-blue);
