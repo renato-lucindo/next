@@ -4,6 +4,7 @@ import { invalidSession } from "../access/vault";
 import { HttpError } from "../server/http";
 import type { Database } from "../server/database.types";
 import { SupabaseRegulations } from "./provider";
+import { SupabaseCompetitionSetups } from "./setup-provider";
 import {
   previewRegulationDefinition,
   type RegulationState,
@@ -135,6 +136,7 @@ function priorGames(s: RegulationState, rid: string) {
 }
 export class SupabaseDecisions {
   private readonly regulations: SupabaseRegulations;
+  private readonly setups: SupabaseCompetitionSetups;
   constructor(
     private readonly config: { url: string; key: string },
     private readonly send: (
@@ -143,6 +145,7 @@ export class SupabaseDecisions {
     ) => Promise<Response> = (url, init) => fetch(url, init),
   ) {
     this.regulations = new SupabaseRegulations(config, send);
+    this.setups = new SupabaseCompetitionSetups(config, send);
   }
   async getOccurrence(token: string, gameId: string, start = 0) {
     gameId = uuid(gameId);
@@ -256,10 +259,12 @@ export class SupabaseDecisions {
       )
         throw unavailable();
     } else if (active) throw unavailable();
-    if (c.effect?.kind === "wo" && !r.definition?.occurrenceRules.wo)
+    const base =
+      c.effect?.kind === "wo" ? await this.withSetupWoRule(token, r) : r;
+    if (c.effect?.kind === "wo" && !base.definition?.occurrenceRules.wo)
       throw new HttpError(400, "wo_rule_required", messages.wo_rule_required);
-    const before = calculate(r),
-      next = structuredClone(r);
+    const before = calculate(base),
+      next = structuredClone(base);
     next.context.occurrences = next.context.occurrences.filter(
       (o) => o.gameId !== c.gameId,
     );
@@ -311,7 +316,11 @@ export class SupabaseDecisions {
       s.contextFingerprint !== c.expectedContextFingerprint
     )
       throw conflict("context_conflict");
-    const r = await this.source(token, c.disputeId, s);
+    const source = await this.source(token, c.disputeId, s);
+    // W.O. decided under the flexible setup rule count as prior results too.
+    const r = source.context.occurrences.some((o) => o.effect.kind === "wo")
+      ? await this.withSetupWoRule(token, source)
+      : source;
     const active = r.context.withdrawals.find(
       (w) => w.registrationId === c.registrationId,
     );
@@ -376,12 +385,32 @@ export class SupabaseDecisions {
       baseVersion: c.expectedVersion,
       regulationVersion: r.version,
       contextFingerprint: r.contextFingerprint,
-      definition: r.definition,
-      before: projection(before, r),
-      after: projection(after, r),
+      definition: source.definition,
+      before: projection(before, source),
+      after: projection(after, source),
       requiresImpact: s.previousGameIds.length > 0 || s.head !== null,
       affected: { before: affected(before, ids), after: affected(after, ids) },
     });
+  }
+  /**
+   * Flexible competitions keep the W.O. rule in their setup instead of a
+   * regulation; the database applies the same fallback. The result is only
+   * used for calculations, never returned as the regulation definition.
+   */
+  private async withSetupWoRule(
+    token: string,
+    r: RegulationState,
+  ): Promise<RegulationState> {
+    if (r.definition?.occurrenceRules.wo) return r;
+    const rules = await this.setups.occurrenceRules(token, r.disputeId);
+    if (!rules?.wo) return r;
+    return {
+      ...r,
+      definition: {
+        ...(r.definition ?? emptyDefinition()),
+        occurrenceRules: rules,
+      },
+    } as RegulationState;
   }
   async saveOccurrence(token: string, input: unknown) {
     const c = saveGameOccurrenceSchema.safeParse(input);

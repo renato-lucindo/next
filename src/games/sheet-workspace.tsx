@@ -13,6 +13,7 @@ import { identifyPlayerEvents, preparationJerseyError } from "./sheet-identity";
 import { SheetPreparation } from "./sheet-preparation";
 import { SheetLiveTables, SheetPartials } from "./sheet-live-tables";
 import { SheetActionHistory } from "./sheet-action-history";
+import { SheetWalkover } from "./sheet-walkover";
 import { AdminDialog } from "../competition/admin-dialog";
 import { Icon } from "../ui-system/components";
 import { AdminToast } from "../ui-system/admin-toast";
@@ -65,7 +66,9 @@ export function GameSheetWorkspace(props: Props) {
     [gameVersion, setGameVersion] = useState(props.game.version),
     [snapshot, setSnapshot] = useState<SheetSnapshot | null>(null),
     [reason, setReason] = useState(""),
-    [publicationLocked, setPublicationLocked] = useState(false);
+    [publicationLocked, setPublicationLocked] = useState(false),
+    [absent, setAbsent] = useState<Side | null>(null),
+    [walkoverLocked, setWalkoverLocked] = useState(false);
   const [publicationRefresh, setPublicationRefresh] = useState(0);
   const [publication, setPublication] = useState<{
     gameId: string;
@@ -113,7 +116,8 @@ export function GameSheetWorkspace(props: Props) {
   const returningToSide = useRef<Side | null>(null);
   const d = history?.present,
     dirty = !!d && JSON.stringify(d) !== baseline,
-    locked = busy || uncertain || conflict || publicationLocked;
+    locked =
+      busy || uncertain || conflict || publicationLocked || walkoverLocked;
   const gameId = props.game.id;
   const hasSheet = !!d;
   const publicationForGame =
@@ -566,22 +570,52 @@ export function GameSheetWorkspace(props: Props) {
       return e instanceof Error ? e.message : "Revise a preparação.";
     }
   }
-  async function save(advance = false) {
-    if (!d || busy || conflict) return;
+  function changeAbsent(side: Side | null, strip = true) {
+    // A confirmed sheet keeps its participants: the W.O. decision replaces
+    // its result without rewriting the confirmed source.
+    if (side && strip && d && !snapshot?.confirmed) {
+      if (d.events.length) {
+        setError(
+          "Exclua as ações lançadas antes de registrar o jogo como W.O.",
+        );
+        return;
+      }
+      // The absent team takes no part in the sheet: no players, no staff.
+      if (
+        !mutate({
+          ...d,
+          participants: d.participants.filter((p) => p.side !== side),
+          staff: {
+            ...d.staff,
+            [side]: {
+              captainRosterEntryId: null,
+              coachStaffEntryId: null,
+              assistantStaffEntryId: null,
+            },
+          },
+        })
+      )
+        return;
+    }
+    setAbsent(side);
+    if (side) setPreparationOpen(true);
+  }
+  async function save(advance = false): Promise<boolean> {
+    if (!d || busy || conflict) return false;
     if (advance) {
       const problem = preparationProblem(d);
       if (problem) {
         setError(problem);
-        return;
+        return false;
       }
       if (!dirty && !uncertain && !pending.current) {
         setPreparationOpen(false);
-        return;
+        return true;
       }
     }
     if (editing || deleting) {
       setError("Conclua ou cancele a alteração da ação antes de salvar.");
-      return;
+      return false;
     }
     if (
       !flexible &&
@@ -590,7 +624,7 @@ export function GameSheetWorkspace(props: Props) {
       reason.trim().length < 10
     ) {
       setError("Informe o motivo da revisão da súmula (10 a 500 caracteres).");
-      return;
+      return false;
     }
     const command = pending.current ?? {
       requestId: crypto.randomUUID(),
@@ -607,13 +641,13 @@ export function GameSheetWorkspace(props: Props) {
     );
     if (saveJerseyProblem) {
       setError(saveJerseyProblem);
-      return;
+      return false;
     }
     try {
       validatePersistedSheet(command.document);
     } catch (e) {
       report(e);
-      return;
+      return false;
     }
     pending.current = command;
     setBusy(true);
@@ -632,6 +666,7 @@ export function GameSheetWorkspace(props: Props) {
       setStatus("Rascunho da súmula salvo");
       if (advance) setPreparationOpen(false);
       props.onSaved();
+      return true;
     } catch (e) {
       if (e instanceof ApiFailure && [400, 409].includes(e.status)) {
         pending.current = null;
@@ -639,6 +674,7 @@ export function GameSheetWorkspace(props: Props) {
         setConflict(e.status === 409);
       } else setUncertain(true);
       report(e);
+      return false;
     } finally {
       setBusy(false);
     }
@@ -890,6 +926,22 @@ export function GameSheetWorkspace(props: Props) {
                   </p>
                 )}
               </div>
+              <SheetWalkover
+                game={props.game}
+                document={d}
+                absent={absent}
+                disabled={!props.enabled || locked || candidatesLoading}
+                onAbsentChange={(side) => changeAbsent(side, false)}
+                onSelect={(side) => changeAbsent(side)}
+                saveDraft={() =>
+                  !dirty && version > 0 && !uncertain
+                    ? Promise.resolve(true)
+                    : save()
+                }
+                onLock={setWalkoverLocked}
+                onSessionLost={props.onSessionLost}
+                onSaved={props.onSaved}
+              />
               {candidatesLoading && (
                 <p role="status">Carregando elencos e comissão…</p>
               )}
@@ -905,17 +957,20 @@ export function GameSheetWorkspace(props: Props) {
                   }
                   onError={setError}
                   onManage={setAuxiliary}
+                  absent={absent}
                 />
               )}
               <div className="competition-actions sheet-preparation-actions">
-                <button
-                  type="button"
-                  className="primary"
-                  disabled={locked || candidatesLoading || !context}
-                  onClick={() => void save(true)}
-                >
-                  Concluir preparação e lançar ações
-                </button>
+                {!absent && (
+                  <button
+                    type="button"
+                    className="primary"
+                    disabled={locked || candidatesLoading || !context}
+                    onClick={() => void save(true)}
+                  >
+                    Concluir preparação e lançar ações
+                  </button>
+                )}
                 <button
                   type="button"
                   aria-label="Desfazer ajuste na preparação"
@@ -1451,77 +1506,92 @@ export function GameSheetWorkspace(props: Props) {
                   />
                 </label>
               )}
-              <PublicationPanel
-                key={`${props.game.id}:${gameVersion}:${version}`}
-                game={props.game}
-                document={d}
-                sourceVersion={version}
-                gameVersion={gameVersion}
-                confirmed={!!snapshot?.confirmed}
-                alreadyPublished={!!publicationForGame?.alreadyPublished}
-                onAcknowledged={() =>
-                  setPublicationRefresh((count) => count + 1)
-                }
-                draftAction={
+              {absent ? (
+                <div className="competition-actions">
                   <button
                     type="button"
                     className="secondary"
-                    disabled={
-                      busy ||
-                      publicationLocked ||
-                      conflict ||
-                      !!editing ||
-                      !!deleting
-                    }
+                    disabled={busy || conflict || walkoverLocked}
                     onClick={() => void save()}
                   >
                     {uncertain ? "Repetir envio da súmula" : "Salvar rascunho"}
                   </button>
-                }
-                reason={reason}
-                onReason={setReason}
-                disabled={
-                  !props.enabled ||
-                  busy ||
-                  uncertain ||
-                  conflict ||
-                  !!editing ||
-                  !!deleting
-                }
-                guard={publicationGuard}
-                onLock={setPublicationLocked}
-                onConflict={() => setConflict(true)}
-                onSessionLost={props.onSessionLost}
-                onPublished={async (result, explicitReload) => {
-                  const latest = await api(
-                    `/api/games/${props.game.id}/sheet`,
-                    sheetSnapshotSchema,
-                  );
-                  if (
-                    latest.gameId !== props.game.id ||
-                    !latest.confirmed ||
-                    latest.version < result.sourceVersion ||
-                    latest.gameVersion < result.gameVersion
-                  )
-                    throw new ApiFailure(
-                      503,
-                      "A publicação foi confirmada, mas a fonte salva não pôde ser reconciliada. Recarregue a súmula publicada.",
+                </div>
+              ) : (
+                <PublicationPanel
+                  key={`${props.game.id}:${gameVersion}:${version}`}
+                  game={props.game}
+                  document={d}
+                  sourceVersion={version}
+                  gameVersion={gameVersion}
+                  confirmed={!!snapshot?.confirmed}
+                  alreadyPublished={!!publicationForGame?.alreadyPublished}
+                  onAcknowledged={() =>
+                    setPublicationRefresh((count) => count + 1)
+                  }
+                  draftAction={
+                    <button
+                      type="button"
+                      className="secondary"
+                      disabled={
+                        busy ||
+                        publicationLocked ||
+                        conflict ||
+                        !!editing ||
+                        !!deleting
+                      }
+                      onClick={() => void save()}
+                    >
+                      {uncertain
+                        ? "Repetir envio da súmula"
+                        : "Salvar rascunho"}
+                    </button>
+                  }
+                  reason={reason}
+                  onReason={setReason}
+                  disabled={
+                    !props.enabled ||
+                    busy ||
+                    uncertain ||
+                    conflict ||
+                    !!editing ||
+                    !!deleting
+                  }
+                  guard={publicationGuard}
+                  onLock={setPublicationLocked}
+                  onConflict={() => setConflict(true)}
+                  onSessionLost={props.onSessionLost}
+                  onPublished={async (result, explicitReload) => {
+                    const latest = await api(
+                      `/api/games/${props.game.id}/sheet`,
+                      sheetSnapshotSchema,
                     );
-                  if (
-                    !explicitReload &&
-                    (latest.version !== result.sourceVersion ||
-                      latest.gameVersion !== result.gameVersion)
-                  )
-                    throw new ApiFailure(
-                      409,
-                      "A publicação foi confirmada e a súmula recebeu outras alterações. Recarregue para conferir.",
-                    );
-                  accept(latest);
-                  setReason("");
-                  setStatus("Resultado publicado");
-                  props.onSaved();
-                }}
-              />
+                    if (
+                      latest.gameId !== props.game.id ||
+                      !latest.confirmed ||
+                      latest.version < result.sourceVersion ||
+                      latest.gameVersion < result.gameVersion
+                    )
+                      throw new ApiFailure(
+                        503,
+                        "A publicação foi confirmada, mas a fonte salva não pôde ser reconciliada. Recarregue a súmula publicada.",
+                      );
+                    if (
+                      !explicitReload &&
+                      (latest.version !== result.sourceVersion ||
+                        latest.gameVersion !== result.gameVersion)
+                    )
+                      throw new ApiFailure(
+                        409,
+                        "A publicação foi confirmada e a súmula recebeu outras alterações. Recarregue para conferir.",
+                      );
+                    accept(latest);
+                    setReason("");
+                    setStatus("Resultado publicado");
+                    props.onSaved();
+                  }}
+                />
+              )}
               <div className="competition-actions sheet-publication-links">
                 {publicationForGame?.resultVisible && (
                   <a

@@ -1,5 +1,6 @@
 import { it, expect, vi } from "vitest";
 import { SupabaseDecisions } from "./decision-provider";
+import { defaultCompetitionSetup } from "./format";
 import {
   regulationFixture,
   regulationId as id,
@@ -54,15 +55,29 @@ const withdrawal = () => ({
   reason: "Desistência conferida",
   acknowledgeImpact: true,
 });
-const fixture = () => {
+const fixture = (setup: unknown = null, regulationVersion = 1) => {
   const regulation = regulationFixture();
   const send = vi.fn(async (url: string) =>
     Response.json(
       url.endsWith("get_game_occurrence_state")
-        ? occurrenceState()
+        ? { ...occurrenceState(), regulationVersion }
         : url.endsWith("get_registration_withdrawal_state")
           ? withdrawalState()
-          : regulation,
+          : url.endsWith("get_competition_setup")
+            ? {
+                disputeId: id(90),
+                version: setup ? 1 : 0,
+                savedAt: null,
+                document: setup,
+                legacyDefinition: null,
+                legacyRegulationVersion: 0,
+                context: regulation.context,
+                contextFingerprint: hash,
+                registrations: [],
+                games: [],
+                history: [],
+              }
+            : regulation,
     ),
   );
   return { regulation, send, provider: new SupabaseDecisions(config, send) };
@@ -185,6 +200,39 @@ it("does not approve a new WO without an actual rule and does not fabricate unkn
     leaguePoints: 2,
     pointsFor: null,
   });
+});
+it("previews a WO with the rule of the flexible competition setup", async () => {
+  const setup = defaultCompetitionSetup();
+  setup.occurrenceRules = {
+    wo: {
+      winnerLeaguePoints: 2,
+      loserLeaguePoints: 0,
+      score: { winner: 20, loser: 0 },
+    },
+  };
+  const f = fixture(setup);
+  f.regulation.definition!.occurrenceRules = { wo: null };
+  const p = await f.provider.previewOccurrence("jwt", {
+    ...occurrence(),
+    effect: { kind: "wo", winnerRegistrationId: id(2) },
+  });
+  expect(p.affected.after[0]).toMatchObject({
+    state: "awarded",
+    outcome: { kind: "awarded", award: { winnerRegistrationId: id(2) } },
+  });
+  // Flexible competitions have no published regulation at all.
+  const g = fixture(setup, 0);
+  (g.regulation as { definition: unknown }).definition = null;
+  (g.regulation as { version: number }).version = 0;
+  (g.regulation as { savedAt: unknown }).savedAt = null;
+  (g.regulation as { history: unknown[] }).history = [];
+  const q = await g.provider.previewOccurrence("jwt", {
+    ...occurrence(),
+    expectedRegulationVersion: 0,
+    effect: { kind: "wo", winnerRegistrationId: id(2) },
+  });
+  expect(q.before).toBeNull();
+  expect(q.affected.after[0]).toMatchObject({ state: "awarded" });
 });
 it("sends frozen saves directly to durable receipts and correlates all identities and source tokens", async () => {
   for (const kind of ["occurrence", "withdrawal"] as const) {

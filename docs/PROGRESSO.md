@@ -4,11 +4,16 @@ Atualizado em 19/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-3
 
 ## UX da preparação da súmula — 19/12/2026
 
-- Branch `feat/preparacao-sumula-ux`. Permite camisas duplicadas temporariamente em **Preparar relacionados e comissão** (inclusive com ações já lançadas, preservando `playerRosterEntryId`), com destaque visual e bloqueio explícito ao avançar/salvar até a correção.
+- Branch `feat/preparacao-sumula-ux`, [PR #101](https://github.com/renato-lucindo/next/pull/101). Permite camisas duplicadas temporariamente em **Preparar relacionados e comissão** (inclusive com ações já lançadas, preservando `playerRosterEntryId`), com destaque visual e bloqueio explícito ao avançar/salvar até a correção.
 - Número de registro federativo visível no canto direito da barra de busca dos atletas (alinhado) e pesquisável no combobox; sugestão de escalação/titulares/capitão/comissão/camisas ajustada para buscar a súmula salva mais próxima da data do jogo (também cobrindo lançamentos retroativos de jogos anteriores).
 - Melhorias de UX: cabeçalhos em linha única (`Titular`, `Capitão`, `Entrou`), ordem estável das linhas durante edição, seleção automática do campo de camisa ao focar, resumo de prontidão por equipe, data do jogo no cabeçalho, Desfazer/Refazer na preparação e alinhamento do rodapé da comissão.
-- Migration pendente de autorização para aplicar no banco `nizmasjddyrhmevvfviz`: `supabase/migrations/20261219061000_sheet_preparation_ux.sql` (schema TS retrocompatível com o banco atual).
-- Gate local PASS (899/899 unitários/PGlite com `context-database.test.ts` repetido isoladamente, transporte, banco, builds, 35 Worker/acesso, PDF, fronteira e segredos) e 48 cenários Playwright (desktop 1366/1920 + zoom 200% + axe + mobile) PASS. Próximo passo: autorização do responsável para aplicar a migration e integrar a PR na `main` (que publica o `admin`).
+- Migration `20261219063651_sheet_preparation_ux` aplicada em `nizmasjddyrhmevvfviz` (conferida somente leitura nos 20 jogos mais antigos: 20/20 com sugestão, 19/20 com registro federativo, `anon` negado, sem novos alertas nos advisors).
+
+## W.O. pela súmula — 19/12/2026
+
+- [PR #100](https://github.com/renato-lucindo/next/pull/100): a súmula ganhou o campo **Equipe ausente**. Só a equipe presente é relacionada e **Registrar W.O.** grava a decisão W.O. do jogo (sem finalizar súmula, sem placar empatado). O W.O. não publica jogo disputado e fica fora das estatísticas e médias dos atletas (decisão do responsável). O PDF imprime a equipe ausente.
+- Contrato, prévia e `private.save_game_occurrence` aceitam a regra de W.O. da configuração flexível (`competition_setups.occurrenceRules.wo`) quando não há regulamento. Migrations `20261219055950_flexible_wo_rule` e `20261219060556_flexible_wo_withdrawal` (W.O. da configuração conta como resultado anterior na desistência) aplicadas no banco em 19/12.
+- Regra do responsável (19/12/2026): aplicar as migrations ao concluir, sem esperar autorização.
 
 ## Organização do repositório — 17/12/2026
 

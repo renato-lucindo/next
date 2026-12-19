@@ -54,7 +54,7 @@ it("accepts only closed occurrence commands and explicit withdrawal of a previou
     saveGameOccurrenceSchema.safeParse({ ...base(), effect: null }).success,
   ).toBe(false);
 });
-it("rejects authority injection, malformed source revisions, unconfigured WO and invalid administrative scores", () => {
+it("rejects authority injection, malformed source revisions and invalid administrative scores", () => {
   for (const c of [
     { ...base(), actorId: id(6) },
     { ...base(), points: 20 },
@@ -63,7 +63,6 @@ it("rejects authority injection, malformed source revisions, unconfigured WO and
     { ...base(), expectedVersion: -1 },
     { ...base(), expectedGameVersion: 0 },
     { ...base(), expectedPublicationVersion: -1 },
-    { ...base(), expectedRegulationVersion: 0 },
     { ...base(), effect: { kind: "wo", winnerRegistrationId: "" } },
     {
       ...base(),
@@ -86,6 +85,13 @@ it("rejects authority injection, malformed source revisions, unconfigured WO and
       ...base(),
       expectedRegulationVersion: 0,
       effect: { kind: "postponed" },
+    }).success,
+  ).toBe(true);
+  // Flexible competitions keep the W.O. rule outside the regulation.
+  expect(
+    saveGameOccurrenceSchema.safeParse({
+      ...base(),
+      expectedRegulationVersion: 0,
     }).success,
   ).toBe(true);
 });

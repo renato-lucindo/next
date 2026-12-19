@@ -129,6 +129,18 @@ select pg_temp.pu_assert(public.save_game_occurrence(pg_temp.oc_command(43,3,'{"
 select pg_temp.pu_assert(public.get_public_game(pg_temp.pu_id(600)) is null,'no fake 0-0 public game from WO or administrative award');
 select pg_temp.pu_assert(public.get_game_occurrence_state(pg_temp.pu_id(8))#>'{head,version}'='4','other game untouched by this operation');
 select pg_temp.pu_assert(public.save_game_occurrence(pg_temp.oc_command(44,0,'{"kind":"postponed"}',pg_temp.pu_id(607)))->'version'='1','postponement works before any regulation exists');
+select pg_temp.pu_error('select public.save_game_occurrence(pg_temp.oc_command(45,1,jsonb_build_object(''kind'',''wo'',''winnerRegistrationId'',(select home_registration_id from public.games where id=pg_temp.pu_id(607))),pg_temp.pu_id(607)))','PT400');
+-- Flexible competitions keep the W.O. rule in their setup instead of a regulation
+-- (skipped by upgrade tests that run before the setup table exists).
+reset role;
+do $$begin if to_regclass('private.competition_setups') is not null then
+ insert into private.competition_setups(dispute_id,version,document,actor_id,saved_at) select dispute_id,1,'{"occurrenceRules":{"wo":{"winnerLeaguePoints":2,"loserLeaguePoints":0,"score":{"winner":20,"loser":0}}}}',pg_temp.pu_id(98),now() from public.games where id=pg_temp.pu_id(607);
+ set local role authenticated;
+ perform pg_temp.pu_assert(public.save_game_occurrence(pg_temp.oc_command(45,1,jsonb_build_object('kind','wo','winnerRegistrationId',(select home_registration_id from public.games where id=pg_temp.pu_id(607))),pg_temp.pu_id(607)))->'version'='2','WO uses the flexible setup rule when no regulation exists');
+ reset role;
+ perform pg_temp.pu_assert(pg_temp.pu_id(607)=any(private.withdrawal_prior_games(g.home_registration_id,g.dispute_id)),'setup-rule WO counts as a prior result for withdrawals') from public.games g where g.id=pg_temp.pu_id(607);
+end if;end$$;
+set local role authenticated;
 select public.get_game_occurrence_state(pg_temp.pu_id(600)) as additional_occurrence_state;
 reset role;
 select pg_temp.rg_restrict('delete from public.games where id=pg_temp.pu_id(607)','game_occurrence_records_game_id_dispute_id_fkey');
