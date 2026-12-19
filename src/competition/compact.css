@@ -562,6 +562,9 @@
     font-size: 0.8125rem;
     gap: 0.25rem;
   }
+  .compact-pilot .game-editor-dialog .venue-picker {
+    gap: 0.25rem;
+  }
   .compact-pilot .game-editor-dialog .teams-inline > p {
     margin: 0 0 0.625rem;
     font-size: 0.8125rem;

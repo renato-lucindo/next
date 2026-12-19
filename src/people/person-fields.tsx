@@ -77,9 +77,6 @@ export function PersonFields({
           Técnico
         </label>
       </div>
-      <p className="person-fields-hint person-role-hint">
-        Uma pessoa pode atuar como atleta e técnico com o mesmo cadastro.
-      </p>
       {person.athlete && (
         <fieldset className="member-private">
           <legend>Dados privados do atleta</legend>
@@ -236,8 +233,7 @@ export function PersonFields({
         </label>
       </div>
       <p className="person-fields-hint">
-        Ano público e data completa privada são informações separadas. Campos
-        opcionais podem ficar vazios.
+        Ano público e data completa privada são informações separadas.
       </p>
     </div>
   );

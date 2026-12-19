@@ -425,11 +425,6 @@ export function CompetitionSetupWorkspace(props: Props) {
                   </label>
                 )}
               </div>
-              {document.groupCount === 1 && (
-                <p className="setup-hint">
-                  As equipes cadastradas entram no grupo automaticamente.
-                </p>
-              )}
               <RegularScheduleEditor
                 setup={document}
                 view={view}
@@ -675,10 +670,6 @@ export function CompetitionSetupWorkspace(props: Props) {
                 {!custom && (
                   <details>
                     <summary>Estrutura livre</summary>
-                    <p className="setup-hint">
-                      Para formatos fora dos modelos, você pode montar fases e
-                      confrontos manualmente.
-                    </p>
                     <button
                       type="button"
                       className="setup-link"
@@ -833,10 +824,6 @@ export function CompetitionSetupWorkspace(props: Props) {
           </div>
         </footer>
       </form>
-      <p className="setup-hint">
-        Pendências de organização não impedem o lançamento ou a finalização dos
-        jogos.
-      </p>
     </section>
   );
 }

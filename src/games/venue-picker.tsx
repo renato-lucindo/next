@@ -112,6 +112,7 @@ export function VenuePicker({
             : undefined
         }
         autoComplete="off"
+        placeholder="Buscar ou digitar local…"
         maxLength={160}
         value={value}
         disabled={disabled}
