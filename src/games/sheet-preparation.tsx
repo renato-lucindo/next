@@ -277,7 +277,7 @@ export function SheetPreparation({
       {(["home", "away"] as const).map((side) => {
         const letter = side === "home" ? "A" : "B",
           c = context.sides[side],
-          rows = d.participants.filter((p) => p.side === side),
+          rows = d.participants.filter((p) => p.side === side).sort(shirtOrder),
           reg = side === "home" ? game.home : game.away,
           staff = d.staff[side],
           duplicates = duplicateJerseysForSide(d.participants, side),

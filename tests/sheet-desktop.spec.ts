@@ -853,12 +853,28 @@ test.describe("desktop scoresheet MVP", () => {
     );
     await expect(tableA).toBeVisible();
 
-    // Complete swap in 1 more edit.
+    // Complete swap in 1 more edit and verify automatic re-sorting by jersey (0, 1..99, 00).
     await shirt2.fill("1");
     await shirt2.press("Enter");
     await expect(shirt1).toHaveAttribute("aria-invalid", "false");
     await expect(shirt2).toHaveAttribute("aria-invalid", "false");
     await expect(page.locator(".sheet-preparation-blocker")).toHaveCount(0);
+    await expect(
+      page.getByLabel("Atleta A vaga 1", { exact: true }),
+    ).toHaveValue("Jogador A 2");
+    await expect(
+      page.getByLabel("Atleta A vaga 2", { exact: true }),
+    ).toHaveValue("Jogador A 1");
+    await shirt1.fill("00");
+    await shirt1.press("Enter");
+    await expect(
+      page.getByLabel("Atleta A vaga 12", { exact: true }),
+    ).toHaveValue("Jogador A 1");
+    await shirt1.fill("2");
+    await shirt1.press("Enter");
+    await expect(
+      page.getByLabel("Atleta A vaga 2", { exact: true }),
+    ).toHaveValue("Jogador A 1");
 
     // Undo in preparation restores an accidentally removed athlete.
     await page
