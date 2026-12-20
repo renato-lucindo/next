@@ -34,10 +34,16 @@ export function CreateChampionshipPicker({
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const search = normalize(query);
-  const visible = !!search && open && !chosen && !creating && !disabled;
-  const options = championships.filter((item) =>
-    normalize(item.name).includes(search),
-  );
+  const visible = open && !chosen && !creating && !disabled;
+  const options = search
+    ? championships.filter((item) => normalize(item.name).includes(search))
+    : championships;
+  const highlighted =
+    options.length === 0
+      ? -1
+      : active >= 0 && active < options.length
+        ? active
+        : 0;
   const style = useAnchoredOptions(input, popup, visible);
 
   useEffect(() => {
@@ -47,7 +53,9 @@ export function CreateChampionshipPicker({
   }, [chosen, creating, input]);
 
   const activeId =
-    visible && options[active] ? id + "-" + options[active].id : undefined;
+    visible && options[highlighted]
+      ? id + "-" + options[highlighted].id
+      : undefined;
   useEffect(() => {
     if (activeId)
       document.getElementById(activeId)?.scrollIntoView({ block: "nearest" });
@@ -101,7 +109,7 @@ export function CreateChampionshipPicker({
             onBlur={() => setOpen(false)}
             onChange={(event) => {
               setQuery(event.target.value);
-              setActive(-1);
+              setActive(0);
               setOpen(true);
             }}
             onKeyDown={(event) => {
@@ -111,19 +119,23 @@ export function CreateChampionshipPicker({
                 setOpen(false);
               } else if (event.key === "Enter") {
                 event.preventDefault();
-                if (visible && options[active]) choose(options[active]);
-              } else if (
-                search &&
-                (event.key === "ArrowDown" || event.key === "ArrowUp")
-              ) {
+                if (visible && options[highlighted])
+                  choose(options[highlighted]);
+              } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                 event.preventDefault();
                 setOpen(true);
-                setActive((index) =>
-                  Math.min(
-                    options.length - 1,
-                    Math.max(0, index + (event.key === "ArrowDown" ? 1 : -1)),
-                  ),
-                );
+                if (options.length)
+                  setActive((index) => {
+                    const current =
+                      index >= 0 && index < options.length ? index : 0;
+                    return Math.min(
+                      options.length - 1,
+                      Math.max(
+                        0,
+                        current + (event.key === "ArrowDown" ? 1 : -1),
+                      ),
+                    );
+                  });
               }
             }}
           />
@@ -143,7 +155,7 @@ export function CreateChampionshipPicker({
                 type="button"
                 role="option"
                 tabIndex={-1}
-                aria-selected={index === active}
+                aria-selected={index === highlighted}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => choose(option)}
               >

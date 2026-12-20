@@ -252,8 +252,15 @@ export function TeamsPublicPage({ kind }: { kind: "list" | "detail" }) {
                 {confirmed.data.registrations
                   .filter((r) =>
                     `${r.name} ${r.team.name}`
+                      .normalize("NFD")
+                      .replace(/\p{M}/gu, "")
                       .toLocaleLowerCase("pt-BR")
-                      .includes(search.toLocaleLowerCase("pt-BR")),
+                      .includes(
+                        search
+                          .normalize("NFD")
+                          .replace(/\p{M}/gu, "")
+                          .toLocaleLowerCase("pt-BR"),
+                      ),
                   )
                   .map((r) => (
                     <li key={r.id}>

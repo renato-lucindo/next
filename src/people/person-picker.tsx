@@ -33,14 +33,14 @@ export function PersonPicker({
   const [open, setOpen] = useState(false),
     [active, setActive] = useState(-1);
   useEffect(() => {
-    setActive(-1);
-  }, [query, offset]);
+    setActive(items.length ? 0 : -1);
+  }, [query, offset, items.length]);
   useEffect(() => {
     list.current
       ?.querySelector('[aria-selected="true"]')
       ?.scrollIntoView({ block: "nearest" });
   }, [active]);
-  const visible = open && query.trim().length >= 2;
+  const visible = open;
   const popup = useRef<HTMLDivElement>(null);
   const popupStyle = useAnchoredOptions(inputRef, popup, visible);
   return (
@@ -83,7 +83,7 @@ export function PersonPicker({
           if (event.key === "ArrowDown" || event.key === "ArrowUp") {
             event.preventDefault();
             setOpen(true);
-            if (!loading)
+            if (!loading && items.length)
               setActive((index) =>
                 Math.max(
                   0,
@@ -96,14 +96,13 @@ export function PersonPicker({
           }
           if (event.key === "Enter" && visible) {
             event.preventDefault();
-            if (!loading && items[active]) onUse(items[active].id);
+            if (!loading && items.length)
+              onUse(items[active >= 0 ? active : 0].id);
           }
         }}
       />
       <p id={`${id}-hint`} className="person-search-hint">
-        {query.trim().length < 2
-          ? "Digite pelo menos 2 caracteres para buscar."
-          : "Escolha uma identidade existente ou cadastre outra pessoa."}
+        Escolha uma identidade existente ou cadastre outra pessoa.
       </p>
       {visible && (
         <div ref={popup} className="person-picker-options" style={popupStyle}>

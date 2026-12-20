@@ -50,7 +50,7 @@ export function OrganizerField({
   const draft = choice?.mode === "create" ? choice : null;
   const selected = choice?.mode === "existing" ? choice.value : current;
   const showSearch = !draft && (choosing || !selected);
-  const visible = showSearch && open && query.trim().length >= 2;
+  const visible = showSearch && open;
   const style = useAnchoredOptions(input, popup, visible);
   const activeId =
     visible && options[active] ? id + options[active].id : undefined;
@@ -80,7 +80,10 @@ export function OrganizerField({
         controller.signal,
       )
         .then((matches) => {
-          if (!controller.signal.aborted) setOptions(matches);
+          if (!controller.signal.aborted) {
+            setOptions(matches);
+            setActive(matches.length ? 0 : -1);
+          }
         })
         .catch((failure) => {
           if (controller.signal.aborted) return;
@@ -220,17 +223,18 @@ export function OrganizerField({
                 setOpen(false);
               } else if (event.key === "Enter") {
                 event.preventDefault();
-                if (visible && !loading && options[active])
-                  pick(options[active]);
+                if (visible && !loading && options.length)
+                  pick(options[active >= 0 ? active : 0]);
               } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                 event.preventDefault();
                 setOpen(true);
-                setActive((index) =>
-                  Math.min(
-                    options.length - 1,
-                    Math.max(0, index + (event.key === "ArrowDown" ? 1 : -1)),
-                  ),
-                );
+                if (options.length)
+                  setActive((index) =>
+                    Math.min(
+                      options.length - 1,
+                      Math.max(0, index + (event.key === "ArrowDown" ? 1 : -1)),
+                    ),
+                  );
               }
             }}
           />

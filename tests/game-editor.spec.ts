@@ -323,3 +323,60 @@ test("campos na mesma linha mantêm mesma altura e alinhamento sem textos redund
     dialog.getByText("Não encontrou uma equipe na disputa?"),
   ).toHaveCount(0);
 });
+
+test("lista equipes sem exigir 2 letras, busca sem acento, aceita Enter/Tab e limpa filtros", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop");
+  const f = await gamesFixture(page);
+  const template = f.registrations.get(tid(5))!;
+  f.registrations.set(tid(71), {
+    ...template,
+    id: tid(71),
+    name: "Álvares Cabral",
+  });
+  await page.goto(
+    `http://127.0.0.1:5174/foundation.html#campeonato/${tid(1)}/${tid(3)}/jogos`,
+  );
+
+  // Limpar filtros só aparece quando algum filtro está ativo
+  const clearFilters = page.getByRole("button", {
+    name: "Limpar filtros",
+    exact: true,
+  });
+  await expect(clearFilters).toHaveCount(0);
+  const searchGames = page.getByRole("searchbox", {
+    name: "Buscar jogo",
+    exact: true,
+  });
+  await searchGames.fill("alv");
+  await expect(clearFilters).toBeVisible();
+  await clearFilters.click();
+  await expect(searchGames).toHaveValue("");
+  await expect(clearFilters).toHaveCount(0);
+
+  // Novo jogo: lista equipes imediatamente sem exigir 2 caracteres
+  await page.getByRole("button", { name: "Novo jogo", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Novo jogo", exact: true });
+  const home = dialog.getByLabel("Inscrição mandante", { exact: true });
+  await expect(
+    dialog.getByRole("option", { name: "Álvares Cabral", exact: true }),
+  ).toBeVisible();
+
+  // Busca sem acento ("alv" -> "Álvares Cabral") e seleção imediata com Enter
+  await home.fill("alv");
+  await expect(
+    dialog.getByRole("option", { name: "Álvares Cabral", exact: true }),
+  ).toBeVisible();
+  await home.press("Enter");
+  await expect(home).toHaveValue("Álvares Cabral");
+
+  // Visitante: digitar nome exato sem acento e sair com Tab seleciona automaticamente
+  const away = dialog.getByLabel("Inscrição visitante", { exact: true });
+  await away.fill("lobos");
+  await expect(
+    dialog.getByRole("option", { name: "Lobos", exact: true }),
+  ).toBeVisible();
+  await away.press("Tab");
+  await expect(away).toHaveValue("Lobos");
+});

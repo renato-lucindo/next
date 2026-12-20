@@ -127,7 +127,7 @@ test("persiste escala, reutiliza o catálogo e exclui identidades já selecionad
     page.getByRole("option", { name: "João", exact: true }),
   ).toHaveCount(0);
 });
-test("limpa dependentes só após confirmação e conserva o outro grupo", async ({
+test("limpar ou trocar árbitro conserva funções seguintes e valida hierarquia ao salvar", async ({
   page,
 }) => {
   await gamesFixture(page);
@@ -137,27 +137,31 @@ test("limpa dependentes só após confirmação e conserva o outro grupo", async
   await chooseNew(page, "Fiscal 2", "Pedro");
   await chooseNew(page, "Apontador", "Matheus");
   await chooseNew(page, "Cronometrista", "Cátia");
-  page.once("dialog", (d) => d.dismiss());
   await page
     .getByRole("button", { name: "Limpar Árbitro", exact: true })
     .click();
   await expect(
+    page.getByRole("combobox", { name: "Árbitro", exact: true }),
+  ).toHaveValue("");
+  await expect(
+    page.getByRole("combobox", { name: "Fiscal 1", exact: true }),
+  ).toHaveValue("Paulo");
+  await expect(
     page.getByRole("combobox", { name: "Fiscal 2", exact: true }),
   ).toHaveValue("Pedro");
-  page.once("dialog", (d) => d.accept());
-  await page
-    .getByRole("button", { name: "Limpar Árbitro", exact: true })
-    .click();
-  for (const label of ["Árbitro", "Fiscal 1", "Fiscal 2"])
-    await expect(
-      page.getByRole("combobox", { name: label, exact: true }),
-    ).toHaveValue("");
   await expect(
     page.getByRole("combobox", { name: "Cronometrista", exact: true }),
   ).toHaveValue("Cátia");
   await expect(
     page.getByRole("combobox", { name: "Operador de 24s", exact: true }),
   ).toBeEnabled();
+  await page.getByRole("button", { name: "Salvar jogo", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("em sequência");
+  await chooseNew(page, "Árbitro", "Carlos");
+  await page.getByRole("button", { name: "Salvar jogo", exact: true }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Jogo salvo" }),
+  ).toBeVisible();
 });
 test("novo homônimo exige confirmação e recebe identidade diferente", async ({
   page,
@@ -307,7 +311,6 @@ test("escala completa é salva e limpeza intermediária conserva demais funçõe
   expect(Object.values([...f.scales.values()][0]).filter(Boolean)).toHaveLength(
     6,
   );
-  page.once("dialog", (d) => d.accept());
   await page
     .getByRole("button", { name: "Limpar Fiscal 1", exact: true })
     .click();
@@ -315,8 +318,14 @@ test("escala completa é salva e limpeza intermediária conserva demais funçõe
     page.getByRole("combobox", { name: "Árbitro", exact: true }),
   ).toHaveValue("João");
   await expect(
+    page.getByRole("combobox", { name: "Fiscal 2", exact: true }),
+  ).toHaveValue("Pedro");
+  await expect(
     page.getByRole("combobox", { name: "Operador de 24s", exact: true }),
   ).toHaveValue("Bruna");
+  await page
+    .getByRole("button", { name: "Limpar Fiscal 2", exact: true })
+    .click();
   await page.getByRole("button", { name: "Salvar jogo", exact: true }).click();
   await expect(
     page.getByRole("status").filter({ hasText: "Jogo salvo" }),

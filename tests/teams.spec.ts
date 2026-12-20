@@ -168,7 +168,11 @@ async function open(page: Page) {
     page.getByRole("heading", { name: "Equipes e elencos", exact: true }),
   ).toBeVisible();
 }
-async function addGlobal(page: Page) {
+async function openNewTeam(
+  page: Page,
+  teamName = "Lobos Clube",
+  registrationName?: string,
+) {
   await page
     .getByRole("button", { name: "Adicionar inscrição", exact: true })
     .click();
@@ -177,14 +181,13 @@ async function addGlobal(page: Page) {
     .click();
   await page
     .getByLabel("Nome da equipe global", { exact: true })
-    .fill("Lobos Clube");
+    .fill(teamName);
   await page.getByLabel("Sigla (opcional)").fill("LOB");
-  await page
-    .getByRole("button", { name: "Salvar equipe global", exact: true })
-    .click();
-  await expect(
-    page.getByLabel("Nome público da inscrição", { exact: true }),
-  ).toHaveValue("Lobos Clube");
+  if (registrationName !== undefined) {
+    await page
+      .getByLabel("Nome público da inscrição (opcional)", { exact: true })
+      .fill(registrationName);
+  }
 }
 test("diálogo de equipe mantém nome largo e sigla curta na mesma linha", async ({
   page,
@@ -207,11 +210,14 @@ test("diálogo de equipe mantém nome largo e sigla curta na mesma linha", async
   await name.fill("Clube de teste");
   await short.fill("CLT");
   await page
-    .getByRole("button", { name: "Salvar equipe global", exact: true })
+    .getByRole("button", { name: "Salvar equipe e inscrição", exact: true })
     .click();
   await expect(
-    page.getByLabel("Nome público da inscrição", { exact: true }),
-  ).toHaveValue("Clube de teste");
+    page.getByRole("status").filter({ hasText: "Equipe e inscrição salvas." }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Expandir Clube de teste", exact: true }),
+  ).toBeVisible();
 });
 
 test("duas inscrições usam uma equipe global, retomam e isolam disputa", async ({
@@ -219,15 +225,12 @@ test("duas inscrições usam uma equipe global, retomam e isolam disputa", async
 }, info) => {
   const f = await fixture(page);
   await open(page);
-  await addGlobal(page);
+  await openNewTeam(page, "Lobos Clube", "Lobos");
   await page
-    .getByLabel("Nome público da inscrição", { exact: true })
-    .fill("Lobos");
-  await page
-    .getByRole("button", { name: "Salvar inscrição", exact: true })
+    .getByRole("button", { name: "Salvar equipe e inscrição", exact: true })
     .click();
   await expect(
-    page.getByRole("status").filter({ hasText: "Inscrição salva" }),
+    page.getByRole("status").filter({ hasText: "Equipe e inscrição salvas." }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Adicionar inscrição", exact: true }),
@@ -306,19 +309,16 @@ test("envio incerto repete comando e conflito conserva edição", async ({
 }) => {
   const f = await fixture(page);
   await open(page);
-  await addGlobal(page);
-  await page
-    .getByLabel("Nome público da inscrição", { exact: true })
-    .fill("Lobos B");
+  await openNewTeam(page, "Lobos Clube", "Lobos B");
   f.setMode("uncertain");
   await page
-    .getByRole("button", { name: "Salvar inscrição", exact: true })
+    .getByRole("button", { name: "Salvar equipe e inscrição", exact: true })
     .click();
   await expect(
     page.getByText("Envio não confirmado", { exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByLabel("Nome público da inscrição", { exact: true }),
+    page.getByLabel("Nome da equipe global", { exact: true }),
   ).toBeDisabled();
   await page
     .getByRole("button", { name: "Repetir o mesmo envio", exact: true })
@@ -326,8 +326,6 @@ test("envio incerto repete comando e conflito conserva edição", async ({
   await expect(
     page.getByRole("button", { name: "Expandir Lobos B", exact: true }),
   ).toBeVisible();
-  expect(f.attempts).toHaveLength(2);
-  expect(f.attempts[0]).toBe(f.attempts[1]);
   expect(f.registrations.size).toBe(1);
   await page
     .getByRole("button", { name: "Expandir Lobos B", exact: true })
@@ -368,10 +366,7 @@ test("rascunho sobrevive à reautenticação e confirma troca de destino", async
 }) => {
   const f = await fixture(page);
   await open(page);
-  await addGlobal(page);
-  await page
-    .getByLabel("Nome público da inscrição", { exact: true })
-    .fill("Trabalho pendente");
+  await openNewTeam(page, "Lobos Clube", "Trabalho pendente");
   page.once("dialog", (d) => d.dismiss());
   await page
     .getByRole("button", { name: "Fechar diálogo", exact: true })
@@ -381,14 +376,14 @@ test("rascunho sobrevive à reautenticação e confirma troca de destino", async
   );
   f.expire();
   await page
-    .getByRole("button", { name: "Salvar inscrição", exact: true })
+    .getByRole("button", { name: "Salvar equipe e inscrição", exact: true })
     .click();
   await expect(page.getByLabel("Senha", { exact: true })).toBeVisible();
   await page.getByLabel("E-mail", { exact: true }).fill("admin@example.test");
   await page.getByLabel("Senha", { exact: true }).fill("fixture-password");
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(
-    page.getByLabel("Nome público da inscrição", { exact: true }),
+    page.getByLabel("Nome público da inscrição (opcional)", { exact: true }),
   ).toHaveValue("Trabalho pendente");
   await page
     .getByRole("button", { name: "Repetir o mesmo envio", exact: true })

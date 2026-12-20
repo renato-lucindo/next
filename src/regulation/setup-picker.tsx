@@ -26,11 +26,11 @@ export function SetupPicker({
     [open, setOpen] = useState(false),
     [active, setActive] = useState(0);
   const selected = options.find((o) => o.value === value),
-    rows = query.trim()
-      ? options
-          .filter((o) => normalize(o.label).includes(normalize(query)))
-          .slice(0, 10)
-      : [];
+    rows = (
+      query.trim()
+        ? options.filter((o) => normalize(o.label).includes(normalize(query)))
+        : options
+    ).slice(0, 10);
   if (options.length <= 10)
     return (
       <label className="setup-field">
@@ -114,9 +114,7 @@ export function SetupPicker({
       </div>
       {open && (
         <div id={`${id}-list`} role="listbox" className="setup-picker-options">
-          {!query.trim() ? (
-            <p>Digite para buscar.</p>
-          ) : !rows.length ? (
+          {!rows.length ? (
             <p>Nenhuma opção encontrada.</p>
           ) : (
             rows.map((o, i) => (

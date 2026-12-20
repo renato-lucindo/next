@@ -33,7 +33,7 @@ set local role authenticated;
 select pg_temp.pp_assert(public.get_public_player_profile(pg_temp.pp_id(1))->'person'->>'name'='Ana Silva','cadastre edit preserves published identity');
 select pg_temp.pp_assert((public.get_player_profile_state(pg_temp.pp_id(1))->>'sourceChanged')::boolean,'source change reported privately');
 select pg_temp.pp_error($q$select public.confirm_player_profile(pg_temp.pp_command(7,1,1,'Revisão conferida'))$q$,'PT409');
-select pg_temp.pp_error($q$select public.confirm_player_profile(pg_temp.pp_command(8,2,1,''))$q$,'PT400');
+select pg_temp.pp_error($q$select public.confirm_player_profile(pg_temp.pp_command(8,2,1,repeat('x',2001)))$q$,'PT400');
 select pg_temp.pp_assert(
  public.get_player_career_with_age(pg_temp.pp_id(1))->>'currentAge'=
  extract(year from age((statement_timestamp() at time zone 'America/Sao_Paulo')::date::timestamp,'1997-01-01'::timestamp))::int::text,

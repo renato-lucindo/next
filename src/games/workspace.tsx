@@ -474,6 +474,19 @@ export function GamesWorkspace(props: Props) {
       );
       return;
     }
+    if (
+      !pending.current &&
+      ((editor.officiating.umpire1 && !editor.officiating.referee) ||
+        (editor.officiating.umpire2 && !editor.officiating.umpire1) ||
+        (editor.officiating.timer && !editor.officiating.scorer) ||
+        (editor.officiating.shotClock && !editor.officiating.timer))
+    ) {
+      setTab("officials");
+      setError(
+        "Preencha as funções de arbitragem em sequência, sem deixar a função anterior vazia.",
+      );
+      return;
+    }
     if (!pending.current) {
       saveAction.current = action;
       const fields: Record<string, string> = {};
@@ -802,6 +815,25 @@ export function GamesWorkspace(props: Props) {
               </label>
             </div>
           )}
+          {!editor &&
+            Boolean(
+              searchInput.trim() ||
+              filters.teamId ||
+              filters.state ||
+              filters.date,
+            ) && (
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => {
+                  setSearchInput("");
+                  setQuery("");
+                  changeListFilters({ teamId: null, state: null, date: null });
+                }}
+              >
+                Limpar filtros
+              </button>
+            )}
 
           {props.onImportPdfs && (
             <button

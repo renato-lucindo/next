@@ -211,6 +211,7 @@
   margin: 0;
   font-size: 0.875rem;
 }
+.admin-dialog .compact-team-editor > fieldset > label.team-registration-name,
 .admin-dialog .compact-team-editor > fieldset > button {
   grid-column: 1/-1;
 }

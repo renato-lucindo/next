@@ -231,7 +231,7 @@ export function ProfilePublicationPanel(p: Props) {
       if (!c.success) {
         fail(
           new Error(
-            "Confira os dados e informe motivo de pelo menos3caracteres para uma revisão.",
+            "Confira os dados e o motivo da publicação antes de confirmar.",
           ),
         );
         return;
@@ -341,11 +341,7 @@ export function ProfilePublicationPanel(p: Props) {
                 }}
               />
             </label>
-            <p>
-              {view.state.version
-                ? "Uma revisão exige um motivo de pelo menos3caracteres."
-                : "O motivo é opcional na primeira publicação."}
-            </p>
+            <p>O motivo é opcional.</p>
             <button
               type="button"
               disabled={!view}

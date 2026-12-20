@@ -931,10 +931,13 @@ test("keeps multiple championship checkboxes and opens the selected dispute in G
     name: "Campeonatos encontrados",
   });
   await expect(championship).toBeFocused();
-  await expect(championship).toHaveAttribute("aria-expanded", "false");
-  await expect(matches).toBeHidden();
-  await championship.press("ArrowDown");
-  await expect(matches).toBeHidden();
+  await expect(championship).toHaveAttribute("aria-expanded", "true");
+  await expect(matches).toBeVisible();
+  await expect(matches.getByRole("option")).toHaveText([
+    "Liga Regional",
+    "Copa Escolar",
+    "Liga Nacional",
+  ]);
   await championship.fill("Escolar");
   await expect(matches.getByRole("option")).toHaveText(["Copa Escolar"]);
   await championship.press("Escape");
@@ -943,7 +946,11 @@ test("keeps multiple championship checkboxes and opens the selected dispute in G
   await championship.press("ArrowDown");
   await expect(matches).toBeVisible();
   await championship.fill("");
-  await expect(matches).toBeHidden();
+  await expect(matches.getByRole("option")).toHaveText([
+    "Liga Regional",
+    "Copa Escolar",
+    "Liga Nacional",
+  ]);
   await dialog.getByRole("button", { name: "Cancelar", exact: true }).click();
   await page
     .locator("summary")

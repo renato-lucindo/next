@@ -1,10 +1,21 @@
 # Progresso atual
 
-Atualizado em 19/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
+Atualizado em 20/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
+
+## Busca sem acento global, listas imediatas e fluxos do admin — 20/12/2026
+
+- Branch `fix/busca-sem-acento-e-fluxos`: removida a exigência de 2 caracteres ou texto preenchido nos seletores do admin (`GamePicker`, `CreateChampionshipPicker`, `OrganizerField`, `SetupPicker`, `PersonPicker` / `MembersWorkspace`), abrindo opções imediatamente.
+- Busca insensível a acentos global nas RPCs de listagem (`public.list_teams`, `public.list_registrations`, `public.list_competitions`, `public.list_games`, `public.list_games_ordered`, `private.list_admin_games_filtered`, `private.list_competition_organizers`, `private.list_admin_dispute_catalog_with_organizer`, `public.list_persons` incluindo apelido e `public.read_test_dispute`) e nos filtros locais do frontend (`setup-options`, `competition/screens`, `team-statistics/public-page`).
+- Comboboxes passam a destacar a primeira opção para seleção imediata com `Enter` e `GamePicker` seleciona correspondência exata sem acento ao sair do campo (`Tab`/blur).
+- Arbitragem (`src/games/officiating-editor.tsx`, `src/games/workspace.tsx`): mantida a hierarquia das funções; removidos `window.confirm` e a limpeza em cascata ao editar/limpar função anterior (preserva funções seguintes já preenchidas e valida a sequência ao salvar).
+- Cadastro unificado de equipe + inscrição na disputa em uma etapa (`src/teams/screen.tsx`) com nome público opcional e retentativa idempotente; botão condicional **Limpar filtros** na aba **Jogos**.
+- Motivo de confirmação/revisão do perfil público de atleta (`src/player-profile/contract.ts`, `publication-panel.tsx`, `profile-save-review.tsx`) corrigido (typo `pelo menos3caracteres`) e tornado opcional (0..2000 unidades UTF-16).
+- Migration `20261220004108_accent_insensitive_search_and_optional_profile_reason` aplicada em `nizmasjddyrhmevvfviz` (conferida somente leitura: busca `"alv"` retorna `Clube de Natação e Regatas Álvares Cabral`, `authenticated` com `EXECUTE` e `anon` negado em `private.public_search_key`, revisão sem motivo aceita, sem novos alertas nos advisors).
+- Gate local (`npm run gate`: 188 arquivos Vitest, `test:db`, `test:access` 35/35, `test:pdf-runtime`, builds e segredos) e 148 testes Playwright (desktop e mobile) PASS. Publicação automática do `admin` via merge na `main` após CI verde; `preview` preservado.
 
 ## Refinamento de textos, cabeçalho do admin e busca pública — 19/12/2026
 
-- Branch `fix/melhorias-ux-admin-publico`: removidos textos auxiliares redundantes no cadastro de pessoas (`src/people/person-fields.tsx`), no editor de jogo (`src/games/workspace.tsx` — remoção de "Não encontrou uma equipe na disputa?" e enxugamento de `#actual-time-help`) e em **Formato e classificação** (`src/regulation/setup-workspace.tsx`, `src/regulation/setup-options.tsx`), preservando avisos de pendência reais e `aria-describedby`.
+- [PR #105](https://github.com/renato-lucindo/next/pull/105) (merge `54a2fa6`, CI verde): removidos textos auxiliares redundantes no cadastro de pessoas (`src/people/person-fields.tsx`), no editor de jogo (`src/games/workspace.tsx` — remoção de "Não encontrou uma equipe na disputa?" e enxugamento de `#actual-time-help`) e em **Formato e classificação** (`src/regulation/setup-workspace.tsx`, `src/regulation/setup-options.tsx`), preservando avisos de pendência reais e `aria-describedby`.
 - Adicionado placeholder `Buscar ou digitar local…` em `VenuePicker` (`src/games/venue-picker.tsx`) e igualado o `gap` de `.venue-picker` no modo compacto (`src/competition/compact.css`), nivelando todos os rótulos e campos da linha **Agenda**.
 - Cabeçalho do campeonato (`src/competition/screen.tsx`, `src/competition/screen.css`) separado em duas linhas limpas (nome + seletor de disputa + voltar acima; barra de abas em linha única ocupando 100% abaixo), eliminando quebra das 5 abas em 1366px.
 - Barra de busca global pública (`src/public-ui/navigation.css`): botão **Buscar na base** nivelado à altura de `2.5rem` (40px) do campo de busca a partir de 640px.
