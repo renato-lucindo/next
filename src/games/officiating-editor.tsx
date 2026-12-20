@@ -66,24 +66,6 @@ export function OfficiatingEditor(props: Props) {
     if (props.disabled) return;
     const slots = { ...props.slots, [role]: selection },
       names = { ...props.names, [role]: text };
-    if (!text) {
-      const group = groups.find((g) => g.roles.some(([r]) => r === role))!;
-      const following = group.roles.slice(
-        group.roles.findIndex(([r]) => r === role) + 1,
-      );
-      if (following.some(([r]) => props.slots[r] || props.names[r])) {
-        if (
-          !window.confirm(
-            "Limpar esta função também limpará as funções seguintes deste grupo. Continuar?",
-          )
-        )
-          return;
-        for (const [r] of following) {
-          slots[r] = null;
-          names[r] = "";
-        }
-      }
-    }
     props.onChange(slots, names);
   }
   return (
@@ -101,7 +83,10 @@ export function OfficiatingEditor(props: Props) {
                 selection={props.slots[role] ?? null}
                 disabled={
                   props.disabled ||
-                  (index > 0 && !props.slots[group.roles[index - 1][0]])
+                  (index > 0 &&
+                    !props.slots[group.roles[index - 1][0]] &&
+                    !props.slots[role] &&
+                    !props.names[role].trim())
                 }
                 excluded={Object.entries(props.slots).flatMap(([r, s]) =>
                   r !== role && s ? [s.id.toLowerCase()] : [],
@@ -141,7 +126,8 @@ function OfficialPicker({
 }) {
   const id = useId(),
     anchor = useRef<HTMLInputElement>(null),
-    menu = useRef<HTMLDivElement>(null);
+    menu = useRef<HTMLDivElement>(null),
+    suppressOpen = useRef(false);
   const [open, setOpen] = useState(false),
     [offset, setOffset] = useState(0),
     [active, setActive] = useState(-1);
@@ -217,6 +203,12 @@ function OfficialPicker({
         confirmHomonym: homonym,
       },
     });
+  const highlighted =
+    options.length === 0
+      ? -1
+      : active >= 0 && active < options.length
+        ? active
+        : 0;
   function choose(index: number) {
     const option = options[index];
     if (!option || loading || disabled) return;
@@ -258,17 +250,25 @@ function OfficialPicker({
           aria-controls={`${id}-list`}
           aria-autocomplete="list"
           aria-activedescendant={
-            open && !loading && options[active]
-              ? `${id}-option-${active}`
+            open && !loading && options[highlighted]
+              ? `${id}-option-${highlighted}`
               : undefined
           }
           autoComplete="off"
           disabled={disabled}
           value={value}
-          onFocus={() => setOpen(true)}
+          onFocus={() => {
+            if (suppressOpen.current) {
+              suppressOpen.current = false;
+              return;
+            }
+            setOpen(true);
+          }}
+          onClick={() => setOpen(true)}
           onChange={(event) => {
             onChange(null, [...event.target.value].slice(0, 160).join(""));
             setOffset(0);
+            setActive(0);
             setOpen(true);
           }}
           onKeyDown={(event) => {
@@ -280,20 +280,22 @@ function OfficialPicker({
             if (event.key === "ArrowDown" || event.key === "ArrowUp") {
               event.preventDefault();
               setOpen(true);
-              if (!loading)
-                setActive((index) =>
-                  Math.max(
+              if (!loading && options.length)
+                setActive((index) => {
+                  const current =
+                    index >= 0 && index < options.length ? index : 0;
+                  return Math.max(
                     0,
                     Math.min(
                       options.length - 1,
-                      index + (event.key === "ArrowDown" ? 1 : -1),
+                      current + (event.key === "ArrowDown" ? 1 : -1),
                     ),
-                  ),
-                );
+                  );
+                });
             }
             if (event.key === "Enter" && open) {
               event.preventDefault();
-              if (options[active]) choose(active);
+              if (!loading && options[highlighted]) choose(highlighted);
             }
           }}
         />
@@ -307,6 +309,7 @@ function OfficialPicker({
               onChange(null, "");
               setOffset(0);
               setOpen(false);
+              suppressOpen.current = true;
               anchor.current?.focus();
             }}
           >
@@ -343,7 +346,7 @@ function OfficialPicker({
                   type="button"
                   role="option"
                   tabIndex={-1}
-                  aria-selected={index === active}
+                  aria-selected={index === highlighted}
                   id={`${id}-option-${index}`}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => choose(index)}

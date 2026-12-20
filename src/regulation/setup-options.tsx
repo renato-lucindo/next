@@ -40,13 +40,15 @@ export function SetupOptions({
     [teamOffset, setTeamOffset] = useState(0),
     [gameOffset, setGameOffset] = useState(0),
     names = new Map(view.registrations.map((r) => [r.id, r.name])),
+    fold = (v: string) =>
+      v.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("pt-BR"),
     teams = view.registrations.filter((r) =>
-      r.name.toLocaleLowerCase().includes(teamQuery.toLocaleLowerCase()),
+      fold(r.name).includes(fold(teamQuery)),
     ),
     games = view.games.filter((g) =>
-      `${g.number ?? ""} ${names.get(g.homeRegistrationId)} ${names.get(g.awayRegistrationId)}`
-        .toLocaleLowerCase()
-        .includes(gameQuery.toLocaleLowerCase()),
+      fold(
+        `${g.number ?? ""} ${names.get(g.homeRegistrationId)} ${names.get(g.awayRegistrationId)}`,
+      ).includes(fold(gameQuery)),
     ),
     teamOptions = view.registrations.map((r) => ({
       value: r.id,

@@ -112,7 +112,14 @@ describe("metadados do perfil exigem confirmação própria", () => {
         ...command(),
         expectedPublicationVersion: 1,
       }).success,
-    ).toBe(false);
+    ).toBe(true);
+    expect(
+      confirmPlayerProfileSchema.safeParse({
+        ...command(),
+        expectedPublicationVersion: 1,
+        reason: "ab",
+      }).success,
+    ).toBe(true);
     expect(
       confirmPlayerProfileSchema.parse({
         ...command(),
@@ -121,7 +128,6 @@ describe("metadados do perfil exigem confirmação própria", () => {
       }).reason,
     ).toBe("Revisão conferida");
     for (const reason of [
-      "ab",
       "\u0000abc",
       "\ud800abc",
       "x".repeat(2001),

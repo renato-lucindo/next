@@ -10,11 +10,8 @@ const reason = z
   .trim()
   .max(2000)
   .refine(
-    (v) =>
-      v.length <= 2000 &&
-      (v === "" || Array.from(v).length >= 3) &&
-      !/[\u0000\uD800-\uDFFF]/u.test(v),
-    "Confira o motivo da revisão.",
+    (v) => v.length <= 2000 && !/[\u0000\uD800-\uDFFF]/u.test(v),
+    "Confira o motivo da publicação.",
   );
 const textLimits: Record<string, number> = {
   name: 120,
@@ -69,12 +66,8 @@ export const confirmPlayerProfileSchema = z
   })
   .strict()
   .refine(
-    (c) =>
-      c.initialBatch
-        ? c.expectedPublicationVersion === 0
-        : c.expectedPublicationVersion === 0 ||
-          Array.from(c.reason).length >= 3,
-    "Revisão exige motivo.",
+    (c) => !c.initialBatch || c.expectedPublicationVersion === 0,
+    "Publicação inicial inválida.",
   );
 
 export const playerProfileProposalSchema = z

@@ -64,20 +64,16 @@ export function GamePicker(props: Props) {
     setError("");
     setItems([]);
     setMore(false);
-    if (registration && text.trim().length < 2) {
-      setLoading(false);
-      return;
-    }
     if (props.kind === "round" && !/^\d{0,10}$/u.test(text)) {
       setLoading(false);
       return;
     }
     if (props.kind === "stage") {
-      setItems(
-        stages
-          .filter((s) => fold(s).includes(fold(text)))
-          .map((s) => ({ value: s, label: s })),
-      );
+      const next = stages
+        .filter((s) => fold(s).includes(fold(text)))
+        .map((s) => ({ value: s, label: s }));
+      setItems(next);
+      setActive(next.length ? 0 : -1);
       setLoading(false);
       return;
     }
@@ -112,6 +108,7 @@ export function GamePicker(props: Props) {
           if (current) {
             setItems(r.items);
             setMore(r.hasMore);
+            setActive(r.items.length ? 0 : -1);
           }
         })
         .catch((e) => {
@@ -173,7 +170,19 @@ export function GamePicker(props: Props) {
     <div
       className="game-picker"
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) close();
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          if (registration && query !== null && !loading) {
+            const needle = fold(query.trim());
+            const exact = needle
+              ? options.filter((o) => fold(o.label) === needle)
+              : [];
+            if (exact.length === 1) {
+              choose(exact[0]);
+              return;
+            }
+          }
+          close();
+        }
       }}
     >
       <label htmlFor={id}>{props.label}</label>
@@ -227,7 +236,7 @@ export function GamePicker(props: Props) {
             if (event.key === "ArrowDown" || event.key === "ArrowUp") {
               event.preventDefault();
               setOpen(true);
-              if (!loading)
+              if (!loading && options.length)
                 setActive((n) =>
                   Math.max(
                     0,
@@ -240,7 +249,8 @@ export function GamePicker(props: Props) {
             }
             if (event.key === "Enter" && open) {
               event.preventDefault();
-              if (!loading && options[active]) choose(options[active]);
+              if (!loading && options.length)
+                choose(options[active >= 0 ? active : 0]);
             }
           }}
         />
@@ -308,9 +318,7 @@ export function GamePicker(props: Props) {
               {!options.length && (
                 <p>
                   {registration
-                    ? text.trim().length < 2
-                      ? "Digite pelo menos 2 caracteres para buscar uma equipe."
-                      : "Nenhuma inscrição encontrada. Você pode adicionar uma inscrição nesta disputa."
+                    ? "Nenhuma inscrição encontrada. Você pode adicionar uma inscrição nesta disputa."
                     : "Digite um valor para informar."}
                 </p>
               )}

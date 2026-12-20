@@ -26,7 +26,10 @@ it.each(["zero", "upgrade"])(
           f.endsWith("_competition_organizers.sql") ||
           f.endsWith("_official_role_referee.sql") ||
           f.endsWith("_private_explicit_deny.sql") ||
-          f.endsWith("_game_commissioner.sql"),
+          f.endsWith("_game_commissioner.sql") ||
+          f.endsWith(
+            "_accent_insensitive_search_and_optional_profile_reason.sql",
+          ),
       );
       for (const f of files.filter(
         (f) => mode === "zero" || !added.includes(f),

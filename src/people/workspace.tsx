@@ -264,7 +264,7 @@ export function MembersWorkspace({
     importing,
   ]);
   useEffect(() => {
-    if (!enabled || !target || query.trim().length < 2) {
+    if (!enabled || !target) {
       setCandidates({ items: [], hasMore: false });
       setSearchLoading(false);
       return;

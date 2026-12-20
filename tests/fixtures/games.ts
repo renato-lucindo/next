@@ -70,10 +70,12 @@ export async function gamesFixture(page: Page) {
       return route.fulfill({ json: { id: r.id, version: r.version } });
     }
     if (id) return route.fulfill({ json: registrations.get(id) });
-    const query = (url.searchParams.get("q") ?? "").toLowerCase(),
+    const fold = (s: string) =>
+      s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    const query = fold(url.searchParams.get("q") ?? ""),
       offset = Number(url.searchParams.get("offset") ?? 0);
     const rows = [...registrations.values()].filter((r) =>
-      r.name.toLowerCase().includes(query),
+      fold(r.name).includes(query),
     );
     return route.fulfill({
       json: {

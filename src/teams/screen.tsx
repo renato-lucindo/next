@@ -22,7 +22,15 @@ import {
 import "./screen.css";
 
 type Edit =
-  | { kind: "team"; command: SaveTeam; afterCreate: boolean }
+  | {
+      kind: "team";
+      command: SaveTeam;
+      afterCreate: boolean;
+      registrationName?: string;
+      registrationCommandId?: string;
+      registrationId?: string;
+      createdTeam?: TeamSnapshot;
+    }
   | { kind: "registration"; command: SaveRegistration; team: TeamSnapshot };
 type Props = {
   disputeId: string;
@@ -83,7 +91,10 @@ export function TeamsWorkspace({
   const heading = useRef<HTMLHeadingElement>(null),
     input = useRef<HTMLInputElement>(null),
     alert = useRef<HTMLParagraphElement>(null);
-  const dirty = !!editor && JSON.stringify(editor.command) !== baseline;
+  const dirty =
+    !!editor &&
+    (JSON.stringify(editor.command) !== baseline ||
+      (editor.kind === "team" && !!(editor.registrationName ?? "").trim()));
   function mayLeave() {
     return (
       importGuard.current() &&
@@ -272,19 +283,64 @@ export function TeamsWorkspace({
       );
       return;
     }
+    if (
+      editor.kind === "team" &&
+      editor.afterCreate &&
+      (editor.registrationName ?? "").trim().length > 120
+    ) {
+      setError("Informe um nome público da inscrição com até 120 caracteres.");
+      return;
+    }
     setBusy(true);
     setError("");
     setStatus("");
     try {
       if (editor.kind === "team") {
-        const result = await api(
-          "/api/teams",
-          saveResultSchema,
-          editor.command,
-        );
-        const team = await api(`/api/teams/${result.id}`, teamSnapshotSchema);
-        if (editor.afterCreate) choose(team);
-        else {
+        let team = editor.createdTeam;
+        if (!team) {
+          const result = await api(
+            "/api/teams",
+            saveResultSchema,
+            editor.command,
+          );
+          team = await api(`/api/teams/${result.id}`, teamSnapshotSchema);
+          if (editor.afterCreate) {
+            setEditor((current) =>
+              current?.kind === "team"
+                ? { ...current, createdTeam: team }
+                : current,
+            );
+          }
+        }
+        if (editor.afterCreate) {
+          const registrationCommand: SaveRegistration = {
+            commandId: editor.registrationCommandId ?? crypto.randomUUID(),
+            expectedVersion: 0,
+            registration: {
+              id: editor.registrationId ?? crypto.randomUUID(),
+              disputeId,
+              teamId: team.id,
+              name: (editor.registrationName ?? "").trim() || team.name,
+            },
+          };
+          const regResult = await api(
+            "/api/registrations",
+            saveResultSchema,
+            registrationCommand,
+          );
+          const reg = await api(
+            `/api/registrations/${regResult.id}`,
+            registrationSnapshotSchema,
+          );
+          if (reg.disputeId !== disputeId)
+            throw new Error(
+              "A resposta não corresponde à disputa selecionada.",
+            );
+          setEditor(null);
+          setUncertain(false);
+          setConflict(false);
+          setStatus("Equipe e inscrição salvas.");
+        } else {
           setEditor(null);
           setUncertain(false);
           setConflict(false);
@@ -569,6 +625,9 @@ export function TeamsWorkspace({
                     edit({
                       kind: "team",
                       afterCreate: true,
+                      registrationName: "",
+                      registrationCommandId: crypto.randomUUID(),
+                      registrationId: crypto.randomUUID(),
                       command: {
                         commandId: crypto.randomUUID(),
                         expectedVersion: 0,
@@ -605,8 +664,9 @@ export function TeamsWorkspace({
               </h4>
               {editor.kind === "team" ? (
                 <p>
-                  O cadastro global identifica a equipe em todas as disputas.
-                  Alterar este nome não altera os nomes públicos das inscrições.
+                  {editor.afterCreate
+                    ? "Cria a equipe global e já faz a inscrição nesta disputa."
+                    : "O cadastro global identifica a equipe em todas as disputas. Alterar este nome não altera os nomes públicos das inscrições."}
                 </p>
               ) : (
                 <p>
@@ -659,9 +719,28 @@ export function TeamsWorkspace({
                     />
                   </label>
                 )}
+                {editor.kind === "team" && editor.afterCreate && (
+                  <label className="team-registration-name">
+                    Nome público da inscrição (opcional)
+                    <input
+                      maxLength={120}
+                      placeholder="Igual ao nome da equipe global"
+                      value={editor.registrationName ?? ""}
+                      onChange={(e) =>
+                        setEditor((v) =>
+                          v?.kind === "team"
+                            ? { ...v, registrationName: e.target.value }
+                            : v,
+                        )
+                      }
+                    />
+                  </label>
+                )}
                 <button type="submit" disabled={conflict}>
                   {editor.kind === "team"
-                    ? "Salvar equipe global"
+                    ? editor.afterCreate
+                      ? "Salvar equipe e inscrição"
+                      : "Salvar equipe global"
                     : "Salvar inscrição"}
                 </button>
               </fieldset>

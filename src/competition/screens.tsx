@@ -414,7 +414,11 @@ export function TeamEditor({
   const registrations = data.registrations.filter(
     (r) =>
       r.dispute === dispute &&
-      r.name.toLowerCase().includes(search.toLowerCase()),
+      r.name
+        .normalize("NFD")
+        .replace(/\p{M}/gu, "")
+        .toLowerCase()
+        .includes(search.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()),
   );
   const editRow = (id: string, patch: Partial<TextRow>) =>
     update({

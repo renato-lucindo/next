@@ -92,6 +92,7 @@ export function ProfileSaveReview({
           <textarea
             value={reason}
             maxLength={2000}
+            placeholder="Opcional"
             onChange={(e) => setReason(e.target.value)}
           />
         </label>
