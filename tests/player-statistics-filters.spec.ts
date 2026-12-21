@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { statisticsBrowserFixture } from "./fixtures/statistics-browser";
+import { teamProfileBrowserFixture } from "./fixtures/team-profile";
 
 // Painel "Filtrar" solicitado em 21/12/2026: um só lugar para Fase, Equipes,
 // Jogos (titular/banco), Mínimo de jogos e Condições, com etiquetas removíveis.
@@ -121,4 +122,52 @@ test("opções do painel mantêm marcador compacto e rótulo em uma linha", asyn
     expect(c.input[1], c.text!).toBeLessThanOrEqual(24);
     expect(c.height, c.text!).toBeLessThan(48);
   }
+});
+
+test("J/T não é condição: o mínimo de jogos já cobre esse recorte", async ({
+  page,
+}) => {
+  const f = await statisticsBrowserFixture(page);
+  await page.goto(f.url);
+  await page.getByRole("button", { name: /^Filtrar/ }).click();
+  const metric = page
+    .getByRole("group", { name: "Filtros" })
+    .getByRole("combobox", { name: "Métrica" });
+  await expect(metric.locator('option[value="points"]')).toHaveCount(1);
+  await expect(metric.locator('option[value="games"]')).toHaveCount(0);
+  const team = await teamProfileBrowserFixture(page);
+  await page.goto(team.url + "&secao=jogadores");
+  await page.getByRole("button", { name: /^Filtrar/ }).click();
+  await expect(
+    page
+      .getByRole("group", { name: "Filtros" })
+      .getByRole("combobox", { name: "Métrica" })
+      .locator('option[value="games"]'),
+  ).toHaveCount(0);
+});
+
+test("painel cabe no celular de 390px com texto em 200%", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const f = await statisticsBrowserFixture(page);
+  await page.goto(f.url);
+  await page.addStyleTag({ content: "html {font-size:200%}" });
+  await page.getByRole("button", { name: /^Filtrar/ }).click();
+  const panel = page.getByRole("group", { name: "Filtros" });
+  const escaped = await panel.evaluate((popup) => {
+    const box = popup.getBoundingClientRect();
+    return [...popup.querySelectorAll("input, select, button")]
+      .map((el) => ({ el, r: el.getBoundingClientRect() }))
+      .filter(
+        ({ r }) =>
+          r.width < 24 || r.left < box.left - 1 || r.right > box.right + 1,
+      )
+      .map(
+        ({ el, r }) =>
+          `${el.tagName} ${el.getAttribute("aria-label") ?? el.textContent} ${Math.round(r.left)}-${Math.round(r.right)}`,
+      );
+  });
+  expect(escaped).toEqual([]);
+  expect(await panel.evaluate((p) => p.scrollWidth <= p.clientWidth + 1)).toBe(
+    true,
+  );
 });

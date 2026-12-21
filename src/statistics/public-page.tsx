@@ -317,7 +317,9 @@ export function StatisticsPageView() {
     minimumGames,
     conditions: draft.filters.filter((f) => !isMinimum(f)),
   };
+  // J/T is not a condition: "Mínimo de jogos" already filters by games.
   const conditionMetrics = (scoresheetOnly ? scoreKeys : metricKeys)
+    .filter((k) => k !== "games")
     .filter((k) => draft.mode !== "per-30" || k !== "minutes")
     .map((key) => ({ key, ...referenceMetric(key) }));
   const hasMinutes =

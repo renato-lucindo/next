@@ -94,7 +94,8 @@
 }
 .public-site.statistics-public .filter-panel-editor {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 5rem 5.5rem;
+  /* Wraps to fewer columns when the text is enlarged (200% on phones). */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr));
   gap: 0.5rem;
   align-items: end;
 }

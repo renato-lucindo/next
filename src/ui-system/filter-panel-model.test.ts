@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import {
   addCondition,
+  conditionLimit,
   countActiveFilters,
   describeActiveFilters,
   type FilterPanelState,
@@ -76,4 +77,19 @@ it("condição repetida troca o valor e a sexta é recusada", () => {
   expect(
     addCondition(five, { metric: "m2", operator: ">=", value: 9 })[1],
   ).toEqual({ metric: "m2", operator: ">=", value: 9 });
+});
+
+it("o mínimo de jogos ocupa uma das 5 condições da URL", () => {
+  const c = (n: number) => ({
+    metric: `m${n}`,
+    operator: ">=" as const,
+    value: n,
+  });
+  const four = [1, 2, 3, 4].map(c);
+  expect(conditionLimit(base)).toBe(5);
+  expect(conditionLimit({ ...base, minimumGames: 3 })).toBe(4);
+  expect(conditionLimit({ ...base, minimumGames: undefined })).toBe(5);
+  // Past the limit the list is unchanged instead of being cut later.
+  expect(addCondition(four, c(5), 4)).toEqual(four);
+  expect(addCondition(four, c(5))).toHaveLength(5);
 });

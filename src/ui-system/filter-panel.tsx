@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FilterOperator, PlayerRole } from "../statistics/query-contract";
 import {
   MAX_CONDITIONS,
+  conditionLimit,
   OPERATOR_LABELS,
   ROLE_LABELS,
   SCOPE_LABELS,
@@ -46,11 +47,12 @@ export function FilterPanel<M extends string>({
     ? (metric as M)
     : metrics[0]?.key;
   const parsed = Number(value.replace(",", "."));
+  const limit = conditionLimit(state);
   const canAdd =
     chosen !== undefined &&
     value.trim() !== "" &&
     Number.isFinite(parsed) &&
-    (state.conditions.length < MAX_CONDITIONS ||
+    (state.conditions.length < limit ||
       state.conditions.some(
         (c) => c.metric === chosen && c.operator === operator,
       ));
@@ -216,6 +218,11 @@ export function FilterPanel<M extends string>({
                 max={9999}
                 step={1}
                 value={state.minimumGames || ""}
+                // A new minimum needs a free slot among the 5 URL conditions.
+                disabled={
+                  !state.minimumGames &&
+                  state.conditions.length >= MAX_CONDITIONS
+                }
                 onChange={(e) => {
                   const n = Number(e.currentTarget.value);
                   if (Number.isSafeInteger(n) && n >= 0 && n <= 9999)
@@ -226,7 +233,7 @@ export function FilterPanel<M extends string>({
           )}
           <fieldset className="filter-panel-section filter-panel-conditions">
             <legend>
-              Condições · {state.conditions.length}/{MAX_CONDITIONS}
+              Condições · {state.conditions.length}/{limit}
             </legend>
             <div className="filter-panel-editor">
               <label className="filter-panel-field">
@@ -274,11 +281,11 @@ export function FilterPanel<M extends string>({
                 onClick={() => {
                   if (!canAdd || chosen === undefined) return;
                   onChange({
-                    conditions: addCondition(state.conditions, {
-                      metric: chosen,
-                      operator,
-                      value: parsed,
-                    }),
+                    conditions: addCondition(
+                      state.conditions,
+                      { metric: chosen, operator, value: parsed },
+                      limit,
+                    ),
                   });
                   setValue("");
                   // The button disables itself; keep focus in the editor for the next condition.

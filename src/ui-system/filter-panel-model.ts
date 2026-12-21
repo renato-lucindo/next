@@ -95,16 +95,22 @@ export function countActiveFilters<M extends string>(
   return describeActiveFilters(s, String).length;
 }
 
+/** The minimum of games is stored as one of the 5 URL conditions. */
+export function conditionLimit(s: Pick<FilterPanelState<string>, "minimumGames">) {
+  return MAX_CONDITIONS - (s.minimumGames ? 1 : 0);
+}
+
 /** Same metric and operator replace the value; past the limit the list is unchanged. */
 export function addCondition<M extends string>(
   list: FilterCondition<M>[],
   c: FilterCondition<M>,
+  limit = MAX_CONDITIONS,
 ): FilterCondition<M>[] {
   const index = list.findIndex(
     (f) => f.metric === c.metric && f.operator === c.operator,
   );
   if (index >= 0) return list.map((f, i) => (i === index ? c : f));
-  return list.length >= MAX_CONDITIONS ? list : [...list, c];
+  return list.length >= limit ? list : [...list, c];
 }
 
 /** Default state of every section the screen shows. */

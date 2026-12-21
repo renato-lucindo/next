@@ -280,7 +280,10 @@ export function PlayersPanel({
         </label>
         <FilterPanel
           state={panelState}
-          metrics={available.map((key) => ({ key, ...referenceMetric(key) }))}
+          // J/T is not a condition: "Mínimo de jogos" already filters by games.
+          metrics={available
+            .filter((key) => key !== "games")
+            .map((key) => ({ key, ...referenceMetric(key) }))}
           onChange={applyFilters}
         />
         <ColumnPicker
