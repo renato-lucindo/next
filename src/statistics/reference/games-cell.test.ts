@@ -1,5 +1,8 @@
 import { expect, it } from "vitest";
-import { formatGamesCell, referenceMetric } from "./scoresheet-statistics-table";
+import {
+  formatGamesCell,
+  referenceMetric,
+} from "./scoresheet-statistics-table";
 
 const available = (value: number) => ({ status: "available" as const, value }),
   unavailable = () => ({ status: "unavailable" as const, value: null });

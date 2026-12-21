@@ -100,7 +100,8 @@
     input:not([type="checkbox"]):not([type="radio"]),
     select,
     #team-filter-toggle,
-    .column-picker > button
+    .column-picker > button,
+    .filter-panel > button
   ) {
   box-sizing: border-box;
   height: 2.75rem !important;

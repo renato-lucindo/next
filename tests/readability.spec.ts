@@ -86,7 +86,8 @@ test("filtro apresenta somente a inscrição e preserva a pesquisa pelo nome glo
       }
     }
   await page.goto(f.url);
-  await page.getByRole("button", { name: /Equipe Todas as equipes/ }).click();
+  // Teams and minimum games moved into the shared "Filtrar" panel (requested on 21/12/2026).
+  await page.getByRole("button", { name: /^Filtrar/ }).click();
   await expect(
     page.getByRole("checkbox", { name: "LUSB", exact: true }),
   ).toBeVisible();

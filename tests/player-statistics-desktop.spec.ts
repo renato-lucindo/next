@@ -204,7 +204,5 @@ test("boxscore conserva a largura anterior no desktop", async ({ page }) => {
         ),
       ),
   ).toBeLessThanOrEqual(1);
-  await expect(
-    page.getByText("Mais filtros e opções", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Mais opções", { exact: true })).toBeVisible();
 });

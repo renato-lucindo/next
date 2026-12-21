@@ -39,7 +39,8 @@ export function FilterPanel<M extends string>({
   const [operator, setOperator] = useState<FilterOperator>(">=");
   const [value, setValue] = useState("");
   const container = useRef<HTMLDivElement>(null),
-    trigger = useRef<HTMLButtonElement>(null);
+    trigger = useRef<HTMLButtonElement>(null),
+    valueInput = useRef<HTMLInputElement>(null);
   const count = countActiveFilters(state);
   const chosen = metrics.some((m) => m.key === metric)
     ? (metric as M)
@@ -65,6 +66,13 @@ export function FilterPanel<M extends string>({
   const selectedTeams = new Set(
     teams?.selected ?? teams?.options.map((t) => t.id) ?? [],
   );
+  // Todas/Nenhuma disable themselves; keep focus inside the panel on the first team.
+  const focusFirstTeam = () =>
+    requestAnimationFrame(() =>
+      container.current
+        ?.querySelector<HTMLInputElement>("input[data-team]")
+        ?.focus(),
+    );
   const setTeams = (ids: string[]) =>
     teams &&
     onChange({
@@ -138,7 +146,10 @@ export function FilterPanel<M extends string>({
                   type="button"
                   aria-label="Selecionar todas as equipes"
                   disabled={!teams.options.length || teams.selected === null}
-                  onClick={() => setTeams(teams.options.map((t) => t.id))}
+                  onClick={() => {
+                    setTeams(teams.options.map((t) => t.id));
+                    focusFirstTeam();
+                  }}
                 >
                   Todas
                 </button>
@@ -146,7 +157,10 @@ export function FilterPanel<M extends string>({
                   type="button"
                   aria-label="Não selecionar nenhuma equipe"
                   disabled={!teams.options.length || !selectedTeams.size}
-                  onClick={() => setTeams([])}
+                  onClick={() => {
+                    setTeams([]);
+                    focusFirstTeam();
+                  }}
                 >
                   Nenhuma
                 </button>
@@ -248,6 +262,7 @@ export function FilterPanel<M extends string>({
               <label className="filter-panel-field">
                 <span>Valor</span>
                 <input
+                  ref={valueInput}
                   inputMode="decimal"
                   value={value}
                   onChange={(e) => setValue(e.currentTarget.value)}
@@ -266,6 +281,8 @@ export function FilterPanel<M extends string>({
                     }),
                   });
                   setValue("");
+                  // The button disables itself; keep focus in the editor for the next condition.
+                  valueInput.current?.focus();
                 }}
               >
                 Adicionar

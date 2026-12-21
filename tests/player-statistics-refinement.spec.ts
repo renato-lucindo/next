@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { closeFilters, openFilters } from "./fixtures/filter-panel";
 import { statisticsBrowserFixture } from "./fixtures/statistics-browser";
 
 const scoresheetColumnOrder = [
@@ -192,9 +193,7 @@ test("súmula:100linhas, paginação antes da legenda e controles sem formulári
     exact: true,
   });
   await expect(table.locator("tbody tr")).toHaveCount(f.pageRowCount);
-  await expect(
-    page.getByText("Mais filtros e opções", { exact: true }),
-  ).toHaveCount(0);
+  await expect(page.getByText("Mais opções", { exact: true })).toHaveCount(0);
   await expect(
     page.getByText("Cobertura dos dados", { exact: true }),
   ).toHaveCount(0);
@@ -239,7 +238,9 @@ test("súmula:100linhas, paginação antes da legenda e controles sem formulári
   });
   await search.fill("joao");
   await expect(table.locator("tbody tr")).toHaveCount(3);
-  const minimum = page.getByRole("spinbutton", {
+  // Teams and minimum games moved into the shared "Filtrar" panel (requested on 21/12/2026).
+  const filters = await openFilters(page);
+  const minimum = filters.getByRole("spinbutton", {
     name: "Mínimo de jogos",
     exact: true,
   });
@@ -251,14 +252,13 @@ test("súmula:100linhas, paginação antes da legenda e controles sem formulári
   ).toBeVisible();
   await minimum.fill("");
   await expect(table.locator("tbody tr")).toHaveCount(3);
+  await closeFilters(page);
   await page
     .getByRole("button", { name: "Limpar filtros", exact: true })
     .first()
     .click();
   await expect(table.locator("tbody tr")).toHaveCount(f.pageRowCount);
-  await page
-    .getByRole("button", { name: "Equipe Todas as equipes", exact: true })
-    .click();
+  await openFilters(page);
   await page
     .getByRole("button", { name: "Não selecionar nenhuma equipe" })
     .click();
@@ -270,9 +270,7 @@ test("súmula:100linhas, paginação antes da legenda e controles sem formulári
     .click();
   await expect(table.locator("tbody tr")).toHaveCount(f.pageRowCount);
   await page.keyboard.press("Escape");
-  await expect(
-    page.getByRole("button", { name: "Equipe Todas as equipes", exact: true }),
-  ).toBeFocused();
+  await expect(page.getByRole("button", { name: /^Filtrar/ })).toBeFocused();
   await page.getByRole("button", { name: "Por jogo", exact: true }).click();
   await expect(page).toHaveURL(/mode=per-game/);
   await page.getByRole("button", { name: /^Colunas ·/ }).click();
