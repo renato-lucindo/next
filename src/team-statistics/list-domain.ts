@@ -1,6 +1,9 @@
 import { validatedTeamSource, teamRows } from "./domain";
 import { aggregateTeamStatistics, type TeamAppearance } from "./aggregate";
-import { normalizeStatisticsSearch } from "../statistics/query-contract";
+import {
+  matchesFilter,
+  normalizeStatisticsSearch,
+} from "../statistics/query-contract";
 import { scopesForStageKind } from "../../especificacao/BASE-DO-BASQUETE-ARQUITETURA-20261022/modulos/source/app/modules/statistics/boxscore-statistics-contract";
 import { rankSortedRows } from "../statistics/ranking";
 import { LIST_SHEET_COLUMNS, teamsListQuerySchema } from "./list-query";
@@ -86,7 +89,14 @@ export function buildTeamsList(
       (!search ||
         normalizeStatisticsSearch(
           [...r.names, ...r.teamNames].join(" "),
-        ).includes(search)),
+        ).includes(search)) &&
+      q.filters.every((f) => {
+        const cell = r.statistics[f.metric];
+        return (
+          cell.status === "available" &&
+          matchesFilter(cell.value!, f.operator, f.value)
+        );
+      }),
   );
   const value = (r: (typeof rows)[number]) =>
     q.sort === "name"

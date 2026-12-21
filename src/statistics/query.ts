@@ -15,7 +15,7 @@ import {
   serializeStatisticsQuery,
   normalizeStatisticsSearch as normalize,
   type StatisticsQuery,
-  type FilterOperator,
+  matchesFilter,
 } from "./query-contract";
 export {
   parseStatisticsQuery,
@@ -55,20 +55,6 @@ function predominantJerseys(facts: ConfirmedPlayerFact[]) {
     }),
   );
 }
-function matches(value: number, operator: FilterOperator, target: number) {
-  switch (operator) {
-    case ">=":
-      return value >= target;
-    case ">":
-      return value > target;
-    case "<=":
-      return value <= target;
-    case "<":
-      return value < target;
-    case "=":
-      return value === target;
-  }
-}
 const rowRef = (row: StatisticsRow) => ({
   personId: row.personId,
   registrationId: row.registrationId,
@@ -107,7 +93,7 @@ export function buildStatisticsPage(
         const cell = r.metrics[f.metric];
         return (
           cell.status === "available" &&
-          matches(cell.value, f.operator, f.value)
+          matchesFilter(cell.value, f.operator, f.value)
         );
       }),
   );

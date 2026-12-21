@@ -57,7 +57,9 @@ export async function publicTeamsRoute(
         "dataset",
         "preset",
         "columns",
-        ...(updated ? ["pageSize", "selection", "registrationId"] : []),
+        ...(updated
+          ? ["pageSize", "selection", "registrationId", "filters"]
+          : []),
       ];
   if (
     [...params.keys()].some(

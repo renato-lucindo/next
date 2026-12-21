@@ -73,6 +73,52 @@ const uuid = (s: string): string[] =>
   z.uuid().safeParse(s).success ? [s.toLowerCase()] : [];
 const unique = <T>(values: T[]) => [...new Set(values)];
 const operators = new Set<FilterOperator>([">=", ">", "<=", "<", "="]);
+export interface MetricFilter<M extends string> {
+  metric: M;
+  operator: FilterOperator;
+  value: number;
+}
+/** `metric:op:value` entries joined by `;`; only the first five entries count. */
+export function parseMetricFilters<M extends string>(
+  raw: string | null,
+  isMetric: (value: string) => value is M,
+): MetricFilter<M>[] {
+  return (raw ?? "")
+    .split(";")
+    .slice(0, 5)
+    .flatMap((entry) => {
+      const [metric, operator, value, ...rest] = entry.split(":"),
+        number = Number(value);
+      return metric &&
+        isMetric(metric) &&
+        operators.has(operator as FilterOperator) &&
+        value?.trim() &&
+        !rest.length &&
+        Number.isFinite(number)
+        ? [{ metric, operator: operator as FilterOperator, value: number }]
+        : [];
+    });
+}
+export const serializeMetricFilters = (filters: MetricFilter<string>[]) =>
+  filters.map((f) => `${f.metric}:${f.operator}:${f.value}`).join(";");
+export function matchesFilter(
+  value: number,
+  operator: FilterOperator,
+  target: number,
+) {
+  switch (operator) {
+    case ">=":
+      return value >= target;
+    case ">":
+      return value > target;
+    case "<=":
+      return value <= target;
+    case "<":
+      return value < target;
+    case "=":
+      return value === target;
+  }
+}
 export const normalizeStatisticsSearch = (v: string) =>
   v
     .normalize("NFD")
@@ -129,22 +175,9 @@ export function parseStatisticsQuery(
     teams: params.has("team")
       ? unique(params.getAll("team").flatMap(uuid)).slice(0, 32)
       : null,
-    filters: (params.get("filters") ?? "")
-      .split(";")
-      .slice(0, 5)
-      .flatMap((entry) => {
-        const [metric, operator, raw, ...rest] = entry.split(":"),
-          value = Number(raw);
-        return metric &&
-          isMetric(metric) &&
-          operators.has(operator as FilterOperator) &&
-          raw?.trim() &&
-          !rest.length &&
-          Number.isFinite(value) &&
-          !(mode === "per-30" && metric === "minutes")
-          ? [{ metric, operator: operator as FilterOperator, value }]
-          : [];
-      }),
+    filters: parseMetricFilters(params.get("filters"), isMetric).filter(
+      (f) => !(mode === "per-30" && f.metric === "minutes"),
+    ),
     page:
       /^[1-9][0-9]*$/u.test(params.get("page") ?? "") &&
       Number.isSafeInteger(page)
@@ -191,12 +224,7 @@ export function serializeStatisticsQuery(
     for (const id of query.teams.length ? query.teams : [""])
       p.append("team", id);
   if (query.filters.length)
-    p.set(
-      "filters",
-      query.filters
-        .map((f) => `${f.metric}:${f.operator}:${f.value}`)
-        .join(";"),
-    );
+    p.set("filters", serializeMetricFilters(query.filters));
   if (query.compare.length) p.set("compare", query.compare.join(","));
   return p;
 }
