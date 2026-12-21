@@ -1,18 +1,18 @@
 # Tabelas públicas compactas, J/T e filtros unificados
 
-Pedido do Renato em 21/12/2026 (thread "Ampliar dados na tabela de estatísticas"). Continua a PR 107 (nomes com reticências e coluna JT), que ainda não foi mesclada. Esta rodada substitui a coluna JT pelo formato J/T e acrescenta o restante abaixo.
+Solicitado em 21/12/2026 (thread "Ampliar dados na tabela de estatísticas"). Continua a PR 107 (nomes com reticências e coluna JT), que ainda não foi mesclada. Esta rodada substitui a coluna JT pelo formato J/T e acrescenta o restante abaixo.
 
 ## Intenção
 
-Na tabela pública de atletas, o celular mostra pouquíssimas colunas: antes da PR 107 só aparecia J. O Renato quer ver mais números sem deslizar, como no Basketball Reference e no site da FECABA. Também quer enxergar o desempenho de quem sai do banco, e ter uma única estrutura de filtros, no modelo do repo `renato-lucindo/base-do-basquete`, para reaproveitar em todas as tabelas.
+Na tabela pública de atletas, o celular mostra pouquíssimas colunas: antes da PR 107 só aparecia J. Foi solicitado ver mais números sem deslizar, como no Basketball Reference e no site da FECABA. Também foi solicitado enxergar o desempenho de quem sai do banco, e ter uma única estrutura de filtros, no modelo do repo `renato-lucindo/base-do-basquete`, para reaproveitar em todas as tabelas.
 
 Sucesso: no celular (390px), a tabela de atletas mostra pelo menos Atleta, J/T, PTS, PPJ e PP% sem deslizar. "Saindo do banco" mostra os números de cada atleta contando só os jogos em que ele não foi titular. Os filtros têm a mesma cara e o mesmo comportamento nas três tabelas.
 
 ## Metas
 
 1. **Fonte menor só nas tabelas de estatística públicas**, para caber mais colunas. Esse foi o pedido principal.
-2. **J/T numa coluna só**, substituindo J (e a JT da PR 107). Valor `9/7` (jogos/jogos como titular). Cabeçalho `J/T`. O tooltip e a legenda dizem **"Jogos/Titular"** (texto definido pelo Renato).
-3. **Filtro "Jogos: Todos / Como titular / Saindo do banco"**, que recalcula todos os números só com os jogos da condição escolhida (opção A, escolhida pelo Renato).
+2. **J/T numa coluna só**, substituindo J (e a JT da PR 107). Valor `9/7` (jogos/jogos como titular). Cabeçalho `J/T`. O tooltip e a legenda dizem **"Jogos/Titular"** (texto definido na solicitação).
+3. **Filtro "Jogos: Todos / Como titular / Saindo do banco"**, que recalcula todos os números só com os jogos da condição escolhida (opção A, escolhida).
 4. **Painel único "Filtrar"** no modelo do base-do-basquete (opção A, recomendada e aceita), usado em:
    - ranking de atletas (`estatisticas.html`);
    - ranking de equipes (`equipes.html`);
@@ -20,7 +20,7 @@ Sucesso: no celular (390px), a tabela de atletas mostra pelo menos Atleta, J/T, 
 
 ## Fora do escopo
 
-- O ranking de equipes **não** ganha J/T: o Renato esclareceu que o J/T "das equipes" é a tabela de atletas dentro da página da equipe, que já usa o mesmo componente da tabela de atletas.
+- O ranking de equipes **não** ganha J/T: foi esclarecido que o J/T "das equipes" é a tabela de atletas dentro da página da equipe, que já usa o mesmo componente da tabela de atletas.
 - O perfil do atleta (`atleta.html`) não muda além do que a PR 107 já fez.
 - Não há migration, mudança de RPC nem escrita no banco: o campo `starter` já é publicado em cada participação.
 - A visão simples (`view=simple`) mantém só os nomes compactos da PR 107.
@@ -36,15 +36,15 @@ Sucesso: no celular (390px), a tabela de atletas mostra pelo menos Atleta, J/T, 
 - A agregação é feita no Worker a partir das participações confirmadas (`src/statistics/source.ts` → `aggregate.ts` → `query.ts`). O filtro de papel entra antes da agregação.
 - **Titularidade conhecida:** o lado daquele jogo publicou exatamente 5 titulares. A regra já foi implementada na PR 107 (`knownStarterSides`) e vale também para o filtro de papel.
 - O estado da consulta fica na URL (hash), como hoje: links compartilháveis e o botão de voltar continuam funcionando.
-- A regra de legibilidade aprovada em 06/11 (texto +50% a partir de 640px) continua valendo fora das tabelas. Nas tabelas, o Renato decide por fonte menor. Os testes que exigem pelo menos 14px nas tabelas passam a refletir os novos tamanhos.
-- Repo usa merge commit. O Renato pediu para **não fazer merge** da PR até ele liberar.
+- A regra de legibilidade aprovada em 06/11 (texto +50% a partir de 640px) continua valendo fora das tabelas. Nas tabelas, foi solicitada fonte menor. Os testes que exigem pelo menos 14px nas tabelas passam a refletir os novos tamanhos.
+- Repo usa merge commit. Foi solicitado **não fazer merge** da PR até liberação.
 
 ## Abordagens consideradas
 
 **Estrutura de filtros**
 
 - **A — Painel único "Filtrar" (escolhida).** Componente compartilhado no modelo de `app/components/boxscore-statistics-explorer.tsx` do base-do-basquete: botão "Filtrar (n)" abre um painel com Equipes (Todas/Nenhuma e caixas de seleção), Jogos (Todos/Titular/Banco), Mínimo de jogos e condições por métrica (até 5, "Métrica · Condição · Valor · Adicionar"). Os filtros ativos aparecem como etiquetas com × acima da tabela, mais "Limpar todos". Dá mais trabalho, mas padroniza tudo.
-- **B — Encaixar nos filtros de hoje.** Só acrescenta o seletor de papel e libera as condições por métrica nas disputas sem boxscore. Sai mais rápido, mas as três tabelas continuam diferentes. Descartada porque o Renato pediu uma base para os filtros em geral.
+- **B — Encaixar nos filtros de hoje.** Só acrescenta o seletor de papel e libera as condições por métrica nas disputas sem boxscore. Sai mais rápido, mas as três tabelas continuam diferentes. Descartada porque foi solicitada uma base para os filtros em geral.
 
 **Filtro de reservas**
 
@@ -53,7 +53,7 @@ Sucesso: no celular (390px), a tabela de atletas mostra pelo menos Atleta, J/T, 
 
 **J/T**
 
-- **Coluna única "9/7" (escolhida pelo Renato)** em vez de colunas J e JT separadas (formato da PR 107, que ele não aprovou).
+- **Coluna única "9/7" (escolhida)** em vez de colunas J e JT separadas (formato da PR 107, não aprovado).
 
 ## Desenho
 
@@ -104,7 +104,7 @@ Sucesso: no celular (390px), a tabela de atletas mostra pelo menos Atleta, J/T, 
 
 ### Fonte menor nas tabelas
 
-- **Escopo:** todas as tabelas de estatística públicas, seguindo o pedido do Renato de que as mudanças valem para "todas as tabelas" _(decisão de quem escreveu, a partir desse pedido)_:
+- **Escopo:** todas as tabelas de estatística públicas, seguindo a solicitação de que as mudanças valem para "todas as tabelas" _(decisão de quem escreveu, a partir desse pedido)_:
   - as três telas acima;
   - as outras tabelas da página da equipe: Estatísticas coletivas, por participação, Campanhas e Jogos;
   - as tabelas de estatística do perfil do atleta.
