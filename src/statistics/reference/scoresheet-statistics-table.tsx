@@ -34,7 +34,9 @@ export function formatGamesCell(
   started: Pick<Cell, "status" | "value">,
 ) {
   if (games.status !== "available" || games.value === null) return "—";
-  return started.status === "available" && started.value !== null
+  return games.value > 0 &&
+    started.status === "available" &&
+    started.value !== null
     ? `${number.format(games.value)}/${number.format(started.value)}`
     : number.format(games.value);
 }

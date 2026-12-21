@@ -122,7 +122,8 @@ test("súmula compartilha pesquisa e ordenação; boxscore restringe a amostra a
       })
       .getByRole("cell")
       .nth(2),
-  ).toHaveText("1");
+    // The full table shows J/T (games/starts), as requested on 21/12/2026.
+  ).toHaveText("1/1");
 });
 
 test("resultado de súmula mantém faltas e DNP sem inventar coluna de disciplina", async ({
