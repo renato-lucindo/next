@@ -44,6 +44,7 @@ import { TransferPanel } from "./transfer-panel";
 import { RosterReusePanel } from "./roster-reuse-panel";
 import { TextImportWorkspace } from "../text-import/workspace";
 import type { RegistrationSnapshot } from "../teams/contract";
+import type { AccessRole } from "../access/provider";
 import "./workspace.css";
 type Target = "athlete" | "head" | "assistant" | "none";
 type Summary = RosterSnapshot["person"];
@@ -62,6 +63,7 @@ type Editor =
   | { kind: "staff"; command: SaveStaff; person: Summary; wasActive: boolean };
 type Props = {
   registration: RegistrationSnapshot;
+  role?: AccessRole;
   gender: "masculino" | "feminino";
   enabled: boolean;
   canEdit: boolean;
@@ -78,6 +80,7 @@ const summary = (p: PersonSnapshot): Summary => ({
 });
 export function MembersWorkspace({
   registration,
+  role = "admin",
   gender,
   enabled,
   canEdit,
@@ -86,6 +89,7 @@ export function MembersWorkspace({
   onSessionLost,
   onSaved,
 }: Props) {
+  const isAdmin = role === "admin";
   const [importing, setImporting] = useState(false);
   const [reusing, setReusing] = useState(false);
   const reuseGuard = useRef<() => boolean>(() => true);
@@ -462,8 +466,12 @@ export function MembersWorkspace({
         (wanted === "athlete" && !p.athlete) ||
         (wanted !== "athlete" && !p.coach)
       ) {
-        if (globalsReadOnly) {
-          setError("Selecione uma pessoa com o papel já cadastrado.");
+        if (globalsReadOnly || !isAdmin) {
+          setError(
+            !isAdmin
+              ? "Selecione um atleta já cadastrado ou crie um novo atleta."
+              : "Selecione uma pessoa com o papel já cadastrado.",
+          );
           return;
         }
         personEditor(p, wanted, rosterEntry);
@@ -1025,45 +1033,49 @@ export function MembersWorkspace({
         <button disabled={disabled} onClick={() => chooseTarget("athlete")}>
           Adicionar atleta
         </button>
-        <button
-          disabled={disabled}
-          onClick={() => {
-            if (!mayLeave()) return;
-            setEditor(null);
-            setTarget(null);
-            setError("");
-            setUncertain(false);
-            setConflict(false);
-            setImporting(true);
-          }}
-        >
-          Importar elenco
-        </button>
-        <button
-          disabled={disabled}
-          onClick={() => {
-            if (!mayLeave()) return;
-            setEditor(null);
-            setTarget(null);
-            setError("");
-            setReusing(true);
-          }}
-        >
-          Reaproveitar atletas
-        </button>
-        <button
-          className="secondary"
-          type="button"
-          disabled={disabled || globalsReadOnly}
-          onClick={() => {
-            if (mayLeave()) setBatchOpen(true);
-          }}
-        >
-          Publicar fichas de jogadores
-        </button>
+        {isAdmin && (
+          <>
+            <button
+              disabled={disabled}
+              onClick={() => {
+                if (!mayLeave()) return;
+                setEditor(null);
+                setTarget(null);
+                setError("");
+                setUncertain(false);
+                setConflict(false);
+                setImporting(true);
+              }}
+            >
+              Importar elenco
+            </button>
+            <button
+              disabled={disabled}
+              onClick={() => {
+                if (!mayLeave()) return;
+                setEditor(null);
+                setTarget(null);
+                setError("");
+                setReusing(true);
+              }}
+            >
+              Reaproveitar atletas
+            </button>
+            <button
+              className="secondary"
+              type="button"
+              disabled={disabled || globalsReadOnly}
+              onClick={() => {
+                if (mayLeave()) setBatchOpen(true);
+              }}
+            >
+              Publicar fichas de jogadores
+            </button>
+          </>
+        )}
       </div>
       {!target && !editor && feedback}
-      {batchOpen && (
+      {isAdmin && batchOpen && (
         <InitialProfileBatch
           enabled={enabled && canEdit}
           guard={batchGuard}
@@ -1174,6 +1186,7 @@ export function MembersWorkspace({
                       person={editor.command.person}
                       originalAthlete={editor.originalAthlete}
                       originalCoach={editor.originalCoach}
+                      athleteOnly={!isAdmin}
                       requiredRole={
                         editor.target === "athlete"
                           ? "athlete"
@@ -1421,7 +1434,7 @@ export function MembersWorkspace({
                   <tr>
                     <th scope="col">Camisa</th>
                     <th scope="col">Atleta</th>
-                    <th scope="col">Ações</th>
+                    {isAdmin && <th scope="col">Ações</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -1435,68 +1448,70 @@ export function MembersWorkspace({
                           <small> · {r.person.nickname}</small>
                         )}
                       </td>
-                      <td>
-                        <div className="competition-actions">
-                          <button
-                            className="secondary"
-                            disabled={disabled || globalsReadOnly}
-                            aria-label={`Perfil público de ${r.person.name}`}
-                            onClick={() => {
-                              if (mayLeave()) {
-                                setEditor(null);
-                                setTarget(null);
-                                setProfiling(r.personId);
-                              }
-                            }}
-                          >
-                            Perfil público
-                          </button>
-                          <button
-                            className="secondary"
-                            disabled={disabled}
-                            aria-label={`${r.active ? "Transferir ou retornar" : "Retornar"} ${r.person.name}`}
-                            onClick={() => {
-                              if (mayLeave()) {
-                                setEditor(null);
-                                setTarget(null);
-                                setTransferring(r);
-                              }
-                            }}
-                          >
-                            {r.active
-                              ? "Transferir ou retornar"
-                              : "Retornar ou transferir"}
-                          </button>
-                          <button
-                            className="secondary"
-                            disabled={disabled}
-                            aria-label={
-                              (globalsReadOnly
-                                ? "Editar camisa de "
-                                : "Editar pessoa ") + r.person.name
-                            }
-                            onClick={() => {
-                              if (globalsReadOnly) editRoster(r);
-                              else if (mayLeave())
-                                void usePerson(r.personId, "none", r);
-                            }}
-                          >
-                            {globalsReadOnly
-                              ? "Editar camisa"
-                              : "Editar pessoa"}
-                          </button>
-                          {r.active && (
+                      {isAdmin && (
+                        <td>
+                          <div className="competition-actions">
+                            <button
+                              className="secondary"
+                              disabled={disabled || globalsReadOnly}
+                              aria-label={`Perfil público de ${r.person.name}`}
+                              onClick={() => {
+                                if (mayLeave()) {
+                                  setEditor(null);
+                                  setTarget(null);
+                                  setProfiling(r.personId);
+                                }
+                              }}
+                            >
+                              Perfil público
+                            </button>
                             <button
                               className="secondary"
                               disabled={disabled}
-                              aria-label={`Encerrar vínculo de ${r.person.name}`}
-                              onClick={() => editRoster(r, true)}
+                              aria-label={`${r.active ? "Transferir ou retornar" : "Retornar"} ${r.person.name}`}
+                              onClick={() => {
+                                if (mayLeave()) {
+                                  setEditor(null);
+                                  setTarget(null);
+                                  setTransferring(r);
+                                }
+                              }}
                             >
-                              Encerrar vínculo
+                              {r.active
+                                ? "Transferir ou retornar"
+                                : "Retornar ou transferir"}
                             </button>
-                          )}
-                        </div>
-                      </td>
+                            <button
+                              className="secondary"
+                              disabled={disabled}
+                              aria-label={
+                                (globalsReadOnly
+                                  ? "Editar camisa de "
+                                  : "Editar pessoa ") + r.person.name
+                              }
+                              onClick={() => {
+                                if (globalsReadOnly) editRoster(r);
+                                else if (mayLeave())
+                                  void usePerson(r.personId, "none", r);
+                              }}
+                            >
+                              {globalsReadOnly
+                                ? "Editar camisa"
+                                : "Editar pessoa"}
+                            </button>
+                            {r.active && (
+                              <button
+                                className="secondary"
+                                disabled={disabled}
+                                aria-label={`Encerrar vínculo de ${r.person.name}`}
+                                onClick={() => editRoster(r, true)}
+                              >
+                                Encerrar vínculo
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
@@ -1512,17 +1527,22 @@ export function MembersWorkspace({
           />
           <div className="competition-title">
             <h5>Comissão técnica</h5>
-            <div className="competition-actions">
-              <button disabled={disabled} onClick={() => chooseTarget("head")}>
-                Adicionar técnico
-              </button>
-              <button
-                disabled={disabled}
-                onClick={() => chooseTarget("assistant")}
-              >
-                Adicionar assistente
-              </button>
-            </div>
+            {isAdmin && (
+              <div className="competition-actions">
+                <button
+                  disabled={disabled}
+                  onClick={() => chooseTarget("head")}
+                >
+                  Adicionar técnico
+                </button>
+                <button
+                  disabled={disabled}
+                  onClick={() => chooseTarget("assistant")}
+                >
+                  Adicionar assistente
+                </button>
+              </div>
+            )}
           </div>
           <p>
             O capitão e o técnico que atuará no jogo serão confirmados na
@@ -1537,27 +1557,30 @@ export function MembersWorkspace({
                   </strong>
                   <span>{s.person.name}</span>
                   {!s.active && <small> · Encerrado</small>}
-                  <div className="competition-actions">
-                    <button
-                      className="secondary"
-                      disabled={disabled}
-                      aria-label={`Editar pessoa ${s.person.name}`}
-                      onClick={() => {
-                        if (mayLeave()) void usePerson(s.personId, "none");
-                      }}
-                    >
-                      Editar pessoa
-                    </button>
-                    {s.active && (
+                  {isAdmin && (
+                    <div className="competition-actions">
                       <button
                         className="secondary"
                         disabled={disabled}
-                        onClick={() => editStaff(s)}
+                        aria-label={`Editar pessoa ${s.person.name}`}
+                        onClick={() => {
+                          if (mayLeave()) void usePerson(s.personId, "none");
+                        }}
                       >
-                        Encerrar {s.role === "head" ? "técnico" : "assistente"}
+                        Editar pessoa
                       </button>
-                    )}
-                  </div>
+                      {s.active && (
+                        <button
+                          className="secondary"
+                          disabled={disabled}
+                          onClick={() => editStaff(s)}
+                        >
+                          Encerrar{" "}
+                          {s.role === "head" ? "técnico" : "assistente"}
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>

@@ -14,8 +14,14 @@ it.each(["zero", "upgrade"])(
       const files = (await readdir("supabase/migrations"))
         .filter((f) => f.endsWith(".sql"))
         .sort();
-      const added = files.find((f) => f.endsWith("_game_editor_metadata.sql"))!;
-      for (const file of files.filter((f) => mode === "zero" || f !== added))
+      const added = files.filter(
+        (f) =>
+          f.endsWith("_game_editor_metadata.sql") ||
+          f.includes("_operator_access_"),
+      );
+      for (const file of files.filter(
+        (f) => mode === "zero" || !added.includes(f),
+      ))
         await db.exec(await readFile(`supabase/migrations/${file}`, "utf8"));
       await db.exec(
         "insert into auth.users(id) values('fd500000-0000-4000-8000-000000000098');insert into public.admin_access(user_id) values('fd500000-0000-4000-8000-000000000098')",
@@ -47,7 +53,8 @@ it.each(["zero", "upgrade"])(
       );
       await db.exec("reset role");
       if (mode === "upgrade")
-        await db.exec(await readFile(`supabase/migrations/${added}`, "utf8"));
+        for (const f of added)
+          await db.exec(await readFile(`supabase/migrations/${f}`, "utf8"));
       await db.exec("set local role authenticated");
       expect(
         (

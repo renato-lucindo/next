@@ -18,6 +18,7 @@ import {
   type DisputeListRow,
   type DisputeListQuery,
 } from "./catalog-contract";
+import type { AccessRole } from "../access/provider";
 import "./catalog.css";
 
 const activityFormat = new Intl.DateTimeFormat("pt-BR", {
@@ -227,6 +228,7 @@ function VisibilityControl({
 
 export function DisputeCatalog({
   enabled,
+  role = "admin",
   refresh,
   opening,
   open,
@@ -234,12 +236,14 @@ export function DisputeCatalog({
   onSessionLost,
 }: {
   enabled: boolean;
+  role?: AccessRole;
   refresh: number;
   opening: boolean;
   open: (competitionId: string, disputeId: string) => void;
   guard: { current: () => boolean };
   onSessionLost: () => void;
 }) {
+  const isAdmin = role === "admin";
   const [query, setQuery] = useState<DisputeListQuery>(() =>
     disputeListQuerySchema.parse({}),
   );
@@ -378,14 +382,16 @@ export function DisputeCatalog({
         <h2 ref={heading} tabIndex={-1}>
           Disputas
         </h2>
-        <button
-          type="button"
-          className="primary dispute-add"
-          disabled={!!error || (loading && !page.championships.length)}
-          onClick={() => add({ mode: "add" })}
-        >
-          <Icon name="plus" /> Adicionar
-        </button>
+        {isAdmin && (
+          <button
+            type="button"
+            className="primary dispute-add"
+            disabled={!!error || (loading && !page.championships.length)}
+            onClick={() => add({ mode: "add" })}
+          >
+            <Icon name="plus" /> Adicionar
+          </button>
+        )}
       </div>
       <div className="dispute-list-filters">
         <label className="dispute-search bb-query-field">
@@ -599,9 +605,11 @@ export function DisputeCatalog({
                     )}
                   </th>
                 ))}
-                <th scope="col" className="dispute-actions-heading">
-                  Ações
-                </th>
+                {isAdmin && (
+                  <th scope="col" className="dispute-actions-heading">
+                    Ações
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody>
@@ -667,45 +675,57 @@ export function DisputeCatalog({
                       </span>
                     </td>
                     <td>
-                      <VisibilityControl
-                        state={a}
-                        label={rowLabel}
-                        onSaved={(updated) =>
-                          administrationSaved(
-                            updated,
-                            updated.visibility === "public"
-                              ? "Disputa tornada pública."
-                              : "Disputa tornada privada.",
-                          )
-                        }
-                        onFailure={(failure) => {
-                          if (isSessionFailure(failure)) onSessionLost();
-                          else {
-                            setNotice("");
-                            setActionError(
-                              failure instanceof ApiFailure
-                                ? failure.message
-                                : "Não foi possível confirmar a alteração. Tente novamente.",
-                            );
-                            if (
-                              failure instanceof ApiFailure &&
-                              failure.code === "version_conflict"
+                      {isAdmin ? (
+                        <VisibilityControl
+                          state={a}
+                          label={rowLabel}
+                          onSaved={(updated) =>
+                            administrationSaved(
+                              updated,
+                              updated.visibility === "public"
+                                ? "Disputa tornada pública."
+                                : "Disputa tornada privada.",
                             )
-                              setReload((value) => value + 1);
                           }
-                        }}
-                      />
+                          onFailure={(failure) => {
+                            if (isSessionFailure(failure)) onSessionLost();
+                            else {
+                              setNotice("");
+                              setActionError(
+                                failure instanceof ApiFailure
+                                  ? failure.message
+                                  : "Não foi possível confirmar a alteração. Tente novamente.",
+                              );
+                              if (
+                                failure instanceof ApiFailure &&
+                                failure.code === "version_conflict"
+                              )
+                                setReload((value) => value + 1);
+                            }
+                          }}
+                        />
+                      ) : (
+                        <span className="dispute-visibility-label">
+                          {a.isTest
+                            ? "Teste"
+                            : a.visibility === "public"
+                              ? "Pública"
+                              : "Privada"}
+                        </span>
+                      )}
                     </td>
-                    <td>
-                      <button
-                        type="button"
-                        className="dispute-edit secondary"
-                        aria-label={"Editar " + rowLabel}
-                        onClick={() => add({ mode: "edit", row })}
-                      >
-                        Editar
-                      </button>
-                    </td>
+                    {isAdmin && (
+                      <td>
+                        <button
+                          type="button"
+                          className="dispute-edit secondary"
+                          aria-label={"Editar " + rowLabel}
+                          onClick={() => add({ mode: "edit", row })}
+                        >
+                          Editar
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 );
               })}

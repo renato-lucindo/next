@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { forbidden, providerJson, unavailable } from "../access/provider";
+import {
+  forbiddenFromResponse,
+  providerJson,
+  unavailable,
+} from "../access/provider";
 import { invalidSession } from "../access/vault";
 import { HttpError } from "../server/http";
 import type { Database } from "../server/database.types";
@@ -495,9 +499,9 @@ export class SupabaseDecisions {
       if (response.status === 409) throw conflict("version_conflict");
       throw bad();
     }
+    if (response.status === 403) throw await forbiddenFromResponse(response);
     await response.body?.cancel().catch(() => undefined);
     if (response.status === 401) throw invalidSession();
-    if (response.status === 403) throw forbidden();
     if (response.status === 404)
       throw new HttpError(
         404,

@@ -8,6 +8,7 @@ export function PersonFields({
   contextual,
   gender,
   requiredRole,
+  athleteOnly = false,
   contextFields,
 }: {
   person: Person;
@@ -17,6 +18,7 @@ export function PersonFields({
   contextual: boolean;
   gender: "masculino" | "feminino";
   requiredRole: "athlete" | "coach" | null;
+  athleteOnly?: boolean;
   contextFields?: ReactNode;
 }) {
   const patch = (value: Partial<Person>) => change({ ...person, ...value });
@@ -66,16 +68,18 @@ export function PersonFields({
           />
           Atleta
         </label>
-        <label>
-          <input
-            type="checkbox"
-            name="coachRole"
-            checked={person.coach}
-            disabled={originalCoach || requiredRole === "coach"}
-            onChange={(e) => patch({ coach: e.target.checked })}
-          />
-          Técnico
-        </label>
+        {!athleteOnly && (
+          <label>
+            <input
+              type="checkbox"
+              name="coachRole"
+              checked={person.coach}
+              disabled={originalCoach || requiredRole === "coach"}
+              onChange={(e) => patch({ coach: e.target.checked })}
+            />
+            Técnico
+          </label>
+        )}
       </div>
       {person.athlete && (
         <fieldset className="member-private">

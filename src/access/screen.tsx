@@ -5,10 +5,21 @@ import {
   useState,
   type FormEvent,
 } from "react";
+import type { AccessRole } from "./provider";
 import { CompetitionWorkspace } from "../competition/screen";
+
+async function readSessionRole(response: Response): Promise<AccessRole> {
+  try {
+    const body = (await response.json()) as { role?: unknown };
+    return body?.role === "game_operator" ? "game_operator" : "admin";
+  } catch {
+    return "admin";
+  }
+}
 
 export function AccessScreen() {
   const [authenticated, setAuthenticated] = useState(false);
+  const [role, setRole] = useState<AccessRole>("admin");
   const [compact, setCompact] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -22,6 +33,7 @@ export function AccessScreen() {
   const [workspaceKey, setWorkspaceKey] = useState(0);
   const sessionLost = useCallback(() => {
     setAuthenticated(false);
+    setRole("admin");
     setError("Sua sessão terminou. Entre novamente para continuar a edição.");
   }, []);
 
@@ -31,10 +43,12 @@ export function AccessScreen() {
     try {
       const response = await send("GET");
       if (response.ok) {
+        setRole(await readSessionRole(response));
         setAuthenticated(true);
         setUnavailable(false);
       } else if (response.status === 401 || response.status === 403) {
         setAuthenticated(false);
+        setRole("admin");
         setUnavailable(false);
         if (response.status === 403)
           setError("Esta conta não tem acesso administrativo.");
@@ -60,6 +74,7 @@ export function AccessScreen() {
     try {
       const response = await send("POST", { email: email.trim(), password });
       if (response.ok) {
+        setRole(await readSessionRole(response));
         setAuthenticated(true);
         setPassword("");
       } else {
@@ -92,6 +107,7 @@ export function AccessScreen() {
       const response = await send("DELETE", {});
       if (!response.ok) throw new Error();
       setAuthenticated(false);
+      setRole("admin");
       setWorkspaceKey((n) => n + 1);
       setPassword("");
     } catch {
@@ -199,6 +215,7 @@ export function AccessScreen() {
           <CompetitionWorkspace
             key={workspaceKey}
             enabled={authenticated}
+            role={role}
             guard={workspaceGuard}
             onSessionLost={sessionLost}
             onCompactChange={setCompact}

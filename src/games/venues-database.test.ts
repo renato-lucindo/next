@@ -15,7 +15,8 @@ it.each(["zero", "upgrade"])(
       const added = files.filter(
         (f) =>
           f.endsWith("_game_venues.sql") ||
-          f.endsWith("_private_explicit_deny.sql"),
+          f.endsWith("_private_explicit_deny.sql") ||
+          f.includes("_operator_access_"),
       );
       for (const f of files.filter(
         (f) => mode === "zero" || !added.includes(f),

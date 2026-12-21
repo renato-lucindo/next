@@ -1,7 +1,11 @@
 import { z } from "zod";
 import type { Database } from "../server/database.types";
 import { HttpError } from "../server/http";
-import { forbidden, providerJson, unavailable } from "../access/provider";
+import {
+  forbiddenFromResponse,
+  providerJson,
+  unavailable,
+} from "../access/provider";
 import { invalidSession } from "../access/vault";
 import {
   confirmPlayerProfileSchema,
@@ -201,6 +205,8 @@ export class SupabasePlayerProfiles {
             : "O cadastro ou a publicação mudou. Atualize e confira antes de confirmar.",
       );
     }
+    if (!publicRead && response.status === 403)
+      throw await forbiddenFromResponse(response);
     await response.body?.cancel().catch(() => undefined);
     if (response.status === 429)
       throw new HttpError(
@@ -216,7 +222,6 @@ export class SupabasePlayerProfiles {
       );
     if (!publicRead) {
       if (response.status === 401) throw invalidSession();
-      if (response.status === 403) throw forbidden();
       if (response.status === 400) throw bad();
       if (response.status === 404)
         throw new HttpError(

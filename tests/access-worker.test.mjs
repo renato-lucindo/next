@@ -774,10 +774,28 @@ async function fixture(options = {}) {
             options.authorizationReads = (options.authorizationReads ?? 0) + 1;
           return Response.json(
             options.denied ||
+              options.operator ||
               (options.denyAuthorizationAt &&
                 options.authorizationReads >= options.denyAuthorizationAt)
               ? []
               : [{ user_id: id, enabled: true }],
+          );
+        }
+        if (url.pathname === "/rest/v1/operator_access") {
+          return Response.json(
+            options.operator && !options.denied
+              ? [{ user_id: id, role: "game_operator", enabled: true }]
+              : [],
+          );
+        }
+        if (url.pathname === "/rest/v1/rpc/get_game_edit_access") {
+          return Response.json(
+            options.gameEditAccess ?? {
+              canEdit: true,
+              canEditMatchup: false,
+              lockedReason: null,
+              editableUntil: null,
+            },
           );
         }
         if (url.pathname === "/auth/v1/logout")
@@ -2806,7 +2824,10 @@ test("Worker and Durable Object implement private login, session, logout and coo
       200,
       JSON.stringify({ body: await login.clone().json(), calls: f.calls }),
     );
-    assert.deepEqual(await login.json(), { authenticated: true });
+    assert.deepEqual(await login.json(), {
+      authenticated: true,
+      role: "admin",
+    });
     const setCookie = login.headers.get("set-cookie");
     for (const flag of [
       "__Host-bdb-session=",
@@ -3535,5 +3556,76 @@ test("flexible preview metadata and private setup/finalization routes stay isola
     );
   } finally {
     await legacy.mf.dispose();
+  }
+});
+
+test("game_operator signs in with role, reads game edit access, and keeps session after action_forbidden", async () => {
+  const f = await fixture({
+    operator: true,
+    gameEditAccess: {
+      canEdit: false,
+      canEditMatchup: false,
+      lockedReason: "window_expired",
+      editableUntil: "2026-12-20T19:00:00Z",
+    },
+  });
+  try {
+    const login = await f.login();
+    assert.equal(login.status, 200);
+    assert.deepEqual(await login.json(), {
+      authenticated: true,
+      role: "game_operator",
+    });
+    const cookie = login.headers.get("set-cookie").split(";", 1)[0];
+
+    const sessionCheck = await f.send("GET", { cookie });
+    assert.equal(sessionCheck.status, 200);
+    assert.deepEqual(await sessionCheck.json(), {
+      authenticated: true,
+      role: "game_operator",
+    });
+
+    const editAccess = await f.mf.dispatchFetch(
+      `${origin}/api/games/${id}/edit-access`,
+      { headers: { Cookie: cookie } },
+    );
+    assert.equal(editAccess.status, 200);
+    assert.deepEqual(await editAccess.json(), {
+      canEdit: false,
+      canEditMatchup: false,
+      lockedReason: "window_expired",
+      editableUntil: "2026-12-20T19:00:00Z",
+    });
+
+    const blockedTeam = await f.mf.dispatchFetch(`${origin}/api/teams`, {
+      method: "POST",
+      headers: {
+        Origin: origin,
+        Cookie: cookie,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        commandId: id,
+        expectedVersion: 0,
+        team: { id, name: "Bloqueada", abbreviation: "BLK" },
+      }),
+    });
+    assert.equal(blockedTeam.status, 403);
+    assert.equal((await blockedTeam.json()).error.code, "action_forbidden");
+    assert.equal(blockedTeam.headers.get("set-cookie"), null);
+
+    const blockedPdf = await f.mf.dispatchFetch(
+      `${origin}/api/pdf-sources?disputeId=${id}&offset=0`,
+      { headers: { Cookie: cookie } },
+    );
+    assert.equal(blockedPdf.status, 403);
+    assert.equal((await blockedPdf.json()).error.code, "action_forbidden");
+    assert.equal(blockedPdf.headers.get("set-cookie"), null);
+
+    // Session must still be valid after action_forbidden denials!
+    const stillValid = await f.send("GET", { cookie });
+    assert.equal(stillValid.status, 200);
+  } finally {
+    await f.mf.dispose();
   }
 });

@@ -40,10 +40,17 @@ import {
   type SaveSheet,
   type SheetSnapshot,
 } from "./sheet-contract";
+import type { AccessRole } from "../access/provider";
+import {
+  gameEditAccessNotice,
+  type GameEditAccess,
+} from "./edit-access-contract";
 import "./sheet-workspace.css";
 
 type Props = {
   game: GameSnapshot;
+  role?: AccessRole;
+  editAccess?: GameEditAccess | null;
   gender: "masculino" | "feminino";
   enabled: boolean;
   guard: { current: () => boolean };
@@ -118,10 +125,17 @@ export function GameSheetWorkspace(props: Props) {
       code: string;
     } | null>(null);
   const returningToSide = useRef<Side | null>(null);
+  const readOnly = !!props.editAccess && !props.editAccess.canEdit;
+  const accessNotice = gameEditAccessNotice(props.editAccess);
   const d = history?.present,
     dirty = !!d && JSON.stringify(d) !== baseline,
     locked =
-      busy || uncertain || conflict || publicationLocked || walkoverLocked;
+      readOnly ||
+      busy ||
+      uncertain ||
+      conflict ||
+      publicationLocked ||
+      walkoverLocked;
   const gameId = props.game.id;
   const hasSheet = !!d;
   const publicationForGame =
@@ -884,6 +898,11 @@ export function GameSheetWorkspace(props: Props) {
           )}
         </div>
       </div>
+      {accessNotice && (
+        <p className="game-callout" role="status">
+          {accessNotice}
+        </p>
+      )}
       {error && (
         <p role="alert" ref={alert} tabIndex={-1} className="access-error">
           {error}
@@ -907,9 +926,10 @@ export function GameSheetWorkspace(props: Props) {
             registration={
               auxiliary === "home" ? props.game.home : props.game.away
             }
+            role={props.role}
             gender={props.gender}
             enabled={props.enabled}
-            canEdit
+            canEdit={!readOnly}
             guard={auxGuard}
             onSessionLost={props.onSessionLost}
             onSaved={() => {
@@ -1525,7 +1545,7 @@ export function GameSheetWorkspace(props: Props) {
                     <button
                       type="button"
                       className="secondary"
-                      disabled={busy || conflict || walkoverLocked}
+                      disabled={readOnly || busy || conflict || walkoverLocked}
                       onClick={() => void save()}
                     >
                       {uncertain
@@ -1534,6 +1554,7 @@ export function GameSheetWorkspace(props: Props) {
                     </button>
                   }
                   disabled={
+                    readOnly ||
                     !props.enabled ||
                     busy ||
                     uncertain ||
@@ -1558,6 +1579,7 @@ export function GameSheetWorkspace(props: Props) {
                       type="button"
                       className="secondary"
                       disabled={
+                        readOnly ||
                         busy ||
                         publicationLocked ||
                         conflict ||
@@ -1574,6 +1596,7 @@ export function GameSheetWorkspace(props: Props) {
                   reason={reason}
                   onReason={setReason}
                   disabled={
+                    readOnly ||
                     !props.enabled ||
                     busy ||
                     uncertain ||

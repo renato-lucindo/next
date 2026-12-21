@@ -12,6 +12,7 @@ import {
   disputeAdministrationListSchema,
   type DisputeAdministration,
 } from "./administration-contract";
+import type { AccessRole } from "../access/provider";
 import "./screen.css";
 import "./compact.css";
 
@@ -32,15 +33,18 @@ function setRoute(championship: string, dispute: string, area: WorkArea) {
 
 export function CompetitionWorkspace({
   enabled,
+  role = "admin",
   guard,
   onSessionLost,
   onCompactChange,
 }: {
   enabled: boolean;
+  role?: AccessRole;
   guard: { current: () => boolean };
   onSessionLost: () => void;
   onCompactChange?: (value: boolean) => void;
 }) {
+  const isAdmin = role === "admin";
   const [competition, setCompetition] = useState<CompetitionSnapshot | null>(
     null,
   );
@@ -126,9 +130,13 @@ export function CompetitionWorkspace({
       const savedArea = (Object.keys(areaPaths) as WorkArea[]).find(
         (key) => areaPaths[key] === match[3],
       );
-      void openCompetition(match[1], match[2], savedArea);
+      const allowedArea =
+        !isAdmin && (savedArea === "regulation" || savedArea === "pdfs")
+          ? "games"
+          : savedArea;
+      void openCompetition(match[1], match[2], allowedArea);
     }
-  }, [enabled]);
+  }, [enabled, isAdmin]);
 
   async function openCompetition(
     id: string,
@@ -136,6 +144,10 @@ export function CompetitionWorkspace({
     targetArea: WorkArea = "games",
   ) {
     if (opening || !mayLeave()) return;
+    const resolvedArea =
+      !isAdmin && (targetArea === "regulation" || targetArea === "pdfs")
+        ? "games"
+        : targetArea;
     setOpening(true);
     setError("");
     try {
@@ -154,8 +166,8 @@ export function CompetitionWorkspace({
       setAdministration([]);
       setCompetition(value);
       setSelected(targetId);
-      setArea(targetArea);
-      setRoute(value.id, targetId, targetArea);
+      setArea(resolvedArea);
+      setRoute(value.id, targetId, resolvedArea);
     } catch (failure) {
       if (isSessionFailure(failure)) onSessionLost();
       else
@@ -181,6 +193,7 @@ export function CompetitionWorkspace({
   }
   function changeArea(target: WorkArea) {
     if (!competition || target === area) return;
+    if (!isAdmin && (target === "regulation" || target === "pdfs")) return;
     setArea(target);
     setRoute(competition.id, selected, target);
   }
@@ -199,6 +212,7 @@ export function CompetitionWorkspace({
       <div hidden={!!competition}>
         <DisputeCatalog
           enabled={enabled && !competition}
+          role={role}
           refresh={refresh}
           opening={opening}
           open={(id, dispute) => void openCompetition(id, dispute)}
@@ -256,16 +270,18 @@ export function CompetitionWorkspace({
               >
                 Jogos
               </button>
-              <button
-                type="button"
-                className="secondary"
-                aria-current={area === "regulation" ? "page" : undefined}
-                onClick={() => changeArea("regulation")}
-              >
-                {flexibleCompetitionEnabled()
-                  ? "Formato e classificação"
-                  : "Regulamento"}
-              </button>
+              {isAdmin && (
+                <button
+                  type="button"
+                  className="secondary"
+                  aria-current={area === "regulation" ? "page" : undefined}
+                  onClick={() => changeArea("regulation")}
+                >
+                  {flexibleCompetitionEnabled()
+                    ? "Formato e classificação"
+                    : "Regulamento"}
+                </button>
+              )}
               <a
                 className="competition-public-link"
                 href={`/estatisticas.html#${context.id}?scope=all`}
@@ -284,31 +300,34 @@ export function CompetitionWorkspace({
               </a>
             </nav>
           </div>
-          <div hidden={area !== "regulation"}>
-            {flexibleCompetitionEnabled() ? (
-              <CompetitionSetupWorkspace
-                key={context.id}
-                disputeId={context.id}
-                enabled={enabled && area === "regulation"}
-                guard={regulationGuard}
-                onSessionLost={onSessionLost}
-                onSaved={onSaved}
-              />
-            ) : (
-              <RegulationWorkspace
-                key={context.id}
-                disputeId={context.id}
-                enabled={enabled && area === "regulation"}
-                guard={regulationGuard}
-                onSessionLost={onSessionLost}
-                onSaved={onSaved}
-              />
-            )}
-          </div>
+          {isAdmin && (
+            <div hidden={area !== "regulation"}>
+              {flexibleCompetitionEnabled() ? (
+                <CompetitionSetupWorkspace
+                  key={context.id}
+                  disputeId={context.id}
+                  enabled={enabled && area === "regulation"}
+                  guard={regulationGuard}
+                  onSessionLost={onSessionLost}
+                  onSaved={onSaved}
+                />
+              ) : (
+                <RegulationWorkspace
+                  key={context.id}
+                  disputeId={context.id}
+                  enabled={enabled && area === "regulation"}
+                  guard={regulationGuard}
+                  onSessionLost={onSessionLost}
+                  onSaved={onSaved}
+                />
+              )}
+            </div>
+          )}
           <div hidden={area !== "teams"}>
             <TeamsWorkspace
               key={context.id}
               disputeId={context.id}
+              role={role}
               globalsReadOnly={
                 administration.find((value) => value.disputeId === context.id)
                   ?.isTest
@@ -320,26 +339,29 @@ export function CompetitionWorkspace({
               onSaved={onSaved}
             />
           </div>
-          <div hidden={area !== "pdfs"}>
-            <PdfSourcesWorkspace
-              key={context.id}
-              defaultDisputeId={context.id}
-              initialContexts={contexts.map((item) => ({
-                id: item.id,
-                gender: item.gender,
-                label: competition.name + " · " + item.label,
-              }))}
-              enabled={enabled && area === "pdfs"}
-              guard={pdfGuard}
-              onSessionLost={onSessionLost}
-              onSaved={onSaved}
-              onBack={() => changeArea("games")}
-            />
-          </div>
+          {isAdmin && (
+            <div hidden={area !== "pdfs"}>
+              <PdfSourcesWorkspace
+                key={context.id}
+                defaultDisputeId={context.id}
+                initialContexts={contexts.map((item) => ({
+                  id: item.id,
+                  gender: item.gender,
+                  label: competition.name + " · " + item.label,
+                }))}
+                enabled={enabled && area === "pdfs"}
+                guard={pdfGuard}
+                onSessionLost={onSessionLost}
+                onSaved={onSaved}
+                onBack={() => changeArea("games")}
+              />
+            </div>
+          )}
           <div hidden={area !== "games"}>
             <GamesWorkspace
               key={context.id}
               disputeId={context.id}
+              role={role}
               contextLabel={competition.name + " · " + context.label}
               gender={context.gender}
               enabled={enabled && area === "games"}

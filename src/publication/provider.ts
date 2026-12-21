@@ -4,7 +4,11 @@ import {
   confirmGameStagesReceiptSchema,
   type ConfirmGameStages,
 } from "./stages-contract";
-import { forbidden, providerJson, unavailable } from "../access/provider";
+import {
+  forbiddenFromResponse,
+  providerJson,
+  unavailable,
+} from "../access/provider";
 import { invalidSession } from "../access/vault";
 import { HttpError } from "../server/http";
 import type { Database } from "../server/database.types";
@@ -321,10 +325,13 @@ export class SupabasePublications {
       if (response.status === 400) throw badInput();
       throw new HttpError(409, "version_conflict", messages.version_conflict);
     }
+    if (name === "get_public_game_detail") {
+      await response.body?.cancel().catch(() => undefined);
+      throw unavailable();
+    }
+    if (response.status === 403) throw await forbiddenFromResponse(response);
     await response.body?.cancel().catch(() => undefined);
-    if (name === "get_public_game_detail") throw unavailable();
     if (response.status === 401) throw invalidSession();
-    if (response.status === 403) throw forbidden();
     throw unavailable();
   }
 }

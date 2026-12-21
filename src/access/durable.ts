@@ -80,7 +80,12 @@ import { saveRosterSchema, type SaveRoster } from "../people/roster-contract";
 import { saveStaffSchema, type SaveStaff } from "../people/staff-contract";
 import { DurableObject } from "cloudflare:workers";
 import { HttpError, logUnexpectedError } from "../server/http";
-import { SupabaseAccess, type Credentials } from "./provider";
+import {
+  actionForbidden,
+  SupabaseAccess,
+  type Actor,
+  type Credentials,
+} from "./provider";
 import { PersistentSession, type SessionRecord } from "./session";
 import { SupabaseCompetitions } from "../competition/provider";
 import { SupabaseTeams } from "../teams/provider";
@@ -256,6 +261,10 @@ export class SessionStore extends DurableObject<Env> {
     );
   }
 
+  private requireAdmin(actor: Actor) {
+    if (actor.role !== "admin") throw actionForbidden();
+  }
+
   create(credentials: Credentials) {
     return safely(() => this.session.create(credentials));
   }
@@ -284,36 +293,39 @@ export class SessionStore extends DurableObject<Env> {
   }
   saveDisputeAdministration(command: DisputeAdministrationCommand) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.competitions.saveAdministration(
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.competitions.saveAdministration(
           accessToken,
           disputeAdministrationCommandSchema.parse(command),
-        ),
-      ),
+        );
+      }),
     );
   }
   saveCompetitionAdministration(command: SaveCompetitionAdministration) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.competitions.saveWithAdministration(
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.competitions.saveWithAdministration(
           accessToken,
           saveCompetitionAdministrationSchema.parse(command),
-        ),
-      ),
+        );
+      }),
     );
   }
   readTestDispute(id: string, operation: string, args: string) {
     return safely(() =>
-      this.session.runAuthorized(async ({ accessToken }) =>
-        JSON.stringify(
+      this.session.runAuthorized(async ({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return JSON.stringify(
           await this.competitions.readTestDispute(
             accessToken,
             id,
             operation,
             JSON.parse(args) as Json,
           ),
-        ),
-      ),
+        );
+      }),
     );
   }
   listCompetitions(query: string, offset: number) {
@@ -341,12 +353,13 @@ export class SessionStore extends DurableObject<Env> {
   }
   saveCompetition(command: SaveCompetition) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.competitions.save(
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.competitions.save(
           accessToken,
           saveCompetitionSchema.parse(command),
-        ),
-      ),
+        );
+      }),
     );
   }
 
@@ -370,9 +383,10 @@ export class SessionStore extends DurableObject<Env> {
   }
   listInitialPlayerCards(after: string | null) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.playerProfiles.listInitialCards(accessToken, after),
-      ),
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.playerProfiles.listInitialCards(accessToken, after);
+      }),
     );
   }
   getPlayerProfileWorkspace(id: string, offset: number) {
@@ -454,62 +468,75 @@ export class SessionStore extends DurableObject<Env> {
   }
   saveStaff(command: SaveStaff) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.people.saveStaff(accessToken, saveStaffSchema.parse(command)),
-      ),
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.people.saveStaff(
+          accessToken,
+          saveStaffSchema.parse(command),
+        );
+      }),
     );
   }
 
   listTextReviews(disputeId: string, offset: number) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.textImport.list(accessToken, disputeId, offset),
-      ),
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.textImport.list(accessToken, disputeId, offset);
+      }),
     );
   }
   getTextReview(id: string, ageWarnings = false) {
     return safely(() =>
-      this.session.runAuthorized(
-        ({ accessToken }) => this.textImport.get(accessToken, id, ageWarnings),
-        "import.review",
-      ),
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.textImport.get(accessToken, id, ageWarnings);
+      }, "import.review"),
     );
   }
   saveTextReview(command: SaveTextReview) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.textImport.save(accessToken, saveTextReviewSchema.parse(command)),
-      ),
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.textImport.save(
+          accessToken,
+          saveTextReviewSchema.parse(command),
+        );
+      }),
     );
   }
   prepareTextTarget(command: PrepareTextTarget) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.textImport.prepare(
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.textImport.prepare(
           accessToken,
           prepareTextTargetSchema.parse(command),
-        ),
-      ),
+        );
+      }),
     );
   }
   confirmTextRow(command: ConfirmTextRow, ageWarnings = false) {
     return safely(() =>
-      this.session.runAuthorized(
-        ({ accessToken }) =>
-          this.textImport.confirm(
-            accessToken,
-            confirmTextRowSchema.parse(command),
-            ageWarnings,
-          ),
-        "import.confirm",
-      ),
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.textImport.confirm(
+          accessToken,
+          confirmTextRowSchema.parse(command),
+          ageWarnings,
+        );
+      }, "import.confirm"),
     );
   }
   matchImportPlayers(query: MatchingRequest) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.textImport.match(accessToken, matchingRequestSchema.parse(query)),
-      ),
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.textImport.match(
+          accessToken,
+          matchingRequestSchema.parse(query),
+        );
+      }),
     );
   }
   getImportPerson(
@@ -518,9 +545,15 @@ export class SessionStore extends DurableObject<Env> {
     registrationId: string | null,
   ) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.textImport.person(accessToken, id, disputeId, registrationId),
-      ),
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.textImport.person(
+          accessToken,
+          id,
+          disputeId,
+          registrationId,
+        );
+      }),
     );
   }
 
@@ -607,6 +640,14 @@ export class SessionStore extends DurableObject<Env> {
       ),
     );
   }
+  getGameEditAccess(gameId: string) {
+    return safely(() =>
+      this.session.runAuthorized(
+        ({ accessToken }) => this.games.getEditAccess(accessToken, gameId),
+        "game.read",
+      ),
+    );
+  }
   getGameVisibility(gameId: string) {
     return safely(() =>
       this.session.runAuthorized(
@@ -629,9 +670,10 @@ export class SessionStore extends DurableObject<Env> {
   }
   confirmGameStages(command: ConfirmGameStages) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.publications.confirmStages(accessToken, command),
-      ),
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.publications.confirmStages(accessToken, command);
+      }),
     );
   }
   getPublicationState(gameId: string, offset: number) {
@@ -647,69 +689,85 @@ export class SessionStore extends DurableObject<Env> {
     publicationOffset: number,
   ) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.achievements.getWorkspace(
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.achievements.getWorkspace(
           accessToken,
           disputeId,
           draftOffset,
           publicationOffset,
-        ),
-      ),
+        );
+      }),
     );
   }
   getAchievementCandidates(disputeId: string, q: string, offset: number) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.achievements.getCandidates(accessToken, disputeId, q, offset),
-      ),
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.achievements.getCandidates(
+          accessToken,
+          disputeId,
+          q,
+          offset,
+        );
+      }),
     );
   }
   getAchievementDraftVersion(disputeId: string, version: number) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.achievements.getDraftVersion(accessToken, disputeId, version),
-      ),
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.achievements.getDraftVersion(
+          accessToken,
+          disputeId,
+          version,
+        );
+      }),
     );
   }
   getAchievementPublicationVersion(disputeId: string, version: number) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.achievements.getPublicationVersion(
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.achievements.getPublicationVersion(
           accessToken,
           disputeId,
           version,
-        ),
-      ),
+        );
+      }),
     );
   }
   previewAchievements(command: unknown) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.achievements.preview(
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.achievements.preview(
           accessToken,
           previewAchievementsSchema.parse(command),
-        ),
-      ),
+        );
+      }),
     );
   }
   saveAchievementDraft(command: SaveAchievementDraft) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.achievements.save(
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.achievements.save(
           accessToken,
           saveAchievementDraftSchema.parse(command),
-        ),
-      ),
+        );
+      }),
     );
   }
   confirmAchievements(command: ConfirmAchievements) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.achievements.confirm(
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.achievements.confirm(
           accessToken,
           confirmAchievementsSchema.parse(command),
-        ),
-      ),
+        );
+      }),
     );
   }
   getRegulationState(disputeId: string, offset: number) {
@@ -728,30 +786,37 @@ export class SessionStore extends DurableObject<Env> {
   }
   confirmStandingsPublication(command: ConfirmStandings) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.publicStandings.confirm(
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.publicStandings.confirm(
           accessToken,
           confirmStandingsSchema.parse(command),
-        ),
-      ),
+        );
+      }),
     );
   }
   getTransferContext(sourceEntryId: string, destinationRegistrationId: string) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.transfers.getContext(
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.transfers.getContext(
           accessToken,
           sourceEntryId,
           destinationRegistrationId,
-        ),
-      ),
+        );
+      }),
     );
   }
   listRosterReuseSources(targetRegistrationId: string, offset: number) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.rosterReuse.sources(accessToken, targetRegistrationId, offset),
-      ),
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.rosterReuse.sources(
+          accessToken,
+          targetRegistrationId,
+          offset,
+        );
+      }),
     );
   }
   getRosterReuseContext(
@@ -759,42 +824,49 @@ export class SessionStore extends DurableObject<Env> {
     targetRegistrationId: string,
   ) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.rosterReuse.context(
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.rosterReuse.context(
           accessToken,
           sourceRegistrationId,
           targetRegistrationId,
-        ),
-      ),
+        );
+      }),
     );
   }
   applyRosterReuse(command: ApplyRosterReuse, ageWarnings = false) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.rosterReuse.apply(
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.rosterReuse.apply(
           accessToken,
           applyRosterReuseSchema.parse(command),
           ageWarnings,
-        ),
-      ),
+        );
+      }),
     );
   }
   previewTransfer(command: SaveTransfer) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.transfers.preview(accessToken, saveTransferSchema.parse(command)),
-      ),
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.transfers.preview(
+          accessToken,
+          saveTransferSchema.parse(command),
+        );
+      }),
     );
   }
   saveTransfer(command: SaveTransfer, ageWarnings = false) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.transfers.save(
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.transfers.save(
           accessToken,
           saveTransferSchema.parse(command),
           ageWarnings,
-        ),
-      ),
+        );
+      }),
     );
   }
   getGameOccurrence(gameId: string, offset: number) {
@@ -813,12 +885,16 @@ export class SessionStore extends DurableObject<Env> {
   }
   previewGameOccurrence(command: SaveGameOccurrence) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.decisions.previewOccurrence(
-          accessToken,
-          saveGameOccurrenceSchema.parse(command),
-        ),
-      ),
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        const parsed = saveGameOccurrenceSchema.parse(command);
+        if (
+          actor.role !== "admin" &&
+          parsed.effect?.kind !== "wo" &&
+          parsed.effect !== null
+        )
+          throw actionForbidden();
+        return this.decisions.previewOccurrence(accessToken, parsed);
+      }),
     );
   }
   saveGameOccurrence(command: SaveGameOccurrence) {
@@ -833,40 +909,48 @@ export class SessionStore extends DurableObject<Env> {
   }
   getRegistrationWithdrawal(registrationId: string, offset: number) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.decisions.getWithdrawal(accessToken, registrationId, offset),
-      ),
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.decisions.getWithdrawal(
+          accessToken,
+          registrationId,
+          offset,
+        );
+      }),
     );
   }
   getRegistrationWithdrawalVersion(registrationId: string, version: number) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.decisions.getWithdrawalVersion(
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.decisions.getWithdrawalVersion(
           accessToken,
           registrationId,
           version,
-        ),
-      ),
+        );
+      }),
     );
   }
   previewRegistrationWithdrawal(command: SaveRegistrationWithdrawal) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.decisions.previewWithdrawal(
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.decisions.previewWithdrawal(
           accessToken,
           saveRegistrationWithdrawalSchema.parse(command),
-        ),
-      ),
+        );
+      }),
     );
   }
   saveRegistrationWithdrawal(command: SaveRegistrationWithdrawal) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.decisions.saveWithdrawal(
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.decisions.saveWithdrawal(
           accessToken,
           saveRegistrationWithdrawalSchema.parse(command),
-        ),
-      ),
+        );
+      }),
     );
   }
   getRegulationVersion(disputeId: string, version: number) {
@@ -878,20 +962,25 @@ export class SessionStore extends DurableObject<Env> {
   }
   previewRegulation(disputeId: string, command: PreviewRegulation) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.regulations.preview(
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.regulations.preview(
           accessToken,
           disputeId,
           previewRegulationSchema.parse(command),
-        ),
-      ),
+        );
+      }),
     );
   }
   saveRegulation(command: SaveRegulation) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.regulations.save(accessToken, saveRegulationSchema.parse(command)),
-      ),
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.regulations.save(
+          accessToken,
+          saveRegulationSchema.parse(command),
+        );
+      }),
     );
   }
   getCompetitionSetup(disputeId: string) {
@@ -903,12 +992,13 @@ export class SessionStore extends DurableObject<Env> {
   }
   saveCompetitionSetup(command: SaveCompetitionSetup) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.competitionSetups.save(
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.competitionSetups.save(
           accessToken,
           saveCompetitionSetupSchema.parse(command),
-        ),
-      ),
+        );
+      }),
     );
   }
   getRegulationDraft(disputeId: string) {
@@ -920,12 +1010,13 @@ export class SessionStore extends DurableObject<Env> {
   }
   saveRegulationDraft(command: SaveRegulationDraft) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.regulations.saveDraft(
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.regulations.saveDraft(
           accessToken,
           saveRegulationDraftSchema.parse(command),
-        ),
-      ),
+        );
+      }),
     );
   }
   getPublicationVersion(gameId: string, version: number) {
@@ -937,9 +1028,10 @@ export class SessionStore extends DurableObject<Env> {
   }
   reviseTeamStatistics(command: ReviseTeamStatistics) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.publications.reviseTeamStatistics(accessToken, command),
-      ),
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.publications.reviseTeamStatistics(accessToken, command);
+      }),
     );
   }
   finalizeSheet(command: PublishSheet) {
@@ -951,9 +1043,10 @@ export class SessionStore extends DurableObject<Env> {
   }
   finalizePdf(command: PublishPdf) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.publications.publishPdf(accessToken, command, true),
-      ),
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.publications.publishPdf(accessToken, command, true);
+      }),
     );
   }
   publishSheet(command: PublishSheet) {
@@ -965,23 +1058,26 @@ export class SessionStore extends DurableObject<Env> {
   }
   publishPdf(command: PublishPdf) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.publications.publishPdf(accessToken, command),
-      ),
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.publications.publishPdf(accessToken, command);
+      }),
     );
   }
   getPdfPreparation(sourceId: string) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.publications.getPreparation(accessToken, sourceId),
-      ),
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.publications.getPreparation(accessToken, sourceId);
+      }),
     );
   }
   savePdfPreparation(command: SavePreparation) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.publications.savePreparation(accessToken, command),
-      ),
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.publications.savePreparation(accessToken, command);
+      }),
     );
   }
   getGameSheetPreparation(gameId: string) {
@@ -1009,7 +1105,8 @@ export class SessionStore extends DurableObject<Env> {
   }
   uploadPdf(request: Request) {
     return safely(() =>
-      this.session.runAuthorized(async ({ accessToken }) => {
+      this.session.runAuthorized(async ({ actor, accessToken }) => {
+        this.requireAdmin(actor);
         const meta = pdfUploadMetadata(request, this.env.APP_ORIGIN);
         const bytes = await readPdfBody(request);
         let command;
@@ -1047,33 +1144,37 @@ export class SessionStore extends DurableObject<Env> {
   }
   listPdfSources(disputeId: string, offset: number) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.pdfSources.list(accessToken, disputeId, offset),
-      ),
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.pdfSources.list(accessToken, disputeId, offset);
+      }),
     );
   }
   getPdfSource(id: string) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.pdfSources.source(accessToken, id),
-      ),
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.pdfSources.source(accessToken, id);
+      }),
     );
   }
   getPdfReview(id: string) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.pdfSources.review(accessToken, id),
-      ),
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.pdfSources.review(accessToken, id);
+      }),
     );
   }
   savePdfReview(command: SavePdfReview) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.pdfSources.saveReview(
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.pdfSources.saveReview(
           accessToken,
           savePdfReviewSchema.parse(command),
-        ),
-      ),
+        );
+      }),
     );
   }
   saveGameSheet(command: SaveSheet) {
@@ -1112,36 +1213,40 @@ export class SessionStore extends DurableObject<Env> {
   }
   getRegistrationRemovalContext(id: string, disputeId: string) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.teams.removalContext(accessToken, id, disputeId),
-      ),
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.teams.removalContext(accessToken, id, disputeId);
+      }),
     );
   }
   removeRegistration(command: RegistrationRemoval) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.teams.removeRegistration(
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.teams.removeRegistration(
           accessToken,
           registrationRemovalSchema.parse(command),
-        ),
-      ),
+        );
+      }),
     );
   }
   saveTeam(command: SaveTeam) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.teams.saveTeam(accessToken, saveTeamSchema.parse(command)),
-      ),
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.teams.saveTeam(accessToken, saveTeamSchema.parse(command));
+      }),
     );
   }
   saveRegistration(command: SaveRegistration) {
     return safely(() =>
-      this.session.runAuthorized(({ accessToken }) =>
-        this.teams.saveRegistration(
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.teams.saveRegistration(
           accessToken,
           saveRegistrationSchema.parse(command),
-        ),
-      ),
+        );
+      }),
     );
   }
 }

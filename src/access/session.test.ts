@@ -3,7 +3,10 @@ import { HttpError } from "../server/http";
 import { PersistentSession, type SessionRecord } from "./session";
 import type { AuthProvider } from "./provider";
 
-const actor = { id: "10000000-0000-4000-8000-000000000001" };
+const actor = {
+  id: "10000000-0000-4000-8000-000000000001",
+  role: "admin" as const,
+};
 const key = btoa("\0".repeat(32)); // Test-only deterministic AES key.
 const credentials = {
   email: "admin@example.test",
@@ -197,12 +200,13 @@ describe("persistent administrative session", () => {
     await f.create().create(credentials);
     vi.mocked(f.provider.authorize).mockResolvedValue({
       id: "10000000-0000-4000-8000-000000000002",
+      role: "admin",
     });
     await expect(f.create().actor()).rejects.toMatchObject({ status: 401 });
     expect(f.record()).toBeUndefined();
   });
 
-  it("preserves state on outage and revokes it on fresh authorization denial", async () => {
+  it("preserves state on outage and action_forbidden, revoking on fresh authorization denial", async () => {
     const f = fixture();
     await f.create().create(credentials);
     vi.mocked(f.provider.authorize).mockRejectedValueOnce(
@@ -210,6 +214,13 @@ describe("persistent administrative session", () => {
     );
     await expect(f.create().actor()).rejects.toMatchObject({ status: 503 });
     expect(f.record()).toBeDefined();
+    await expect(
+      f.create().runAuthorized(async () => {
+        throw new HttpError(403, "action_forbidden", "Sem permissão.");
+      }),
+    ).rejects.toMatchObject({ status: 403, code: "action_forbidden" });
+    expect(f.record()).toBeDefined();
+    expect(f.provider.signOut).not.toHaveBeenCalled();
     vi.mocked(f.provider.authorize).mockRejectedValueOnce(
       new HttpError(403, "denied", "Denied"),
     );
