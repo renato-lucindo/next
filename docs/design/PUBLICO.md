@@ -254,4 +254,4 @@ Todas as prorrogações usam tinta azul, independentemente da quantidade. Vermel
 
 ## Controles de Equipes — revisão de30/11/2026
 
-Até639px, Equipe, Fase e Total/Por jogo usam três selects nativos na mesma linha, com alvo de44px e fonte16px. Equipe conserva múltipla seleção e comandos Todas/Nenhuma; o resumo visual acompanha a seleção sem ocultar o controle da acessibilidade. Fase e modo mantêm opções e valores existentes. A partir de640px, manter seletor de equipes e grupos segmentados atuais. Preservar filtros, URL, armazenamento e rolagem ao navegar pelos perfis. Não exibir Consultando estatísticas durante carregamento; manter aria-busy, erros e nova tentativa.
+Desde 21/12/2026, Equipe e Fase ficam no painel compartilhado **Filtrar** (com Condições por métrica), ao lado de Total/Por jogo; filtros ativos aparecem como etiquetas removíveis com **Limpar todos**. Até639px o painel abre como folha fixa no rodapé e Total/Por jogo continua como select nativo de44px e fonte16px. Preservar filtros, URL, armazenamento e rolagem ao navegar pelos perfis. Não exibir Consultando estatísticas durante carregamento; manter aria-busy, erros e nova tentativa.

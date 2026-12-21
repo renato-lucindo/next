@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { closeFilters, openFilters } from "./filter-panel";
 
 export const compactTeams = (page: Page) =>
   page.locator(".team-list-mobile-controls");
@@ -49,65 +50,41 @@ export async function expectTeamMode(page: Page, mode: "total" | "per-game") {
     ).toHaveAttribute("aria-pressed", "true");
 }
 
+// Fase and Equipes live in the shared "Filtrar" panel since 21/12/2026.
 export async function teamPhase(
   page: Page,
   scope: "all" | "regular" | "playoffs",
 ) {
-  const select = compactTeams(page).getByRole("combobox", {
-    name: "Fase",
-    exact: true,
-  });
-  if (await select.count()) await select.selectOption(scope);
-  else
-    await page
-      .getByRole("button", {
-        name: {
-          all: "Todos",
-          regular: "Fase regular",
-          playoffs: "Eliminatórias",
-        }[scope],
-        exact: true,
-      })
-      .click();
+  const panel = await openFilters(page);
+  await panel
+    .getByRole("radio", {
+      name: {
+        all: "Todas as fases",
+        regular: "Fase regular",
+        playoffs: "Eliminatórias",
+      }[scope],
+      exact: true,
+    })
+    .check();
+  await closeFilters(page);
 }
 
 export async function teamOptions(page: Page, count: number) {
-  const select = compactTeams(page).getByRole("listbox", {
-    name: "Equipe",
-    exact: true,
-  });
-  if (await select.count())
-    await expect(
-      select.locator('option:not([value="all"]):not([value="none"])'),
-    ).toHaveCount(count);
-  else {
-    await page.locator("#team-filter-toggle").click();
-    await expect(page.getByRole("checkbox")).toHaveCount(count);
-  }
+  const panel = await openFilters(page);
+  await expect(panel.locator("input[data-team]")).toHaveCount(count);
+  await closeFilters(page);
 }
 
 export async function noTeams(page: Page) {
-  const select = compactTeams(page).getByRole("listbox", {
-    name: "Equipe",
-    exact: true,
-  });
-  if (await select.count()) await select.selectOption("none");
-  else {
-    const button = page.getByRole("button", {
-      name: "Não selecionar nenhuma equipe",
-      exact: true,
-    });
-    if (!(await button.isVisible()))
-      await page.locator("#team-filter-toggle").click();
-    await button.click();
-  }
+  const panel = await openFilters(page);
+  await panel
+    .getByRole("button", { name: "Não selecionar nenhuma equipe", exact: true })
+    .click();
+  await closeFilters(page);
 }
 
 export async function selectTeam(page: Page, name: string) {
-  const select = compactTeams(page).getByRole("listbox", {
-    name: "Equipe",
-    exact: true,
-  });
-  if (await select.count()) await select.selectOption({ label: name });
-  else await page.getByRole("checkbox", { name, exact: true }).check();
+  const panel = await openFilters(page);
+  await panel.getByRole("checkbox", { name, exact: true }).check();
+  await closeFilters(page);
 }

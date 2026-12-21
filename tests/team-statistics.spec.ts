@@ -6,6 +6,11 @@ import {
 } from "./fixtures/team-list-controls";
 import { test, expect } from "@playwright/test";
 import { teamPublicFixture } from "./fixtures/team-public-browser";
+import {
+  addFilterCondition,
+  closeFilters,
+  openFilters,
+} from "./fixtures/filter-panel";
 import { pubId } from "./fixtures/publication";
 test("tabela por inscrição preserva duas linhas e alterna totais/médias por teclado", async ({
   page,
@@ -225,4 +230,34 @@ test("resposta atrasada e 320px/texto200% preservam rota e controles", async ({
     path: `.preview-artifacts/team-public-320-text200-${info.project.name}.png`,
     fullPage: true,
   });
+});
+
+// Painel "Filtrar" no ranking de equipes (21/12/2026): Fase, Equipes e Condições; sem Jogos nem Mínimo.
+test("ranking de equipes filtra por condição e limpa tudo pelo painel", async ({
+  page,
+}) => {
+  const f = await teamPublicFixture(page);
+  await page.goto(f.listUrl);
+  const table = page.getByRole("table", {
+    name: "Estatísticas das equipes",
+    exact: true,
+  });
+  await expect(table.getByRole("row")).toHaveCount(3);
+  await expect(
+    table.getByRole("columnheader", { name: "Jogos", exact: true }),
+  ).toBeVisible();
+  const panel = await openFilters(page);
+  for (const section of ["Fase", "Equipes", "Condições"])
+    await expect(
+      panel.getByRole("group", { name: new RegExp(`^${section}`) }),
+    ).toBeVisible();
+  await expect(panel.getByRole("group", { name: "Jogos" })).toHaveCount(0);
+  await expect(panel.getByLabel("Mínimo de jogos")).toHaveCount(0);
+  await addFilterCondition(page, /^PTS ·/, ">", "9999");
+  await expect(page).toHaveURL(/filters=points/);
+  await expect(table.getByRole("row")).toHaveCount(0);
+  await closeFilters(page);
+  await page.getByRole("button", { name: "Limpar todos" }).click();
+  await expect(page).not.toHaveURL(/filters=/);
+  await expect(table.getByRole("row")).toHaveCount(3);
 });

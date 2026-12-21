@@ -6,13 +6,18 @@ import { api, ApiFailure } from "../competition/api";
 import { PublicHeader, PublicFooter } from "../public-ui/shell";
 import { usePublicPosition } from "../public-ui/position";
 import { usePublicStandings } from "../regulation/public-page";
-import { TeamFilter } from "../statistics/reference/team-filter";
+import { ActiveFilters, FilterPanel } from "../ui-system/filter-panel";
+import type {
+  FilterPanelPatch,
+  FilterPanelState,
+} from "../ui-system/filter-panel-model";
 import { ColumnPicker } from "../statistics/reference/column-picker";
 import {
   parseTeamsListQuery,
   serializeTeamsListQuery,
   LIST_METRIC_KEYS,
   LIST_SHEET_COLUMNS,
+  type ListMetric,
   type TeamsListQuery,
 } from "./list-query";
 import { readTeamsListRoute, serializeTeamsListRoute } from "./list-navigation";
@@ -194,6 +199,35 @@ export function TeamsListPublicPage() {
       : q.selection === "none"
         ? []
         : q.registrationIds;
+  const panelState: FilterPanelState<ListMetric> = {
+    scope: q.scope,
+    teams: {
+      options: options.map((o) => ({ id: o.registrationId, name: o.name })),
+      selected: q.selection === "all" ? null : selected,
+    },
+    conditions: q.filters,
+  };
+  function applyFilters(patch: FilterPanelPatch<ListMetric>) {
+    const next: Partial<TeamsListQuery> = {};
+    if (patch.scope) next.scope = patch.scope;
+    if (patch.teams) {
+      const ids = patch.teams.selected ?? options.map((o) => o.registrationId);
+      next.selection =
+        ids.length === options.length ? "all" : ids.length ? "custom" : "none";
+      next.registrationIds = ids.length === options.length ? [] : ids;
+    }
+    if (patch.conditions) next.filters = patch.conditions;
+    change(next);
+  }
+  const filterPanel = (
+    <FilterPanel
+      state={panelState}
+      metrics={(data?.scoresheet ? LIST_SHEET_COLUMNS : LIST_METRIC_KEYS).map(
+        (key) => ({ key, ...listMetric(key) }),
+      )}
+      onChange={applyFilters}
+    />
+  );
   return (
     <>
       <a
@@ -223,73 +257,7 @@ export function TeamsListPublicPage() {
                     role="group"
                     aria-label="Consulta de equipes"
                   >
-                    <label className="bb-query-field mobile-team-select">
-                      <span className="bb-query-label">Equipe</span>
-                      <select
-                        multiple
-                        size={1}
-                        value={selected}
-                        disabled={!options.length}
-                        onChange={(e) => {
-                          const values = Array.from(
-                            e.currentTarget.selectedOptions,
-                            (o) => o.value,
-                          );
-                          const ids = values.includes("none")
-                            ? []
-                            : values.includes("all")
-                              ? options.map((o) => o.registrationId)
-                              : values;
-                          change({
-                            selection:
-                              ids.length === options.length
-                                ? "all"
-                                : ids.length
-                                  ? "custom"
-                                  : "none",
-                            registrationIds:
-                              ids.length === options.length ? [] : ids,
-                          });
-                        }}
-                      >
-                        <option value="all">Todas as equipes</option>
-                        <option value="none">Nenhuma equipe</option>
-                        {options.map((o) => (
-                          <option
-                            key={o.registrationId}
-                            value={o.registrationId}
-                          >
-                            {o.name}
-                          </option>
-                        ))}
-                      </select>
-                      <span className="mobile-team-summary" aria-hidden="true">
-                        <span>
-                          {selected.length === options.length
-                            ? "Todas as equipes"
-                            : selected.length === 0
-                              ? "Nenhuma equipe"
-                              : `Equipes · ${selected.length} de ${options.length}`}
-                        </span>
-                        <span>⌄</span>
-                      </span>
-                    </label>
-                    <label className="bb-query-field">
-                      <span className="bb-query-label">Fase</span>
-                      <select
-                        value={q.scope}
-                        onChange={(e) =>
-                          change({
-                            scope: e.currentTarget
-                              .value as TeamsListQuery["scope"],
-                          })
-                        }
-                      >
-                        <option value="all">Todos</option>
-                        <option value="regular">Fase regular</option>
-                        <option value="playoffs">Eliminatórias</option>
-                      </select>
-                    </label>
+                    {filterPanel}
                     <label className="bb-query-field">
                       <span className="bb-query-label">Modo</span>
                       <select
@@ -308,36 +276,8 @@ export function TeamsListPublicPage() {
                   </div>
                 ) : (
                   <>
-                    <TeamFilter
-                      options={options.map((o) => ({
-                        id: o.registrationId,
-                        name: o.name,
-                      }))}
-                      value={selected}
-                      onChange={(ids) =>
-                        change({
-                          selection:
-                            ids.length === options.length
-                              ? "all"
-                              : ids.length
-                                ? "custom"
-                                : "none",
-                          registrationIds:
-                            ids.length === options.length ? [] : ids,
-                        })
-                      }
-                    />
+                    {filterPanel}
                     <div className="team-list-segments">
-                      <Segments
-                        label="Escopo"
-                        value={q.scope}
-                        options={[
-                          ["all", "Todos"],
-                          ["regular", "Fase regular"],
-                          ["playoffs", "Eliminatórias"],
-                        ]}
-                        onChange={(scope) => change({ scope })}
-                      />
                       <Segments
                         label="Modo"
                         value={q.mode}
@@ -451,6 +391,11 @@ export function TeamsListPublicPage() {
                   </details>
                 )}
               </div>
+              <ActiveFilters
+                state={panelState}
+                metricLabel={(key) => listMetric(key).label}
+                onChange={applyFilters}
+              />
               {(route.local || notice) && (
                 <p className="team-list-notice" role="status">
                   {notice ||
@@ -498,6 +443,7 @@ export function TeamsListPublicPage() {
               {(q.search.trim() ||
                 q.selection !== "all" ||
                 q.scope !== "all" ||
+                q.filters.length > 0 ||
                 q.dataset !== "all") && (
                 <button
                   type="button"
@@ -508,6 +454,7 @@ export function TeamsListPublicPage() {
                       selection: "all",
                       registrationIds: [],
                       scope: "all",
+                      filters: [],
                       dataset: "all",
                     });
                   }}

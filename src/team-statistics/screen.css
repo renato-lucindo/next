@@ -535,7 +535,9 @@
 @media (max-width: 639px) {
   .team-list-page .team-list-mobile-controls {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr);
+    /* Filtrar (Fase e Equipes) and Total/Por jogo share the row. */
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: end;
     gap: 0.375rem;
     width: 100%;
     min-width: 0;
