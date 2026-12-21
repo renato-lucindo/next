@@ -13,7 +13,8 @@ export class ApiFailure extends Error {
 export function isSessionFailure(error: unknown) {
   return (
     error instanceof ApiFailure &&
-    (error.status === 401 || error.status === 403)
+    (error.status === 401 ||
+      (error.status === 403 && error.code !== "action_forbidden"))
   );
 }
 export async function api<T>(

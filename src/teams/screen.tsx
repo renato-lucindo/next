@@ -19,6 +19,7 @@ import {
   type TeamSnapshot,
   type RegistrationSnapshot,
 } from "./contract";
+import type { AccessRole } from "../access/provider";
 import "./screen.css";
 
 type Edit =
@@ -34,6 +35,7 @@ type Edit =
   | { kind: "registration"; command: SaveRegistration; team: TeamSnapshot };
 type Props = {
   disputeId: string;
+  role?: AccessRole;
   globalsReadOnly?: boolean;
   gender: "masculino" | "feminino";
   enabled: boolean;
@@ -43,6 +45,7 @@ type Props = {
 };
 export function TeamsWorkspace({
   disputeId,
+  role = "admin",
   globalsReadOnly = false,
   gender,
   enabled,
@@ -50,6 +53,7 @@ export function TeamsWorkspace({
   onSessionLost,
   onSaved,
 }: Props) {
+  const isAdmin = role === "admin";
   const [importing, setImporting] = useState(false);
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(
     null,
@@ -529,24 +533,28 @@ export function TeamsWorkspace({
           />
         </label>
 
-        <button onClick={add} disabled={busy || withdrawalLocked}>
-          Adicionar inscrição
-        </button>
-        <button
-          disabled={busy || withdrawalLocked}
-          onClick={() => {
-            if (!mayLeave()) return;
-            setEditor(null);
-            setFinding(false);
-            setExpanded("");
-            setError("");
-            setUncertain(false);
-            setConflict(false);
-            setImporting(true);
-          }}
-        >
-          Importar equipe e elenco
-        </button>
+        {isAdmin && (
+          <>
+            <button onClick={add} disabled={busy || withdrawalLocked}>
+              Adicionar inscrição
+            </button>
+            <button
+              disabled={busy || withdrawalLocked}
+              onClick={() => {
+                if (!mayLeave()) return;
+                setEditor(null);
+                setFinding(false);
+                setExpanded("");
+                setError("");
+                setUncertain(false);
+                setConflict(false);
+                setImporting(true);
+              }}
+            >
+              Importar equipe e elenco
+            </button>
+          </>
+        )}
       </div>
       {!finding && !editor && feedback}
       {(finding || editor) && (
@@ -887,65 +895,68 @@ export function TeamsWorkspace({
           {selectedRegistration ? (
             [selectedRegistration].map((r) => (
               <div key={r.id}>
-                <div className="competition-actions registration-actions">
-                  {expanded === r.id && (
-                    <>
-                      <button
-                        className="secondary"
-                        disabled={busy || withdrawalLocked}
-                        onClick={() => {
-                          if (!mayLeave()) return;
-                          setFinding(false);
-                          edit({
-                            kind: "registration",
-                            team: r.team,
-                            command: {
-                              commandId: crypto.randomUUID(),
-                              expectedVersion: r.version,
-                              registration: {
-                                id: r.id,
-                                disputeId: r.disputeId,
-                                teamId: r.teamId,
-                                name: r.name,
+                {isAdmin && (
+                  <div className="competition-actions registration-actions">
+                    {expanded === r.id && (
+                      <>
+                        <button
+                          className="secondary"
+                          disabled={busy || withdrawalLocked}
+                          onClick={() => {
+                            if (!mayLeave()) return;
+                            setFinding(false);
+                            edit({
+                              kind: "registration",
+                              team: r.team,
+                              command: {
+                                commandId: crypto.randomUUID(),
+                                expectedVersion: r.version,
+                                registration: {
+                                  id: r.id,
+                                  disputeId: r.disputeId,
+                                  teamId: r.teamId,
+                                  name: r.name,
+                                },
                               },
-                            },
-                          });
-                        }}
-                      >
-                        Editar inscrição
-                      </button>
-                      <button
-                        className="secondary"
-                        disabled={busy || withdrawalLocked || globalsReadOnly}
-                        onClick={() => {
-                          if (!mayLeave()) return;
-                          setFinding(false);
-                          edit({
-                            kind: "team",
-                            afterCreate: false,
-                            command: {
-                              commandId: crypto.randomUUID(),
-                              expectedVersion: r.team.version,
-                              team: {
-                                id: r.team.id,
-                                name: r.team.name,
-                                abbreviation: r.team.abbreviation,
+                            });
+                          }}
+                        >
+                          Editar inscrição
+                        </button>
+                        <button
+                          className="secondary"
+                          disabled={busy || withdrawalLocked || globalsReadOnly}
+                          onClick={() => {
+                            if (!mayLeave()) return;
+                            setFinding(false);
+                            edit({
+                              kind: "team",
+                              afterCreate: false,
+                              command: {
+                                commandId: crypto.randomUUID(),
+                                expectedVersion: r.team.version,
+                                team: {
+                                  id: r.team.id,
+                                  name: r.team.name,
+                                  abbreviation: r.team.abbreviation,
+                                },
                               },
-                            },
-                          });
-                        }}
-                      >
-                        Editar equipe global
-                      </button>
-                    </>
-                  )}
-                </div>
+                            });
+                          }}
+                        >
+                          Editar equipe global
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
                 <div id={`registration-${r.id}`} hidden={expanded !== r.id}>
                   {expanded === r.id && (
                     <>
                       <MembersWorkspace
                         key={`${r.id}:${membersEpoch}`}
                         registration={r}
+                        role={role}
                         globalsReadOnly={globalsReadOnly}
                         gender={gender}
                         enabled={enabled}
@@ -959,19 +970,21 @@ export function TeamsWorkspace({
                           onSaved();
                         }}
                       />
-                      <RegistrationWithdrawalPanel
-                        key={`withdrawal:${r.id}:${membersEpoch}`}
-                        registration={r}
-                        enabled={enabled && !editor && !finding && !busy}
-                        guard={withdrawalGuard}
-                        beforeOpen={() => membersGuard.current()}
-                        onLockedChange={setWithdrawalLocked}
-                        onSessionLost={onSessionLost}
-                        onSaved={() => {
-                          setRefresh((v) => v + 1);
-                          onSaved();
-                        }}
-                      />
+                      {isAdmin && (
+                        <RegistrationWithdrawalPanel
+                          key={`withdrawal:${r.id}:${membersEpoch}`}
+                          registration={r}
+                          enabled={enabled && !editor && !finding && !busy}
+                          guard={withdrawalGuard}
+                          beforeOpen={() => membersGuard.current()}
+                          onLockedChange={setWithdrawalLocked}
+                          onSessionLost={onSessionLost}
+                          onSaved={() => {
+                            setRefresh((v) => v + 1);
+                            onSaved();
+                          }}
+                        />
+                      )}
                     </>
                   )}
                 </div>

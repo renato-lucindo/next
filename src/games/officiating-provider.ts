@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { forbidden, providerJson, unavailable } from "../access/provider";
+import {
+  forbiddenFromResponse,
+  providerJson,
+  unavailable,
+} from "../access/provider";
 import { invalidSession } from "../access/vault";
 import { saveResultSchema } from "../competition/contract";
 import { HttpError } from "../server/http";
@@ -134,9 +138,9 @@ export class SupabaseOfficiating {
         "O jogo foi alterado. Recarregue antes de salvar.",
       );
     }
+    if (response.status === 403) throw await forbiddenFromResponse(response);
     await response.body?.cancel().catch(() => undefined);
     if (response.status === 401) throw invalidSession();
-    if (response.status === 403) throw forbidden();
     if (response.status === 400)
       throw new HttpError(
         400,

@@ -29,7 +29,8 @@ it.each(["zero", "upgrade"])(
           f.endsWith("_game_commissioner.sql") ||
           f.endsWith(
             "_accent_insensitive_search_and_optional_profile_reason.sql",
-          ),
+          ) ||
+          f.includes("_operator_access_"),
       );
       for (const f of files.filter(
         (f) => mode === "zero" || !added.includes(f),

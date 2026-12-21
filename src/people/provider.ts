@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { forbidden, providerJson, unavailable } from "../access/provider";
+import {
+  forbiddenFromResponse,
+  providerJson,
+  unavailable,
+} from "../access/provider";
 import { invalidSession } from "../access/vault";
 import { HttpError } from "../server/http";
 import type { Database } from "../server/database.types";
@@ -176,6 +180,7 @@ export class SupabasePeople {
       };
       throw new HttpError(409, code, messages[code]);
     }
+    if (response.status === 403) throw await forbiddenFromResponse(response);
     if (response.status === 400) {
       const body = z
         .object({ message: z.string() })
@@ -188,7 +193,6 @@ export class SupabasePeople {
         );
     } else await response.body?.cancel().catch(() => undefined);
     if (response.status === 401) throw invalidSession();
-    if (response.status === 403) throw forbidden();
     if (response.status === 400)
       throw new HttpError(
         400,

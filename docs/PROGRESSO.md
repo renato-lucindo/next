@@ -1,6 +1,14 @@
 # Progresso atual
 
-Atualizado em 20/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
+Atualizado em 21/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
+
+## Perfil `game_operator` (operador de jogos) e ativação de acesso — 21/12/2026
+
+- Branch `feat/operador-jogos-permissoes`: diagnóstico do acesso bloqueado de `raffs0311@gmail.com` (`admin_access` singleton e convite com `redirect_to=http://localhost:3000` sem definição de senha) e implementação do perfil dedicado `game_operator` no banco, Worker/DO e interface do admin.
+- Banco (`nizmasjddyrhmevvfviz`): aplicadas e versionadas as migrations `20261221201844_operator_access_core`, `20261221201932_operator_access_read_rpcs_part1`, `20261221202011_operator_access_read_rpcs_part2`, `20261221202102_operator_access_write_rpcs_part1` e `20261221202157_operator_access_write_rpcs_part2`. Mantém `public.admin_access` singleton (fail-closed), adiciona `public.operator_access` (RLS própria), `private.entity_creators`, `private.game_operator_access` e `public.get_game_edit_access`.
+- Permissões aplicadas no banco e refletidas no Worker (`SessionStore`, `GET /api/games/:id/edit-access`, preservação de sessão em `403 action_forbidden`) e na UI do admin: `game_operator` lê dados operacionais, cadastra novos atletas e vínculos ativos (sem editar existentes nem técnicos), cria jogos, edita jogos em aberto (em jogos preexistentes trava o par de equipes e rodada/fase, liberando **Trocar mando**, agenda, arbitragem, súmula, **Salvar e publicar** e **W.O.**), e corrige jogos finalizados/publicados **somente quando publicados por ele mesmo dentro de 24h** da primeira publicação/decisão. PDFs, importação em texto, decisões administrativas, regulamento/formato, equipes/inscrições e criação/edição de campeonatos ficam bloqueados.
+- `raffs0311@gmail.com` habilitado em `public.operator_access` como `game_operator` (advisors de segurança e performance sem novos alertas). Pendente no Supabase Auth: definição de senha para `raffs0311@gmail.com` (o link de convite apontou para `localhost:3000`).
+- Verificação local: `npm run gate` completo PASS (190 arquivos Vitest / 910 testes, 18 suítes SQL `test:db`, 36 testes Worker `test:access`, `test:pdf-runtime`, lint, format, typecheck, builds e `secrets`). Publicação automática do `admin` via merge na `main` após CI verde; `preview` preservado.
 
 ## Busca sem acento global, listas imediatas e fluxos do admin — 20/12/2026
 

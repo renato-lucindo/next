@@ -9,7 +9,8 @@ export type Tokens = {
   refreshToken: string;
   expiresAt: number;
 };
-export type Actor = { id: string };
+export type AccessRole = "admin" | "game_operator";
+export type Actor = { id: string; role: AccessRole };
 export type AuthProvider = Pick<
   SupabaseAccess,
   "signIn" | "refresh" | "authorize" | "signOut"
@@ -30,6 +31,15 @@ const adminSchema = z
   .max(1) satisfies z.ZodType<
   Pick<Tables<"admin_access">, "user_id" | "enabled">[]
 >;
+const operatorSchema = z
+  .array(
+    z.object({
+      user_id: z.uuid(),
+      role: z.literal("game_operator"),
+      enabled: z.boolean(),
+    }),
+  )
+  .max(1);
 
 /** No browser SDK or privileged database key: all Data API calls use user JWTs. */
 export class SupabaseAccess {
@@ -83,6 +93,12 @@ export class SupabaseAccess {
         { headers },
         503,
       ).then((response) => providerJson(response));
+    const operatorPermission = (actorId: string) =>
+      this.request(
+        `/rest/v1/operator_access?select=user_id,role,enabled&user_id=eq.${actorId}`,
+        { headers },
+        503,
+      ).then((response) => providerJson(response));
     let user: z.infer<typeof userSchema>;
     let permissionBody: unknown;
     if (sealedActorId !== undefined) {
@@ -105,13 +121,22 @@ export class SupabaseAccess {
     }
     const rows = adminSchema.safeParse(permissionBody);
     if (!rows.success) throw unavailable();
+    if (rows.data.length === 1) {
+      if (rows.data[0].user_id !== user.id || !rows.data[0].enabled)
+        throw forbidden();
+      return { id: user.id, role: "admin" };
+    }
+    const operatorRows = operatorSchema.safeParse(
+      await operatorPermission(user.id),
+    );
+    if (!operatorRows.success) throw unavailable();
     if (
-      rows.data.length !== 1 ||
-      rows.data[0].user_id !== user.id ||
-      !rows.data[0].enabled
+      operatorRows.data.length !== 1 ||
+      operatorRows.data[0].user_id !== user.id ||
+      !operatorRows.data[0].enabled
     )
       throw forbidden();
-    return { id: user.id };
+    return { id: user.id, role: operatorRows.data[0].role };
   }
 
   async signOut(accessToken: string): Promise<void> {
@@ -168,6 +193,44 @@ export function forbidden() {
     "not_authorized",
     "Esta conta não tem acesso administrativo.",
   );
+}
+
+export function actionForbidden(
+  message = "Seu perfil não tem permissão para esta ação.",
+) {
+  return new HttpError(403, "action_forbidden", message);
+}
+
+const operatorForbiddenMessages: Record<string, string> = {
+  operator_forbidden: "Seu perfil não tem permissão para esta ação.",
+  operator_window_expired:
+    "A janela de 24 horas para editar este jogo já expirou.",
+  operator_other_author:
+    "Este jogo foi publicado por outro usuário e está bloqueado para edição.",
+  operator_admin_decision:
+    "Este jogo tem decisão administrativa e está bloqueado para edição.",
+  operator_matchup_locked:
+    "As equipes e a fase de um confronto já criado não podem ser alteradas. Use Trocar mando se necessário.",
+};
+
+export async function forbiddenFromResponse(
+  response: Response,
+): Promise<HttpError> {
+  try {
+    const body = await providerJson(response, 4096);
+    const msg =
+      body &&
+      typeof body === "object" &&
+      "message" in body &&
+      typeof body.message === "string"
+        ? body.message
+        : "";
+    if (msg in operatorForbiddenMessages)
+      return actionForbidden(operatorForbiddenMessages[msg]);
+  } catch {
+    // Fall back to standard session-level forbidden when body cannot be parsed.
+  }
+  return forbidden();
 }
 
 export function unavailable() {

@@ -42,6 +42,12 @@ import {
   registrationListingSchema,
   type RegistrationSnapshot,
 } from "../teams/contract";
+import type { AccessRole } from "../access/provider";
+import {
+  gameEditAccessNotice,
+  gameEditAccessSchema,
+  type GameEditAccess,
+} from "./edit-access-contract";
 import {
   gameListingSchema,
   gameSchema,
@@ -52,6 +58,7 @@ import {
 } from "./contract";
 type Props = {
   disputeId: string;
+  role?: AccessRole;
   contextLabel?: string;
   gender: "masculino" | "feminino";
   enabled: boolean;
@@ -94,9 +101,11 @@ function officiatingCommand(o: Officiating, stored: boolean): Officiating {
 }
 
 export function GamesWorkspace(props: Props) {
+  const isAdmin = (props.role ?? "admin") === "admin";
   const flexible = flexibleCompetitionEnabled(),
     formatAction = useRef<() => Promise<string>>(async () => "");
   const [formatDirty, setFormatDirty] = useState(false);
+  const [editAccess, setEditAccess] = useState<GameEditAccess | null>(null);
   const listPosition = useRef({ y: 0, top: 0, left: 0, id: "" }),
     listScroll = useRef<HTMLDivElement>(null),
     nextBatch = useRef<HTMLDivElement>(null),
@@ -431,16 +440,19 @@ export function GamesWorkspace(props: Props) {
     setBusy(true);
     setError("");
     try {
-      const snapshot = await api(
-        `/api/games/${id}/editor`,
-        gameEditorSnapshotSchema,
-      );
+      const [snapshot, access] = await Promise.all([
+        api(`/api/games/${id}/editor`, gameEditorSnapshotSchema),
+        isAdmin
+          ? Promise.resolve<GameEditAccess | null>(null)
+          : api(`/api/games/${id}/edit-access`, gameEditAccessSchema),
+      ]);
       if (snapshot.game.id !== id)
         throw Error("Os dados recebidos não correspondem ao jogo.");
       if (editor?.game.id !== id) {
         setTab("game");
         setStatusVisited(false);
       }
+      setEditAccess(access);
       accept(snapshot);
       if (directSheet) setSheetVisible(true);
       setStatus("");
@@ -611,11 +623,17 @@ export function GamesWorkspace(props: Props) {
     setError("");
     setStatus("");
   }
+  const operatorReadOnly = !isAdmin && !!editAccess && !editAccess.canEdit;
+  const matchupLocked =
+    !isAdmin && !!editor?.version && !!editAccess && !editAccess.canEditMatchup;
+  const accessNotice = !isAdmin ? gameEditAccessNotice(editAccess) : "";
   const timeError =
     editor && savedGame?.state === "finished"
       ? actualTimeError(editor.actualTimes)
       : "";
-  const visibleTabs = editorTabs.filter((t) => t.id !== "status" || savedGame),
+  const visibleTabs = editorTabs.filter(
+      (t) => t.id !== "status" || (isAdmin && savedGame),
+    ),
     officialCount = editor
       ? officialRoles.filter((r) => editor.officialNames[r].trim()).length
       : 0;
@@ -648,6 +666,7 @@ export function GamesWorkspace(props: Props) {
     if (mayLeave()) {
       setSheetVisible(false);
       setEditor(null);
+      setEditAccess(null);
       requestAnimationFrame(() => {
         window.document
           .getElementById(listPosition.current.id)
@@ -671,6 +690,7 @@ export function GamesWorkspace(props: Props) {
     }
   }
   function beginNew(previous?: GameSnapshot) {
+    setEditAccess(null);
     const fresh = {
       game: {
         id: crypto.randomUUID(),
@@ -835,7 +855,7 @@ export function GamesWorkspace(props: Props) {
               </button>
             )}
 
-          {props.onImportPdfs && (
+          {isAdmin && props.onImportPdfs && (
             <button
               className="secondary"
               disabled={busy}
@@ -893,6 +913,7 @@ export function GamesWorkspace(props: Props) {
           </button>
           <TeamsWorkspace
             disputeId={props.disputeId}
+            role={props.role}
             gender={props.gender}
             enabled={props.enabled}
             guard={auxGuard}
@@ -907,6 +928,8 @@ export function GamesWorkspace(props: Props) {
         <GameSheetWorkspace
           key={savedGame.id}
           game={savedGame}
+          role={props.role}
+          editAccess={editAccess}
           gender={props.gender}
           enabled={props.enabled}
           guard={sheetGuard}
@@ -960,7 +983,7 @@ export function GamesWorkspace(props: Props) {
                       if (occurrenceGuard.current()) setSheetVisible(true);
                     }}
                   >
-                    Preparar súmula
+                    {operatorReadOnly ? "Ver súmula" : "Preparar súmula"}
                   </button>
                 )}
                 <button
@@ -980,7 +1003,9 @@ export function GamesWorkspace(props: Props) {
                 )}
                 <button
                   className="primary"
-                  disabled={busy || conflict || decisionLocked}
+                  disabled={
+                    busy || conflict || decisionLocked || operatorReadOnly
+                  }
                   onClick={() => void save()}
                 >
                   {uncertain
@@ -1061,7 +1086,21 @@ export function GamesWorkspace(props: Props) {
               className="game-tab-panel"
               hidden={tab !== "game"}
             >
-              {savedGame?.state === "finished" && (
+              {accessNotice && (
+                <p className="game-callout" role="status">
+                  {accessNotice}
+                </p>
+              )}
+              {!operatorReadOnly &&
+                matchupLocked &&
+                savedGame?.state !== "finished" && (
+                  <p className="game-callout" role="status">
+                    Confronto pré-definido: equipes e fase permanecem fixas.
+                    Você pode usar Trocar mando, preencher agenda e arbitragem e
+                    lançar a súmula.
+                  </p>
+                )}
+              {savedGame?.state === "finished" && !operatorReadOnly && (
                 <p className="game-callout">
                   Jogo encerrado: o confronto e a agenda ficam fixos. Atualize
                   os horários reais e os oficiais. Corrigir a súmula exige
@@ -1075,6 +1114,7 @@ export function GamesWorkspace(props: Props) {
                   uncertain ||
                   conflict ||
                   decisionLocked ||
+                  operatorReadOnly ||
                   savedGame?.state === "finished"
                 }
               >
@@ -1094,6 +1134,7 @@ export function GamesWorkspace(props: Props) {
                           uncertain ||
                           conflict ||
                           decisionLocked ||
+                          operatorReadOnly ||
                           savedGame?.state === "finished"
                         )
                           return;
@@ -1145,6 +1186,8 @@ export function GamesWorkspace(props: Props) {
                           uncertain ||
                           conflict ||
                           decisionLocked ||
+                          operatorReadOnly ||
+                          matchupLocked ||
                           savedGame?.state === "finished"
                         }
                         invalid={fieldErrors[i ? "away" : "home"]}
@@ -1161,18 +1204,20 @@ export function GamesWorkspace(props: Props) {
                     ),
                   )}
                 </div>
-                <div className="game-registration-tools">
-                  <button
-                    ref={auxiliaryTrigger}
-                    type="button"
-                    className="game-add-registration"
-                    onClick={() => {
-                      if (occurrenceGuard.current()) setAuxiliary(true);
-                    }}
-                  >
-                    Criar ou editar inscrição aqui
-                  </button>
-                </div>
+                {isAdmin && (
+                  <div className="game-registration-tools">
+                    <button
+                      ref={auxiliaryTrigger}
+                      type="button"
+                      className="game-add-registration"
+                      onClick={() => {
+                        if (occurrenceGuard.current()) setAuxiliary(true);
+                      }}
+                    >
+                      Criar ou editar inscrição aqui
+                    </button>
+                  </div>
+                )}
               </fieldset>
               <fieldset
                 className="game-agenda"
@@ -1181,6 +1226,7 @@ export function GamesWorkspace(props: Props) {
                   uncertain ||
                   conflict ||
                   decisionLocked ||
+                  operatorReadOnly ||
                   savedGame?.state === "finished"
                 }
               >
@@ -1243,6 +1289,7 @@ export function GamesWorkspace(props: Props) {
                       uncertain ||
                       conflict ||
                       decisionLocked ||
+                      operatorReadOnly ||
                       savedGame?.state === "finished" ||
                       !props.enabled
                     }
@@ -1277,7 +1324,13 @@ export function GamesWorkspace(props: Props) {
                 <>
                   <fieldset
                     className="competition-form game-actual-times-section"
-                    disabled={busy || uncertain || conflict || decisionLocked}
+                    disabled={
+                      busy ||
+                      uncertain ||
+                      conflict ||
+                      decisionLocked ||
+                      operatorReadOnly
+                    }
                   >
                     <legend className="admin-visually-hidden">
                       Horários reais
@@ -1368,7 +1421,14 @@ export function GamesWorkspace(props: Props) {
               )}
               <fieldset
                 className="game-classification"
-                disabled={busy || uncertain || conflict || decisionLocked}
+                disabled={
+                  busy ||
+                  uncertain ||
+                  conflict ||
+                  decisionLocked ||
+                  operatorReadOnly ||
+                  matchupLocked
+                }
               >
                 <legend>Rodada e fase</legend>
                 <GamePicker
@@ -1376,7 +1436,14 @@ export function GamesWorkspace(props: Props) {
                   label="Rodada (opcional)"
                   value={editor.roundText}
                   disputeId={props.disputeId}
-                  disabled={busy || uncertain || conflict || decisionLocked}
+                  disabled={
+                    busy ||
+                    uncertain ||
+                    conflict ||
+                    decisionLocked ||
+                    operatorReadOnly ||
+                    matchupLocked
+                  }
                   invalid={fieldErrors.round}
                   onSessionLost={props.onSessionLost}
                   onChange={(value) => {
@@ -1440,7 +1507,14 @@ export function GamesWorkspace(props: Props) {
                       label="Etapa (opcional)"
                       value={editor.game.knockoutStage ?? ""}
                       disputeId={props.disputeId}
-                      disabled={busy || uncertain || conflict || decisionLocked}
+                      disabled={
+                        busy ||
+                        uncertain ||
+                        conflict ||
+                        decisionLocked ||
+                        operatorReadOnly ||
+                        matchupLocked
+                      }
                       onSessionLost={props.onSessionLost}
                       onChange={(value) =>
                         change("knockoutStage", value || null)
@@ -1449,7 +1523,7 @@ export function GamesWorkspace(props: Props) {
                   </div>
                 </div>
               </fieldset>
-              {flexible && (
+              {isAdmin && flexible && (
                 <GameFormatAssignment
                   key={`format-${editor.game.id}`}
                   disputeId={props.disputeId}
@@ -1480,6 +1554,7 @@ export function GamesWorkspace(props: Props) {
                   uncertain ||
                   conflict ||
                   decisionLocked ||
+                  operatorReadOnly ||
                   !props.enabled
                 }
                 onSessionLost={props.onSessionLost}
@@ -1491,7 +1566,7 @@ export function GamesWorkspace(props: Props) {
                 }}
               />
             </div>
-            {savedGame && statusVisited && (
+            {isAdmin && savedGame && statusVisited && (
               <div
                 role="tabpanel"
                 id={`${tabsId}-status`}

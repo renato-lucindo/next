@@ -102,6 +102,17 @@ export async function gamesRoute(request: Request, env: Env, url: URL) {
     }
     throw new HttpError(405, "invalid_method", "Método não permitido.");
   }
+  const editAccess = /^\/api\/games\/([^/]+)\/edit-access$/u.exec(url.pathname);
+  if (editAccess) {
+    const id = z.uuid().safeParse(editAccess[1]);
+    if (!id.success || url.search) throw badInput();
+    if (request.method !== "GET")
+      throw new HttpError(405, "invalid_method", "Método não permitido.");
+    const result = await session.getGameEditAccess(id.data);
+    if (!result.ok)
+      throw new HttpError(result.status, result.code, result.message);
+    return jsonResponse(result.value);
+  }
   const editor = /^\/api\/games\/([^/]+)\/editor$/u.exec(url.pathname);
   if (editor) {
     const id = z.uuid().safeParse(editor[1]);

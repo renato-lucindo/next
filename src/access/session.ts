@@ -109,7 +109,11 @@ export class PersistentSession {
           outcome = "ok";
           return result;
         } catch (error) {
-          if (error instanceof HttpError && [401, 403].includes(error.status)) {
+          if (
+            error instanceof HttpError &&
+            (error.status === 401 ||
+              (error.status === 403 && error.code !== "action_forbidden"))
+          ) {
             await this.store.clear();
             if (contents) await this.revoke(contents.tokens);
           }

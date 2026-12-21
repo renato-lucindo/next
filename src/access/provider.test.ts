@@ -60,7 +60,10 @@ describe("server-only Supabase access", () => {
           : [{ user_id: id, enabled }],
       ),
     );
-    expect(await provider.authorize("fixture-access", id)).toEqual({ id });
+    expect(await provider.authorize("fixture-access", id)).toEqual({
+      id,
+      role: "admin",
+    });
     enabled = false;
     await expect(
       provider.authorize("fixture-access", id),
@@ -148,7 +151,10 @@ describe("server-only Supabase access", () => {
           })
         : Response.json([{ user_id: id, enabled: true }]);
     });
-    expect(await provider.authorize("fixture-access")).toEqual({ id });
+    expect(await provider.authorize("fixture-access")).toEqual({
+      id,
+      role: "admin",
+    });
     expect(requests).toHaveLength(2);
     expect(
       requests.every(
@@ -216,5 +222,28 @@ describe("server-only Supabase access", () => {
         status: 503,
       });
     }
+  });
+
+  it("authorizes an enabled game_operator via operator_access when not in admin_access", async () => {
+    let operatorEnabled = true;
+    const provider = new SupabaseAccess(config, async (input) => {
+      const url = String(input);
+      if (url.includes("/auth/v1/user"))
+        return Response.json({ id, is_anonymous: false });
+      if (url.includes("/rest/v1/admin_access")) return Response.json([]);
+      if (url.includes("/rest/v1/operator_access"))
+        return Response.json([
+          { user_id: id, role: "game_operator", enabled: operatorEnabled },
+        ]);
+      return Response.json([], { status: 404 });
+    });
+    expect(await provider.authorize("fixture-access", id)).toEqual({
+      id,
+      role: "game_operator",
+    });
+    operatorEnabled = false;
+    await expect(
+      provider.authorize("fixture-access", id),
+    ).rejects.toMatchObject({ status: 403, code: "not_authorized" });
   });
 });

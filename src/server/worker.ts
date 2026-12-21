@@ -208,7 +208,11 @@ export default {
         { error: { code: known.code, message: known.message } },
         known.status,
       );
-      if ([401, 403].includes(known.status) && request.method !== "POST")
+      if (
+        (known.status === 401 ||
+          (known.status === 403 && known.code !== "action_forbidden")) &&
+        request.method !== "POST"
+      )
         response.headers.set("Set-Cookie", clearCookieHeader());
     }
     response = new Response(response.body, response);
@@ -334,7 +338,10 @@ async function sessionRoute(request: Request, env: Env): Promise<Response> {
         throw new HttpError(closed.status, closed.code, closed.message);
       }
     }
-    const response = jsonResponse({ authenticated: true });
+    const response = jsonResponse({
+      authenticated: true,
+      role: result.value.role,
+    });
     response.headers.set("Set-Cookie", cookieHeader(cookie));
     return response;
   }
@@ -373,7 +380,7 @@ async function sessionRoute(request: Request, env: Env): Promise<Response> {
     const result = await env.SESSIONS.getByName(name).actor();
     if (!result.ok)
       throw new HttpError(result.status, result.code, result.message);
-    return jsonResponse({ authenticated: true });
+    return jsonResponse({ authenticated: true, role: result.value.role });
   }
   throw new HttpError(405, "invalid_method", "Método não permitido.");
 }
