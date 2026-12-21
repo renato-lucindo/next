@@ -33,6 +33,7 @@ const isMetric = (value: string): value is StatisticsMetric =>
   Object.hasOwn(STATISTICS_METRICS, value);
 export const SCORESHEET_PLAYER_COLUMNS: StatisticsMetric[] = [
   "games",
+  "gamesStarted",
   "points",
   "pointsPerGame",
   "pointsShare",

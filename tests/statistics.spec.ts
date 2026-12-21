@@ -671,7 +671,8 @@ for (const width of [320, 390, 639, 640, 1366, 1920]) {
     const playerWidth = (await table
       .locator("thead th.statistics-player")
       .boundingBox())!.width;
-    expect(playerWidth).toBeGreaterThanOrEqual(width <= 600 ? 240 : 288);
+    // Compact identity: names end in an ellipsis instead of widening the column.
+    expect(playerWidth).toBeGreaterThanOrEqual(width <= 600 ? 150 : 230);
     for (const cell of await table
       .locator("tbody tr:first-child td.bb-metric-value")
       .all())

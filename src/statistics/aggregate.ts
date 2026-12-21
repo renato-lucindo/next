@@ -130,9 +130,24 @@ export function validateParsedConfirmedFacts(
   return rows;
 }
 export { validatedFacts as validateConfirmedFacts };
+/**
+ * Starter flags are trustworthy only where the published side lists exactly five
+ * starters. Any other count (such as sources that do not record starters) is unknown.
+ */
+function knownStarterSides(rows: ConfirmedPlayerFact[]): Set<string> {
+  const counts = new Map<string, number>();
+  for (const r of rows) {
+    const key = `${r.gameId}/${r.side}`;
+    counts.set(key, (counts.get(key) ?? 0) + (r.starter ? 1 : 0));
+  }
+  return new Set(
+    [...counts].flatMap(([key, count]) => (count === 5 ? [key] : [])),
+  );
+}
 function observedMetrics(
   related: ConfirmedPlayerFact[],
   config: AggregationOptions,
+  starterSides: Set<string> | null = null,
 ): Pick<StatisticsRow, "gamesPlayed" | "coverage" | "metrics"> {
   const isLeaderboard = config.presentation === "public-leaderboard";
   const available = (value: number | null) =>
@@ -247,6 +262,12 @@ function observedMetrics(
     (Object.keys(STATISTICS_METRICS) as StatisticsMetric[]).map((metric) => {
       let cell: MetricCell;
       if (metric === "games") cell = available(played.length);
+      else if (metric === "gamesStarted")
+        cell =
+          starterSides &&
+          played.every((r) => starterSides.has(`${r.gameId}/${r.side}`))
+            ? available(played.filter((r) => r.starter).length)
+            : unavailable();
       else if (metric === "pointsShare") {
         const scored = played.filter((r) => r.scoring !== null);
         const denominator = scored.reduce(
@@ -370,6 +391,7 @@ export function aggregateConfirmedStatistics(
 ): StatisticsRow[] {
   const rows = validatedFacts(input),
     config = aggregationOptionsSchema.parse(options);
+  const starterSides = knownStarterSides(rows);
   const groups = new Map<string, ConfirmedPlayerFact[]>();
   for (const row of rows) {
     const key = row.person.id + "/" + row.registration.registrationId;
@@ -391,7 +413,7 @@ export function aggregateConfirmedStatistics(
         teamNames: unique(related.map((r) => r.registration.team.name)),
         jerseys: unique(related.map((r) => r.jersey)).sort(compareJerseys),
 
-        ...observedMetrics(related, config),
+        ...observedMetrics(related, config, starterSides),
       };
     });
 }
@@ -462,6 +484,7 @@ export function aggregateComparedStatistics(
     .max(2)
     .refine((v) => new Set(v).size === v.length)
     .parse(selectedIds);
+  const starterSides = knownStarterSides(rows);
   return ids.flatMap((id) => {
     const related = rows.filter((r) => r.person.id === id);
     return related.length
@@ -473,7 +496,7 @@ export function aggregateComparedStatistics(
             registrationIds: unique(
               related.map((r) => r.registration.registrationId),
             ),
-            ...observedMetrics(related, config),
+            ...observedMetrics(related, config, starterSides),
           },
         ]
       : [];

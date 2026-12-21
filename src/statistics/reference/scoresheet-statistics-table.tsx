@@ -207,52 +207,42 @@ export function ScoresheetStatisticsTable({
                         }
                       />
                     )}
-                    <a
-                      className="player-name"
-                      title={row.names.join(" / ")}
-                      aria-label={
-                        teamProfile
-                          ? teamPlayerAccessibleName(row)
-                          : publicPlayerHistoryAccessibleName(
-                              row.names,
-                              row.nicknames,
-                            )
-                      }
-                      href={publicDetailLink(
-                        `/atleta.html#${row.personId}`,
-                        data.disputeId,
-                      )}
-                    >
-                      {teamProfile ? (
-                        <TeamPlayerName
-                          name={publicPlayerHistoryName(
-                            row.names,
-                            row.nicknames,
-                          )}
-                          jerseys={row.jerseys}
-                        />
-                      ) : (
-                        publicPlayerHistoryName(row.names, row.nicknames)
-                      )}
-                    </a>{" "}
-                    {!teamProfile && (
-                      <span
-                        className="player-jersey"
+                    <span className="player-line">
+                      <a
+                        className="player-name"
+                        title={row.names.join(" / ")}
                         aria-label={
-                          row.jerseys.length
-                            ? `Camisa ${row.jerseys.join(" / ")}`
-                            : "Camisa não informada"
+                          teamProfile
+                            ? teamPlayerAccessibleName(row)
+                            : publicPlayerHistoryAccessibleName(
+                                row.names,
+                                row.nicknames,
+                              )
                         }
+                        href={publicDetailLink(
+                          `/atleta.html#${row.personId}`,
+                          data.disputeId,
+                        )}
                       >
-                        {row.jerseys.length
-                          ? `#${row.jerseys.join(" / ")}`
-                          : "—"}
-                      </span>
-                    )}
+                        {publicPlayerHistoryName(row.names, row.nicknames)}
+                      </a>{" "}
+                      {(!teamProfile || row.jerseys.length > 0) && (
+                        <span
+                          className="player-jersey"
+                          aria-label={
+                            row.jerseys.length
+                              ? `Camisa ${row.jerseys.join(" / ")}`
+                              : "Camisa não informada"
+                          }
+                        >
+                          {row.jerseys.length
+                            ? `#${row.jerseys.join(" / ")}`
+                            : "—"}
+                        </span>
+                      )}
+                    </span>
                     {!showTeam && !teamProfile && (
                       <span className="player-team-mobile">
-                        {" "}
-                        ·{" "}
                         <a
                           href={publicDetailLink(
                             `/equipe.html#${row.teamId}?disputeId=${data.disputeId}&registrationId=${row.registrationId}`,
@@ -329,31 +319,6 @@ export function StatisticsLegend({ columns }: { columns: StatisticsMetric[] }) {
         ))}
       </dl>
     </section>
-  );
-}
-
-function TeamPlayerName({
-  name,
-  jerseys,
-}: {
-  name: string;
-  jerseys: string[];
-}) {
-  if (!jerseys.length) return <>{name}</>;
-  const boundary = name.lastIndexOf(" ");
-  return (
-    <>
-      {boundary < 0 ? null : name.slice(0, boundary + 1)}
-      <span className="player-name-tail">
-        {name.slice(boundary + 1)}{" "}
-        <span
-          className="player-jersey"
-          aria-label={`Camisa ${jerseys.join(" / ")}`}
-        >
-          {jerseys.map((jersey) => `#${jersey}`).join(" / ")}
-        </span>
-      </span>
-    </>
   );
 }
 

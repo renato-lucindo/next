@@ -4,6 +4,7 @@ import { statisticsBrowserFixture } from "./fixtures/statistics-browser";
 
 const scoresheetColumnOrder = [
   "games",
+  "gamesStarted",
   "points",
   "pointsPerGame",
   "pointsShare",
@@ -19,7 +20,7 @@ const scoresheetColumnOrder = [
 
 for (const width of [390, 1366]) {
   for (const preference of ["default", "session", "url"] as const) {
-    test(`súmula oferece somente 13 colunas em ${width}px com preferência ${preference}`, async ({
+    test(`súmula oferece somente 14 colunas em ${width}px com preferência ${preference}`, async ({
       page,
     }) => {
       const f = await statisticsBrowserFixture(page);
@@ -37,7 +38,7 @@ for (const width of [390, 1366]) {
         f.pageRowCount,
       );
       await expect(
-        page.getByRole("button", { name: /^Colunas · .* de 13/ }),
+        page.getByRole("button", { name: /^Colunas · .* de 14/ }),
       ).toBeVisible();
       await expect(
         page.locator(
@@ -45,14 +46,14 @@ for (const width of [390, 1366]) {
         ),
       ).toHaveCount(0);
       await page.getByRole("button", { name: /^Colunas ·/ }).click();
-      await expect(page.locator("input[data-column-choice]")).toHaveCount(13);
+      await expect(page.locator("input[data-column-choice]")).toHaveCount(14);
       await page.getByRole("button", { name: "Todas", exact: true }).click();
       await expect(
         page.locator("input[data-column-choice]:checked"),
-      ).toHaveCount(13);
+      ).toHaveCount(14);
       await page.keyboard.press("Escape");
       await expect(page.locator("thead th[data-public-metric]")).toHaveCount(
-        12,
+        13,
       );
       const displayedColumns = await page
         .locator("thead th[data-public-metric]")
@@ -75,7 +76,7 @@ test("boxscore mantém opções completas no mobile", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(f.url);
   await expect(
-    page.getByRole("button", { name: /^Colunas · 32 de 33/ }),
+    page.getByRole("button", { name: /^Colunas · 33 de 34/ }),
   ).toBeVisible();
   await expect(
     page.locator('thead th[data-public-metric="minutes"]'),
@@ -89,7 +90,7 @@ test("súmula preserva seleção explícita válida, inclusive nenhuma coluna", 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(f.url + "&preset=custom&columns=points,minutes,games");
   await expect(
-    page.getByRole("button", { name: /^Colunas · 2 de 13/ }),
+    page.getByRole("button", { name: /^Colunas · 2 de 14/ }),
   ).toBeVisible();
   await expect(page.locator("thead th[data-public-metric]")).toHaveCount(2);
   expect(
@@ -101,7 +102,7 @@ test("súmula preserva seleção explícita válida, inclusive nenhuma coluna", 
   ).toEqual(["games", "points"]);
   await page.goto(f.url + "&preset=custom&columns=");
   await expect(
-    page.getByRole("button", { name: /^Colunas · 0 de 13/ }),
+    page.getByRole("button", { name: /^Colunas · 0 de 14/ }),
   ).toBeVisible();
   await expect(page.locator("thead th[data-public-metric]")).toHaveCount(0);
 });

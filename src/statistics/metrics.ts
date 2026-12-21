@@ -1,6 +1,15 @@
-import { BOXSCORE_METRICS } from "../../especificacao/BASE-DO-BASQUETE-ARQUITETURA-20261022/modulos/source/app/modules/statistics/boxscore-metrics";
+import { BOXSCORE_METRICS as ALL_BOXSCORE_METRICS } from "../../especificacao/BASE-DO-BASQUETE-ARQUITETURA-20261022/modulos/source/app/modules/statistics/boxscore-metrics";
 
+const { games, ...BOXSCORE_METRICS } = ALL_BOXSCORE_METRICS;
+// Starts sit beside games (as GS beside G), so every column list keeps them together.
 export const STATISTICS_METRICS = {
+  games,
+  gamesStarted: {
+    label: "JT",
+    name: "Jogos como titular",
+    normalizable: false,
+    lowerIsBetter: false,
+  },
   ...BOXSCORE_METRICS,
   pointsShare: {
     label: "PP%",

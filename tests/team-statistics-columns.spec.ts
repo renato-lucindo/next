@@ -272,7 +272,8 @@ test("muitas colunas, nomes longos, picker, teclado, axe e 320px/zoom ficam cont
       .locator("tbody th")
       .first()
       .evaluate((el) => el.getBoundingClientRect().width),
-  ).toBeGreaterThanOrEqual(180);
+    // Compact identity: long team names end in an ellipsis.
+  ).toBeGreaterThanOrEqual(140);
   expect(
     await table
       .locator("tbody tr")

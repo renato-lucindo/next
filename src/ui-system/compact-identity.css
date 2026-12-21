@@ -1,0 +1,142 @@
+/*
+ * Compact identities for every public statistics table.
+ * Names stay on one line and end in an ellipsis (full name in the title and in
+ * the accessible name), so the identity column stays narrow and more numeric
+ * columns fit on screen, the way federation sites present their rankings.
+ * Loaded last by each public entry point.
+ */
+:root {
+  --bb-identity-width: 15rem;
+  --bb-team-width: 11rem;
+}
+@media (max-width: 600px) {
+  :root {
+    --bb-identity-width: 9.75rem;
+    --bb-team-width: 7.5rem;
+  }
+}
+
+/* Athlete column: line 1 = name… #jersey, line 2 (phones) = team. */
+.public-site.statistics-public
+  .reference-explorer
+  .statistics-table
+  :is(.reference-player, .statistics-player):is(th, td) {
+  min-width: 0;
+  width: var(--bb-identity-width);
+  max-width: var(--bb-identity-width);
+  white-space: nowrap;
+}
+.public-site.statistics-public
+  .reference-explorer
+  .statistics-table
+  .reference-player
+  .player {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.25rem;
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.public-site.statistics-public
+  .reference-explorer
+  .statistics-table
+  .reference-player
+  .player-line {
+  display: flex;
+  align-items: baseline;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.public-site.statistics-public
+  .reference-explorer
+  .statistics-table
+  .reference-player
+  .player-line
+  .player-name {
+  display: block;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.public-site.statistics-public
+  .reference-explorer
+  .statistics-table
+  .reference-player
+  .player-line
+  .player-jersey {
+  flex: none;
+  margin-left: 0.3125rem;
+}
+@media (max-width: 600px) {
+  .public-site.statistics-public
+    .reference-explorer
+    .statistics-table
+    .reference-player
+    .player-team-mobile {
+    display: block;
+    flex: 1 0 100%;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 1.3;
+  }
+}
+
+/* Team names in athlete tables and in every team ranking. */
+.public-site.statistics-public
+  .reference-explorer
+  .statistics-table
+  :is(.team-name, .team-column-header) {
+  min-width: 0;
+  width: var(--bb-team-width);
+  max-width: var(--bb-team-width);
+}
+.public-site.statistics-public
+  .reference-explorer
+  .statistics-table
+  .team-name
+  a,
+.public-site.statistics-public
+  .reference-explorer.team-statistics-explorer
+  .statistics-table
+  tbody
+  th[scope="row"]
+  a {
+  display: block;
+  max-width: var(--bb-team-width);
+  overflow: hidden;
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.public-site.statistics-public
+  .reference-explorer.team-statistics-explorer
+  .statistics-table
+  :is(tbody th[scope="row"], th[data-team-metric="name"]) {
+  min-width: 0;
+  width: calc(var(--bb-team-width) + 1.5rem);
+  max-width: calc(var(--bb-team-width) + 1.5rem);
+  white-space: nowrap;
+}
+
+/* Athlete profile: championship and team stay on one line each. */
+.player-stats-table :is(th, td).player-champ {
+  max-width: 11rem;
+}
+.player-stats-table tbody .player-champ > * {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -387,3 +387,29 @@ it("public ranking preserves unrounded averages, percentages and per-30 rates", 
   });
   expect(normalized.metrics.points.value).toBeCloseTo((2 * 1800) / 601);
 });
+it("JT conta titularidades só quando o lado publicou exatamente cinco titulares", () => {
+  const facts = normalizeConfirmedGame(confirmedManualFixture(true));
+  const options = { mode: "per-game", minimumSeconds: 600 } as const;
+  const rows = aggregateConfirmedStatistics(facts, options);
+  for (const row of rows) {
+    const own = facts.filter((f) => f.person.id === row.personId && f.played);
+    const sides = new Set(own.map((f) => f.side));
+    const known = [...sides].every(
+      (side) => facts.filter((f) => f.side === side && f.starter).length === 5,
+    );
+    expect(row.metrics.gamesStarted).toEqual(
+      known
+        ? {
+            status: "available",
+            value: own.filter((f) => f.starter).length,
+          }
+        : { status: "unavailable", value: null },
+    );
+  }
+  // A side without five starters (e.g. a source that does not record them) is unknown, never zero.
+  const unknown = facts.map((f) => ({ ...f, starter: false }));
+  for (const row of aggregateConfirmedStatistics(unknown, options))
+    expect(row.metrics.gamesStarted.status).toBe(
+      row.gamesPlayed ? "unavailable" : "available",
+    );
+});
