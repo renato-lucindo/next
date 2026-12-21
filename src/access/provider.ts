@@ -150,6 +150,63 @@ export class SupabaseAccess {
     );
   }
 
+  async requestPasswordRecovery(
+    email: string,
+    redirectTo: string,
+  ): Promise<void> {
+    const response = await this.request(
+      `/auth/v1/recover?redirect_to=${encodeURIComponent(redirectTo)}`,
+      {
+        method: "POST",
+        body: JSON.stringify({ email }),
+      },
+      503,
+    );
+    await response.body?.cancel().catch(() => undefined);
+  }
+
+  async updatePassword(accessToken: string, password: string): Promise<void> {
+    let response: Response;
+    try {
+      response = await this.send(`${this.config.url}/auth/v1/user`, {
+        method: "PUT",
+        signal: AbortSignal.timeout(8000),
+        headers: {
+          apikey: this.config.key,
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ password }),
+      });
+    } catch {
+      throw unavailable();
+    }
+    if (response.ok) {
+      await response.body?.cancel().catch(() => undefined);
+      return;
+    }
+    await response.body?.cancel().catch(() => undefined);
+    if (response.status === 429)
+      throw new HttpError(
+        429,
+        "too_many_attempts",
+        "Muitas tentativas. Aguarde um pouco e tente novamente.",
+      );
+    if (response.status === 422)
+      throw new HttpError(
+        400,
+        "invalid_password",
+        "Escolha uma nova senha diferente da anterior, com pelo menos 8 caracteres.",
+      );
+    if ([400, 401, 403].includes(response.status))
+      throw new HttpError(
+        401,
+        "invalid_recovery_link",
+        "Este link expirou ou já foi usado. Solicite um novo link para definir sua senha.",
+      );
+    throw unavailable();
+  }
+
   private async request(
     path: string,
     init: RequestInit,

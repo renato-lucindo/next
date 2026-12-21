@@ -246,4 +246,45 @@ describe("server-only Supabase access", () => {
       provider.authorize("fixture-access", id),
     ).rejects.toMatchObject({ status: 403, code: "not_authorized" });
   });
+
+  it("requests password recovery and updates password while sanitizing upstream errors", async () => {
+    const requests: Request[] = [];
+    const provider = new SupabaseAccess(config, async (input, init) => {
+      const request = new Request(input, init);
+      requests.push(request);
+      if (request.url.includes("/auth/v1/recover")) return Response.json({});
+      if (request.url.includes("/auth/v1/user") && request.method === "PUT")
+        return Response.json({ id });
+      return Response.json({}, { status: 404 });
+    });
+    await provider.requestPasswordRecovery(
+      "operador@example.test",
+      "https://admin.example.test",
+    );
+    await provider.updatePassword("fixture-recovery-token", "nova-senha-123");
+    expect(requests).toHaveLength(2);
+    expect(requests[0].url).toBe(
+      "https://auth.example.test/auth/v1/recover?redirect_to=https%3A%2F%2Fadmin.example.test",
+    );
+    expect(requests[1].method).toBe("PUT");
+    expect(requests[1].headers.get("authorization")).toBe(
+      "Bearer fixture-recovery-token",
+    );
+
+    const samePassword = new SupabaseAccess(config, async () =>
+      Response.json({ message: "secret-upstream-detail" }, { status: 422 }),
+    );
+    const err422 = await samePassword
+      .updatePassword("fixture-recovery-token", "nova-senha-123")
+      .catch((e: unknown) => e);
+    expect(err422).toMatchObject({ status: 400, code: "invalid_password" });
+    expect(String(err422)).not.toContain("secret-upstream-detail");
+
+    const expired = new SupabaseAccess(config, async () =>
+      Response.json({ message: "expired-secret" }, { status: 401 }),
+    );
+    await expect(
+      expired.updatePassword("fixture-recovery-token", "nova-senha-123"),
+    ).rejects.toMatchObject({ status: 401, code: "invalid_recovery_link" });
+  });
 });
