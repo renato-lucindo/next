@@ -96,7 +96,9 @@ export function countActiveFilters<M extends string>(
 }
 
 /** The minimum of games is stored as one of the 5 URL conditions. */
-export function conditionLimit(s: Pick<FilterPanelState<string>, "minimumGames">) {
+export function conditionLimit(
+  s: Pick<FilterPanelState<string>, "minimumGames">,
+) {
   return MAX_CONDITIONS - (s.minimumGames ? 1 : 0);
 }
 
