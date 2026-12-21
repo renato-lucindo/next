@@ -224,6 +224,25 @@ describe("metadados do perfil exigem confirmação própria", () => {
         history: [],
       }).success,
     ).toBe(true);
+    // Revision reason is optional since 20261220: an empty one must still load.
+    const revised = {
+      ...state,
+      version: 2,
+      confirmedPersonVersion: 3,
+      sourceChanged: false,
+      published: { ...publication(), version: 2 },
+      history: [{ ...header, version: 2, personVersion: 3 }, header],
+    };
+    expect(playerProfileStateSchema.safeParse(revised).success).toBe(true);
+    expect(
+      playerProfileVersionSchema.safeParse({
+        personId: id(1),
+        ...header,
+        version: 2,
+        personVersion: 3,
+        snapshot: { ...publication(), version: 2 },
+      }).success,
+    ).toBe(true);
     const version = { personId: id(1), ...header, snapshot: publication() };
     expect(playerProfileVersionSchema.safeParse(version).success).toBe(true);
     expect(
