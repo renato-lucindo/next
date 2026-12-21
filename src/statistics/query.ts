@@ -131,7 +131,17 @@ export function buildStatisticsPage(
       typeof av === "string" && typeof bv === "string"
         ? av.localeCompare(bv, "pt-BR", { sensitivity: "base" })
         : Number(av) - Number(bv);
-    return (query.direction === "asc" ? c : -c) || tied();
+    return (
+      (query.direction === "asc" ? c : -c) ||
+      (query.sort === "games"
+        ? compareGamesStarted(
+            a.metrics.gamesStarted,
+            b.metrics.gamesStarted,
+            query.direction,
+          )
+        : 0) ||
+      tied()
+    );
   });
   const leaders: Partial<
     Record<StatisticsMetric, ReturnType<typeof rowRef>[]>
@@ -236,6 +246,19 @@ export function buildStatisticsPage(
     })),
     coverage: selected.coverage,
   };
+}
+type Cell = StatisticsRow["metrics"][StatisticsMetric];
+/** J/T tie-break: starts follow the requested direction; unknown starts always go last. */
+export function compareGamesStarted(
+  a: Pick<Cell, "status" | "value">,
+  b: Pick<Cell, "status" | "value">,
+  direction: StatisticsQuery["direction"],
+) {
+  const av = a.status === "available" ? a.value : null,
+    bv = b.status === "available" ? b.value : null;
+  if (av === null) return bv === null ? 0 : 1;
+  if (bv === null) return -1;
+  return direction === "asc" ? av - bv : bv - av;
 }
 export function compareStatisticsRows(
   a: Pick<StatisticsRow, "metrics">,

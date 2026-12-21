@@ -16,7 +16,7 @@ import {
 } from "../statistics/reference/scoresheet-statistics-table";
 import { statisticsPageSchema } from "../statistics/page-contract";
 import {
-  STATISTICS_METRICS,
+  STATISTICS_COLUMN_KEYS,
   type StatisticsMetric,
 } from "../statistics/metrics";
 import {
@@ -222,9 +222,7 @@ export function PlayersPanel({
       resource.data.rows.every((r) => r.registrationId === p.registrationId));
   const data = valid ? resource.data : null;
   const available =
-    data?.hasBoxscore === false
-      ? sheetKeys
-      : (Object.keys(STATISTICS_METRICS) as StatisticsMetric[]);
+    data?.hasBoxscore === false ? sheetKeys : STATISTICS_COLUMN_KEYS;
   const columns = q.columns.filter((k) => available.includes(k));
   const visibleColumns = data
     ? (data.hasBoxscore === false ? sheetKeys : data.columns).filter((k) =>

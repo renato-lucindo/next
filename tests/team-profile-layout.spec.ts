@@ -360,7 +360,7 @@ test("perfil mantém tabela durante ordenação, ordem canônica e títulos sem 
   const request = page.waitForRequest((r) =>
     r.url().includes("/api/public/statistics/"),
   );
-  await table.getByRole("button", { name: /Ordenar por J \(Jogos\)/i }).click();
+  await table.getByRole("button", { name: /Ordenar por.*Jogos/i }).click();
   await request;
   await expect(page.locator(".team-profile-player-results")).toHaveAttribute(
     "aria-busy",

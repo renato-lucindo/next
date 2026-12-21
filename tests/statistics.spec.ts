@@ -93,11 +93,15 @@ for (const withBoxscore of [false, true]) {
       expect(delta).toBeLessThan(2);
     }
     await expect(clear).toHaveCount(0);
+    // Games and starts share one J/T column (Jogos/Titular), as requested on 21/12/2026.
     await table
-      .getByRole("button", { name: "Ordenar por J (Jogos)", exact: true })
+      .getByRole("button", {
+        name: "Ordenar por J/T (Jogos/Titular)",
+        exact: true,
+      })
       .click();
     await expect(
-      table.getByRole("columnheader", { name: "Jogos", exact: true }),
+      table.getByRole("columnheader", { name: "Jogos/Titular", exact: true }),
     ).toHaveAttribute("aria-sort", "descending");
     const sorted = await measure();
     sorted.forEach((value, index) => {
@@ -141,7 +145,7 @@ for (const withBoxscore of [false, true]) {
       table.locator('th[data-public-metric="disqualifications"]'),
     ).toHaveCount(0);
     await expect(
-      table.getByRole("columnheader", { name: "Jogos", exact: true }),
+      table.getByRole("columnheader", { name: "Jogos/Titular", exact: true }),
     ).toHaveAttribute("aria-sort", "descending");
     await expect(
       page.getByRole("button", { name: "Por jogo", exact: true }),

@@ -73,7 +73,7 @@ test("súmula desktop: colunas reduzidas, paginação e estados vazios não alar
     "disqualifications",
   ])
     await page.locator(`input[data-column-choice="${key}"]`).uncheck();
-  await expect(page.locator(".statistics-table thead th")).toHaveCount(6);
+  await expect(page.locator(".statistics-table thead th")).toHaveCount(5);
   // Safari does not focus checkboxes on mouse click; exercise Escape from the control.
   await page
     .locator('input[data-column-choice="disqualifications"]')

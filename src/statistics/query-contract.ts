@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { STATISTICS_METRICS, type StatisticsMetric } from "./metrics";
+import {
+  STATISTICS_COLUMN_KEYS,
+  STATISTICS_METRICS,
+  type StatisticsMetric,
+} from "./metrics";
 import {
   parseBoxscoreGameScope,
   parseBoxscoreStatisticsMode,
@@ -28,12 +32,12 @@ export interface StatisticsQuery {
   /** Remembered preference: MIN is hidden, not removed, in per-30. */
   columns: StatisticsMetric[];
 }
-const metricKeys = Object.keys(STATISTICS_METRICS) as StatisticsMetric[];
 const isMetric = (value: string): value is StatisticsMetric =>
   Object.hasOwn(STATISTICS_METRICS, value);
+const isColumn = (value: string): value is StatisticsMetric =>
+  isMetric(value) && value !== "gamesStarted";
 export const SCORESHEET_PLAYER_COLUMNS: StatisticsMetric[] = [
   "games",
-  "gamesStarted",
   "points",
   "pointsPerGame",
   "pointsShare",
@@ -61,7 +65,7 @@ export const STATISTICS_COLUMN_PRESETS: Record<
     "foulsCommitted",
     "disqualifications",
   ],
-  all: metricKeys,
+  all: STATISTICS_COLUMN_KEYS,
 };
 const uuid = (s: string): string[] =>
   z.uuid().safeParse(s).success ? [s.toLowerCase()] : [];
@@ -84,7 +88,7 @@ export function parseStatisticsQuery(
     sort =
       requestedSort === "player" ||
       requestedSort === "team" ||
-      isMetric(requestedSort)
+      isColumn(requestedSort)
         ? requestedSort
         : "points",
     preset =
@@ -97,7 +101,7 @@ export function parseStatisticsQuery(
             : params.get("preset") === "essentials"
               ? "essentials"
               : defaultPreset,
-    columns = unique((params.get("columns") ?? "").split(",").filter(isMetric)),
+    columns = unique((params.get("columns") ?? "").split(",").filter(isColumn)),
     page = Number(params.get("page"));
   return {
     ...(params.has("registrationId")

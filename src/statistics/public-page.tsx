@@ -22,7 +22,11 @@ import {
 import { ResourceState } from "./reference/resource-state";
 import { api, ApiFailure } from "../competition/api";
 import { statisticsPageSchema, type StatisticsPage } from "./page-contract";
-import { STATISTICS_METRICS, type StatisticsMetric } from "./metrics";
+import {
+  STATISTICS_COLUMN_KEYS,
+  STATISTICS_METRICS,
+  type StatisticsMetric,
+} from "./metrics";
 import {
   parseStatisticsQuery,
   serializeStatisticsQuery,
@@ -32,7 +36,7 @@ import {
   type StatisticsQuery,
 } from "./query-contract";
 
-const metricKeys = Object.keys(STATISTICS_METRICS) as StatisticsMetric[];
+const metricKeys = STATISTICS_COLUMN_KEYS;
 const scoreKeys = SCORESHEET_PLAYER_COLUMNS;
 const display = (values: string[]) =>
   values.length === 1 ? values[0] : "var.";
@@ -469,7 +473,7 @@ export function StatisticsPageView() {
                             ].map((key) => ({
                               key,
                               label: referenceMetric(key).label,
-                              name: STATISTICS_METRICS[key].name,
+                              name: referenceMetric(key).name,
                             })),
                           ]}
                           value={[

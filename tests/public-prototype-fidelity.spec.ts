@@ -120,7 +120,7 @@ test("seletores aprovados preservam escolhas, teclado e consulta real", async ({
   await picker.click();
   await page.getByRole("button", { name: "Todas", exact: true }).click();
   await page.keyboard.press("Escape");
-  await expect(table.getByRole("columnheader")).toHaveCount(16);
+  await expect(table.getByRole("columnheader")).toHaveCount(15);
   const search = page.getByRole("searchbox", {
     name: "Buscar atleta ou equipe",
     exact: true,
@@ -155,11 +155,11 @@ test("colunas padrão acompanham largura até uma escolha manual", async ({
     name: "Estatísticas dos atletas",
     exact: true,
   });
-  await expect(table.getByRole("columnheader")).toHaveCount(16);
-  await page.setViewportSize({ width: 390, height: 844 });
   await expect(table.getByRole("columnheader")).toHaveCount(15);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(table.getByRole("columnheader")).toHaveCount(14);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await expect(table.getByRole("columnheader")).toHaveCount(16);
+  await expect(table.getByRole("columnheader")).toHaveCount(15);
 });
 
 test("320px e texto ampliado suportam a fonte de fallback do Linux", async ({

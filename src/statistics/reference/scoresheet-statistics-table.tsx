@@ -12,6 +12,7 @@ import { publicDetailLink } from "../../public-ui/navigation";
 // valores, cobertura e posições são fornecidos pela projeção pública.
 import { ScrollableTable } from "./scrollable-table";
 import { StatisticsSortHeader } from "./sort-header";
+import type { CSSProperties } from "react";
 import { STATISTICS_METRICS, type StatisticsMetric } from "../metrics";
 import type { StatisticsPage } from "../page-contract";
 import type { StatisticsQuery } from "../query-contract";
@@ -23,7 +24,20 @@ const decimal = new Intl.NumberFormat("pt-BR", {
 export const referenceMetric = (key: StatisticsMetric) =>
   key === "foulsCommitted"
     ? { ...STATISTICS_METRICS[key], label: "F" }
-    : STATISTICS_METRICS[key];
+    : key === "games"
+      ? { ...STATISTICS_METRICS[key], label: "J/T", name: "Jogos/Titular" }
+      : STATISTICS_METRICS[key];
+type Cell = StatisticsPage["rows"][number]["metrics"][StatisticsMetric];
+/** "9/7" when every start is known, "9" when any game's starters are unknown. */
+export function formatGamesCell(
+  games: Pick<Cell, "status" | "value">,
+  started: Pick<Cell, "status" | "value">,
+) {
+  if (games.status !== "available" || games.value === null) return "—";
+  return started.status === "available" && started.value !== null
+    ? `${number.format(games.value)}/${number.format(started.value)}`
+    : number.format(games.value);
+}
 
 const playerMetric = referenceMetric;
 type Row = StatisticsPage["rows"][number];
@@ -74,6 +88,18 @@ export function MetricCell({
     </>
   );
 }
+function gamesColumnStyle(rows: Pick<Row, "metrics">[]) {
+  const reserve = rows
+    .map((row) => formatGamesCell(row.metrics.games, row.metrics.gamesStarted))
+    .reduce(
+      (longest, text) => (text.length > longest.length ? text : longest),
+      "",
+    );
+  return {
+    "--bb-number-reserve": JSON.stringify(reserve),
+    "--bb-reserve-units": reserve.length,
+  } as CSSProperties;
+}
 function SortHeader({
   metric,
   data,
@@ -90,26 +116,30 @@ function SortHeader({
       direction={data.direction}
       onSort={() => onSort(metric)}
       metricKey={metric}
-      style={metricColumnStyle(
-        [...data.rows, ...data.compared].map((row) => ({
-          value: row.metrics[metric].value,
-          averageDivisor:
-            metric !== "points" &&
-            (STATISTICS_METRICS[metric].normalizable ||
-              ["minutes", "plusMinus"].includes(metric))
-              ? metricSampleSize(row, metric)
-              : undefined,
-          totalFactor:
-            data.mode === "per-game" &&
-            metric !== "points" &&
-            (STATISTICS_METRICS[metric].normalizable ||
-              ["minutes", "plusMinus"].includes(metric))
-              ? metricSampleSize(row, metric)
-              : 1,
-        })),
-        playerMetric(metric).label.includes("%"),
-        metric === "pointsShare" || metric === "pointsPerGame",
-      )}
+      style={
+        metric === "games"
+          ? gamesColumnStyle([...data.rows, ...data.compared])
+          : metricColumnStyle(
+              [...data.rows, ...data.compared].map((row) => ({
+                value: row.metrics[metric].value,
+                averageDivisor:
+                  metric !== "points" &&
+                  (STATISTICS_METRICS[metric].normalizable ||
+                    ["minutes", "plusMinus"].includes(metric))
+                    ? metricSampleSize(row, metric)
+                    : undefined,
+                totalFactor:
+                  data.mode === "per-game" &&
+                  metric !== "points" &&
+                  (STATISTICS_METRICS[metric].normalizable ||
+                    ["minutes", "plusMinus"].includes(metric))
+                    ? metricSampleSize(row, metric)
+                    : 1,
+              })),
+              playerMetric(metric).label.includes("%"),
+              metric === "pointsShare" || metric === "pointsPerGame",
+            )
+      }
     />
   );
 }
@@ -286,12 +316,20 @@ export function ScoresheetStatisticsTable({
                       ) || undefined
                     }
                   >
-                    <MetricCell
-                      metric={key}
-                      mode={data.mode}
-                      value={row.metrics[key]}
-                      forceDecimal={decimalColumns.has(key)}
-                    />
+                    {key === "games" &&
+                    row.metrics.games.status === "available" ? (
+                      formatGamesCell(
+                        row.metrics.games,
+                        row.metrics.gamesStarted,
+                      )
+                    ) : (
+                      <MetricCell
+                        metric={key}
+                        mode={data.mode}
+                        value={row.metrics[key]}
+                        forceDecimal={decimalColumns.has(key)}
+                      />
+                    )}
                   </td>
                 ))}
               </tr>

@@ -5,6 +5,7 @@ import {
   updateStatisticsQuery,
   buildStatisticsPage,
   compareStatisticsRows,
+  compareGamesStarted,
 } from "./query";
 import {
   confirmedManualFixture,
@@ -329,4 +330,63 @@ it("ordena PPJ por valores exatos antes de atribuir posições", () => {
   ]);
   expect(result.rows[0].metrics.pointsPerGame.value).toBeCloseTo(31 / 3);
   expect(result.rows[1].metrics.pointsPerGame.value).toBe(10.3);
+});
+
+it("colunas ignoram gamesStarted vindo de links antigos", () => {
+  expect(
+    parseStatisticsQuery(
+      new URLSearchParams("preset=custom&columns=games,gamesStarted,points"),
+    ).columns,
+  ).toEqual(["games", "points"]);
+  expect(
+    parseStatisticsQuery(new URLSearchParams("sort=gamesStarted")).sort,
+  ).toBe("points");
+  for (const preset of ["essentials", "simple", "all"])
+    expect(
+      parseStatisticsQuery(new URLSearchParams({ preset })).columns,
+    ).not.toContain("gamesStarted");
+});
+
+it("ordenar por J desempata por titularidades", () => {
+  const source = sourceFixture();
+  const [g0, g1] = source.games.map((g) => g.snapshot);
+  const home = (s: typeof g0, jersey: string) =>
+    s.facts.players.find((p) => p.side === "home" && p.jersey === jersey)!;
+  // X: titular nos jogos 0 e 1 (2/2).
+  home(g1, "0").person = structuredClone(home(g0, "0").person);
+  // Z: titular no jogo 0 e reserva que jogou no jogo 1 (2/1).
+  const bench = structuredClone(home(g1, "2"));
+  Object.assign(bench, { jersey: "9", starter: false, captain: false });
+  Object.assign(bench, { points: 0, two: 0, three: 0, free: 0 });
+  bench.person = structuredClone(home(g0, "2").person);
+  g1.facts.players.push(bench);
+  const captain = g1.facts.players.find(
+    (p) => p.side === "home" && p.captain,
+  )!.person;
+  g1.staff.home = { ...g1.staff.home, captain, coach: captain };
+  for (const dir of ["desc", "asc"]) {
+    const page = buildStatisticsPage(
+      source,
+      parseStatisticsQuery(
+        new URLSearchParams(`sort=games&dir=${dir}&scope=all&pageSize=30`),
+      ),
+    );
+    const rows = dir === "desc" ? page.rows : [...page.rows].reverse();
+    expect(rows.slice(0, 2).map((r) => r.personId)).toEqual([
+      home(g0, "0").person.id,
+      home(g0, "2").person.id,
+    ]);
+  }
+});
+
+it("desempate de J deixa T desconhecido por último nas duas direções", () => {
+  const known = { status: "available" as const, value: 1 },
+    unknown = { status: "unavailable" as const, value: null };
+  for (const direction of ["asc", "desc"] as const) {
+    expect(compareGamesStarted(known, unknown, direction)).toBeLessThan(0);
+    expect(compareGamesStarted(unknown, known, direction)).toBeGreaterThan(0);
+  }
+  expect(
+    compareGamesStarted(known, { ...known, value: 0 }, "desc"),
+  ).toBeLessThan(0);
 });
