@@ -4,6 +4,11 @@ import {
   formatStatistic,
   metricColumnStyle,
 } from "../ui-system/metric-layout";
+import { ActiveFilters, FilterPanel } from "../ui-system/filter-panel";
+import type {
+  FilterPanelPatch,
+  FilterPanelState,
+} from "../ui-system/filter-panel-model";
 import { QueryTableLayout } from "../ui-system/query-table-layout";
 import { SearchInput } from "../ui-system/query-controls";
 import { useEffect, useState, type ReactNode } from "react";
@@ -231,6 +236,36 @@ export function PlayersPanel({
     : [];
   const update = (patch: Partial<StatisticsQuery>) =>
     change(serializeStatisticsQuery({ ...q, ...patch }).toString());
+  const isMinimum = (f: StatisticsQuery["filters"][number]) =>
+    f.metric === "games" && f.operator === ">=";
+  const minimumGames = q.filters.find(isMinimum)?.value ?? 0;
+  const panelState: FilterPanelState<StatisticsMetric> = {
+    scope: q.scope,
+    ...(data?.hasKnownStarters || q.role !== "all" ? { role: q.role } : {}),
+    minimumGames,
+    conditions: q.filters.filter((f) => !isMinimum(f)),
+  };
+  function applyFilters(patch: FilterPanelPatch<StatisticsMetric>) {
+    const next: Partial<StatisticsQuery> = { page: 1 };
+    if (patch.scope) next.scope = patch.scope;
+    if (patch.role) next.role = patch.role;
+    if (patch.minimumGames !== undefined || patch.conditions) {
+      const minimum = patch.minimumGames ?? minimumGames;
+      next.filters = [
+        ...(minimum
+          ? [
+              {
+                metric: "games" as const,
+                operator: ">=" as const,
+                value: minimum,
+              },
+            ]
+          : []),
+        ...(patch.conditions ?? panelState.conditions),
+      ].slice(0, 5);
+    }
+    update(next);
+  }
   return (
     <>
       <div className="team-profile-toolbar team-profile-player-controls">
@@ -243,9 +278,10 @@ export function PlayersPanel({
             onChange={(e) => update({ search: e.target.value, page: 1 })}
           />
         </label>
-        <ScopeSelect
-          value={q.scope}
-          onChange={(scope) => update({ scope, page: 1 })}
+        <FilterPanel
+          state={panelState}
+          metrics={available.map((key) => ({ key, ...referenceMetric(key) }))}
+          onChange={applyFilters}
         />
         <ColumnPicker
           options={available.map((k) => ({ key: k, ...referenceMetric(k) }))}
@@ -263,6 +299,11 @@ export function PlayersPanel({
           onChange={(mode) => update({ mode, page: 1 })}
         />
       </div>
+      <ActiveFilters
+        state={panelState}
+        metricLabel={(key) => referenceMetric(key).label}
+        onChange={applyFilters}
+      />
       <div className="team-profile-query-status" aria-live="polite">
         <ResourceMessage
           {...resource}
@@ -282,7 +323,7 @@ export function PlayersPanel({
           <>
             {data.total === 0 && (
               <p role="status">
-                {q.search || q.filters.length
+                {q.search || q.filters.length || q.role !== "all"
                   ? "Nenhum jogador encontrado neste recorte."
                   : emptyStatistics(p, q.scope)}
               </p>

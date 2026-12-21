@@ -1,3 +1,4 @@
+import { closeFilters, openFilters } from "./fixtures/filter-panel";
 import { test, expect } from "@playwright/test";
 import { teamStatisticsFixture } from "./fixtures/team-statistics";
 import { pubId } from "./fixtures/publication";
@@ -260,12 +261,14 @@ test("apresentação aceita, legenda expandida, teclado e reflow", async ({
   await expect(
     page.getByRole("table", { name: "Estatísticas dos atletas", exact: true }),
   ).toBeVisible();
-  if (info.project.name === "mobile")
-    expect(
-      (await page
-        .getByRole("combobox", { name: "Fase", exact: true })
-        .boundingBox())!.width,
-    ).toBeGreaterThanOrEqual(105);
+  // Fase moved into the "Filtrar" panel (21/12/2026); its toggle keeps a full touch target.
+  if (info.project.name === "mobile") {
+    const toggle = (await page
+      .getByRole("button", { name: /^Filtrar/ })
+      .boundingBox())!;
+    expect(toggle.width).toBeGreaterThanOrEqual(44);
+    expect(toggle.height).toBeGreaterThanOrEqual(44);
+  }
   const playersAxe = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
     .analyze();
@@ -396,4 +399,43 @@ test("classificação completa embutida mantém equipe, inscrição e grupo apó
   await expect(
     page.getByRole("heading", { name: "Lobos", exact: true }),
   ).toBeVisible();
+});
+
+// Painel "Filtrar" na aba Jogadores (21/12/2026): Fase, Jogos, Mínimo e Condições; sem Equipes.
+test("aba Jogadores filtra titulares e mínimo de jogos e preserva o recorte ao voltar", async ({
+  page,
+}) => {
+  const f = await teamProfileBrowserFixture(page);
+  await page.goto(f.url + "&secao=jogadores");
+  const table = page.getByRole("table", {
+    name: "Estatísticas dos atletas",
+    exact: true,
+  });
+  await expect(table.locator("tbody tr").first()).toBeVisible();
+  const total = await table.locator("tbody tr").count();
+  const panel = await openFilters(page);
+  await expect(panel.getByRole("group", { name: /^Equipes/ })).toHaveCount(0);
+  await panel.getByRole("radio", { name: "Como titular", exact: true }).check();
+  await expect(page).toHaveURL(/role%3Dstarter/);
+  for (const text of await table
+    .locator('tbody td[data-public-metric="games"]')
+    .allTextContents()) {
+    const [games, starts] = text.split("/");
+    expect(starts).toBe(games);
+  }
+  await panel.getByLabel("Mínimo de jogos").fill("99");
+  await expect(table.locator("tbody tr")).toHaveCount(0);
+  await panel.getByLabel("Mínimo de jogos").fill("");
+  await closeFilters(page);
+  await expect(
+    page.getByRole("button", { name: "Remover filtro Como titular" }),
+  ).toBeVisible();
+  const url = page.url();
+  await page.reload();
+  expect(page.url()).toBe(url);
+  await expect(
+    page.getByRole("button", { name: "Remover filtro Como titular" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Limpar todos" }).click();
+  await expect(table.locator("tbody tr")).toHaveCount(total);
 });

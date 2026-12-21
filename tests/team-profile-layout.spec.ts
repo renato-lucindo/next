@@ -1,3 +1,4 @@
+import { chooseScope, closeFilters } from "./fixtures/filter-panel";
 import { test, expect } from "@playwright/test";
 import { teamProfileBrowserFixture } from "./fixtures/team-profile";
 
@@ -452,9 +453,9 @@ test("eliminatórias vazias, seletor legível e placares alinhados", async ({
   await expect(choices.first()).toHaveCSS("flex-direction", "row");
   await expect(choices.first()).toHaveCSS("font-size", "15px");
   await page.keyboard.press("Escape");
-  await page
-    .getByRole("combobox", { name: "Fase", exact: true })
-    .selectOption("playoffs");
+  // Fase lives in the "Filtrar" panel since 21/12/2026.
+  await chooseScope(page, "Eliminatórias");
+  await closeFilters(page);
   await expect(
     page.getByText("Ainda não há jogos disponíveis na fase eliminatória.", {
       exact: true,
