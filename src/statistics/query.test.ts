@@ -390,3 +390,36 @@ it("desempate de J deixa T desconhecido por último nas duas direções", () => 
     compareGamesStarted(known, { ...known, value: 0 }, "desc"),
   ).toBeLessThan(0);
 });
+
+it("papel Todos/Como titular/Saindo do banco vive na URL e volta para a página 1", () => {
+  const bench = parseStatisticsQuery(new URLSearchParams("role=bench&page=3"));
+  expect(bench.role).toBe("bench");
+  expect(parseStatisticsQuery(serializeStatisticsQuery(bench)).role).toBe(
+    "bench",
+  );
+  expect(parseStatisticsQuery(new URLSearchParams("role=xyz")).role).toBe(
+    "all",
+  );
+  expect(
+    serializeStatisticsQuery(parseStatisticsQuery(new URLSearchParams())).has(
+      "role",
+    ),
+  ).toBe(false);
+  const all = parseStatisticsQuery(new URLSearchParams("page=3"));
+  expect(updateStatisticsQuery(all, { role: "bench" }).page).toBe(1);
+});
+
+it("página informa se a disputa tem titularidade conhecida", () => {
+  const page = buildStatisticsPage(
+    sourceFixture(),
+    parseStatisticsQuery(
+      new URLSearchParams("scope=all&pageSize=30&role=starter"),
+    ),
+  );
+  expect(page.hasKnownStarters).toBe(true);
+  expect(
+    page.rows.every(
+      (r) => r.metrics.gamesStarted.value === r.metrics.games.value,
+    ),
+  ).toBe(true);
+});

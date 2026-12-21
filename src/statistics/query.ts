@@ -4,6 +4,7 @@ import { rankSortedRows } from "./ranking";
 import {
   aggregateConfirmedStatistics,
   aggregateComparedStatistics,
+  knownStarterSides,
   type StatisticsRow,
 } from "./aggregate";
 import { STATISTICS_METRICS, type StatisticsMetric } from "./metrics";
@@ -87,6 +88,7 @@ export function buildStatisticsPage(
     mode: query.mode,
     minimumSeconds: selected.minimumSeconds,
     presentation: "public-leaderboard",
+    role: query.role,
   });
   const searched = all.filter(
     (r) =>
@@ -175,6 +177,7 @@ export function buildStatisticsPage(
         mode: query.mode,
         minimumSeconds: selected.minimumSeconds,
         presentation: "public-leaderboard",
+        role: query.role,
       })
     : [];
   const comparisonStates = Object.fromEntries(
@@ -206,7 +209,12 @@ export function buildStatisticsPage(
     page,
     pageSize: query.pageSize,
     // Opt-in metadata: legacy clients use a strict DTO with 20-row pages.
-    ...(query.pageSize >= 30 ? { hasBoxscore: selected.hasBoxscore } : {}),
+    ...(query.pageSize >= 30
+      ? {
+          hasBoxscore: selected.hasBoxscore,
+          hasKnownStarters: knownStarterSides(selected.facts).size > 0,
+        }
+      : {}),
     total: sorted.length,
     totalPages,
     rows: ranked

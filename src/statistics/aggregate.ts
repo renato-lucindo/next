@@ -23,6 +23,7 @@ export const aggregationOptionsSchema = z
     mode: z.enum(["total", "per-game", "per-30"]),
     minimumSeconds: z.number().int().min(1).max(2147483647),
     presentation: z.literal("public-leaderboard").optional(),
+    role: z.enum(["all", "starter", "bench"]).optional(),
   })
   .strict();
 export type AggregationOptions = z.infer<typeof aggregationOptionsSchema>;
@@ -134,7 +135,7 @@ export { validatedFacts as validateConfirmedFacts };
  * Starter flags are trustworthy only where the published side lists exactly five
  * starters. Any other count (such as sources that do not record starters) is unknown.
  */
-function knownStarterSides(rows: ConfirmedPlayerFact[]): Set<string> {
+export function knownStarterSides(rows: ConfirmedPlayerFact[]): Set<string> {
   const counts = new Map<string, number>();
   for (const r of rows) {
     const key = `${r.gameId}/${r.side}`;
@@ -382,6 +383,23 @@ function observedMetrics(
   };
 }
 /** Public confirmed facts only. Coverage is retained separately for every domain. */
+/**
+ * Role filter: only played games on sides with known starters, matching the role.
+ * Starter sides come from every row, so J/T still reads 8/0 in the bench view.
+ */
+function rowsForRole(
+  rows: ConfirmedPlayerFact[],
+  role: AggregationOptions["role"],
+  starterSides: Set<string>,
+) {
+  if (!role || role === "all") return rows;
+  return rows.filter(
+    (r) =>
+      r.played &&
+      starterSides.has(`${r.gameId}/${r.side}`) &&
+      r.starter === (role === "starter"),
+  );
+}
 export function aggregateConfirmedStatistics(
   input: unknown,
   options: AggregationOptions = {
@@ -393,7 +411,7 @@ export function aggregateConfirmedStatistics(
     config = aggregationOptionsSchema.parse(options);
   const starterSides = knownStarterSides(rows);
   const groups = new Map<string, ConfirmedPlayerFact[]>();
-  for (const row of rows) {
+  for (const row of rowsForRole(rows, config.role, starterSides)) {
     const key = row.person.id + "/" + row.registration.registrationId;
     const related = groups.get(key) ?? [];
     related.push(row);
@@ -484,9 +502,10 @@ export function aggregateComparedStatistics(
     .max(2)
     .refine((v) => new Set(v).size === v.length)
     .parse(selectedIds);
-  const starterSides = knownStarterSides(rows);
+  const starterSides = knownStarterSides(rows),
+    scoped = rowsForRole(rows, config.role, starterSides);
   return ids.flatMap((id) => {
-    const related = rows.filter((r) => r.person.id === id);
+    const related = scoped.filter((r) => r.person.id === id);
     return related.length
       ? [
           {

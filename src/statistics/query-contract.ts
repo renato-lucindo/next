@@ -11,11 +11,13 @@ import {
   type BoxscoreStatisticsMode,
 } from "../../especificacao/BASE-DO-BASQUETE-ARQUITETURA-20261022/modulos/source/app/modules/statistics/boxscore-statistics-contract";
 export type FilterOperator = ">=" | ">" | "<=" | "<" | "=";
+export type PlayerRole = "all" | "starter" | "bench";
 export interface StatisticsQuery {
   registrationId?: string;
   dataset: "all" | "boxscore";
   mode: BoxscoreStatisticsMode;
   scope: BoxscoreGameScope;
+  role: PlayerRole;
   sort: StatisticsMetric | "player" | "team";
   direction: "asc" | "desc";
   search: string;
@@ -115,6 +117,12 @@ export function parseStatisticsQuery(
     dataset: params.get("dataset") === "boxscore" ? "boxscore" : "all",
     mode,
     scope: parseBoxscoreGameScope(params.get("scope")),
+    role:
+      params.get("role") === "starter"
+        ? "starter"
+        : params.get("role") === "bench"
+          ? "bench"
+          : "all",
     sort: mode === "per-30" && sort === "minutes" ? "points" : sort,
     direction: params.get("dir") === "asc" ? "asc" : "desc",
     search: (params.get("q") ?? "").trim().slice(0, 80),
@@ -175,6 +183,7 @@ export function serializeStatisticsQuery(
     preset: query.preset,
     columns: query.columns.join(","),
   });
+  if (query.role !== "all") p.set("role", query.role);
   if (query.pageSize !== 20) p.set("pageSize", String(query.pageSize));
   if (query.registrationId) p.set("registrationId", query.registrationId);
   if (query.search) p.set("q", query.search);
@@ -203,6 +212,7 @@ export function updateStatisticsQuery(
         (patch.dataset !== undefined && patch.dataset !== query.dataset) ||
         (patch.mode !== undefined && patch.mode !== query.mode) ||
         (patch.scope !== undefined && patch.scope !== query.scope) ||
+        (patch.role !== undefined && patch.role !== query.role) ||
         (patch.pageSize !== undefined && patch.pageSize !== query.pageSize)
           ? 1
           : (patch.page ?? query.page),

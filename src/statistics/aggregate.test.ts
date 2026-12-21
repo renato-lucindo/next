@@ -1,5 +1,8 @@
 import { expect, it } from "vitest";
-import { aggregateConfirmedStatistics } from "./aggregate";
+import {
+  aggregateComparedStatistics,
+  aggregateConfirmedStatistics,
+} from "./aggregate";
 import {
   normalizeConfirmedGame,
   confirmedPlayerFactSchema,
@@ -412,4 +415,86 @@ it("JT conta titularidades só quando o lado publicou exatamente cinco titulares
     expect(row.metrics.gamesStarted.status).toBe(
       row.gamesPlayed ? "unavailable" : "available",
     );
+});
+
+function roleFacts() {
+  const game = (n: number) =>
+    normalizeConfirmedGame(confirmedManualFixture(true)).map((f) => ({
+      ...f,
+      gameId: pubId(5000 + n),
+    }));
+  const [g1, g2, g3, g4] = [1, 2, 3, 4].map(game);
+  const home = (g: typeof g1, jersey: string) =>
+    g.find((f) => f.side === "home" && f.jersey === jersey)!;
+  // Game 3: A ("0") comes off the bench; the unused "9" starts, so the side still has five starters.
+  home(g3, "0").starter = false;
+  const filler = home(g3, "4");
+  Object.assign(home(g3, "9"), {
+    played: true,
+    starter: true,
+    scoring: filler.scoring && {
+      ...filler.scoring,
+      points: 0,
+      twoMade: 0,
+      threeMade: 0,
+      freeMade: 0,
+    },
+    foulsCommitted: filler.foulsCommitted,
+    foulsReceived: filler.foulsReceived,
+    discipline: filler.discipline,
+  });
+  // Game 4: the home side published four starters, so its starts are unknown.
+  home(g4, "4").starter = false;
+  const facts = [...g1, ...g2, ...g3, ...g4].map((f) =>
+    confirmedPlayerFactSchema.parse(f),
+  );
+  return {
+    facts,
+    a: home(g1, "0").person.id,
+    alwaysStarter: home(g1, "00").person.id,
+    unused: home(g1, "9").person.id,
+    aBenchPoints: home(g3, "0").scoring?.points ?? null,
+  };
+}
+const roleOptions = (role: "all" | "starter" | "bench") =>
+  ({ mode: "total", minimumSeconds: 600, role }) as const;
+
+it("Saindo do banco conta só jogos jogados como reserva em lados com titularidade conhecida", () => {
+  const { facts, a, alwaysStarter, unused, aBenchPoints } = roleFacts();
+  const rows = aggregateConfirmedStatistics(facts, roleOptions("bench"));
+  const row = rows.find((r) => r.personId === a)!;
+  expect(row.metrics.games).toEqual({ status: "available", value: 1 });
+  expect(row.metrics.gamesStarted).toEqual({ status: "available", value: 0 });
+  expect(row.metrics.points.value).toBe(aBenchPoints);
+  expect(rows.some((r) => r.personId === alwaysStarter)).toBe(false);
+  expect(rows.some((r) => r.personId === unused)).toBe(false);
+});
+
+it("Como titular conta só jogos como titular em lados com titularidade conhecida", () => {
+  const { facts, a, unused } = roleFacts();
+  const rows = aggregateConfirmedStatistics(facts, roleOptions("starter"));
+  const row = rows.find((r) => r.personId === a)!;
+  expect(row.metrics.games).toEqual({ status: "available", value: 2 });
+  expect(row.metrics.gamesStarted).toEqual({ status: "available", value: 2 });
+  // The unused "9" started game 3 only.
+  expect(rows.find((r) => r.personId === unused)!.metrics.games.value).toBe(1);
+  const all = aggregateConfirmedStatistics(facts, roleOptions("all"));
+  expect(all.find((r) => r.personId === a)!.metrics.games.value).toBe(4);
+  expect(all.find((r) => r.personId === a)!.metrics.gamesStarted.status).toBe(
+    "unavailable",
+  );
+});
+
+it("comparação usa o mesmo recorte de papel da tabela", () => {
+  const { facts, a } = roleFacts();
+  const [summary] = aggregateComparedStatistics(
+    facts,
+    [a],
+    roleOptions("bench"),
+  );
+  expect(summary.metrics.games).toEqual({ status: "available", value: 1 });
+  expect(summary.metrics.gamesStarted).toEqual({
+    status: "available",
+    value: 0,
+  });
 });
