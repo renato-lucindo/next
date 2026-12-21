@@ -140,3 +140,18 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Simple view (view=simple): same one-line athlete and team names. */
+.simple-statistics-table tbody th[scope="row"] > a,
+.simple-statistics-table tbody th[scope="row"] + td > a {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.simple-statistics-table tbody th[scope="row"] > a {
+  max-width: var(--bb-identity-width);
+}
+.simple-statistics-table tbody th[scope="row"] + td > a {
+  max-width: var(--bb-team-width);
+}
