@@ -126,3 +126,30 @@ it("coletivos FIBA conservam partida e origem; Site não ganha domínio ausente"
     );
   }
 });
+it("página da equipe usa o apelido do perfil confirmado depois dos jogos", () => {
+  const s = teamStatisticsFixture();
+  const before = buildTeamDetail(s, pubId(9), pubId(5), query());
+  if (before?.kind !== "confirmed-team-detail-v1")
+    throw Error("detalhe esperado");
+  const target = before.roster.items[0];
+  const p = buildTeamDetail(
+    {
+      ...s,
+      identities: [
+        {
+          personId: target.personId,
+          name: "Nome Atual",
+          nickname: "Apelido Atual",
+          confirmedAt: "2026-12-21T11:49:55Z",
+        },
+      ],
+    },
+    pubId(9),
+    pubId(5),
+    query(),
+  );
+  if (p?.kind !== "confirmed-team-detail-v1") throw Error("detalhe esperado");
+  const row = p.roster.items.find((r) => r.personId === target.personId);
+  expect(row?.names).toEqual(["Nome Atual"]);
+  expect(row?.nicknames).toEqual(["Apelido Atual"]);
+});

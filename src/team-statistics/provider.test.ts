@@ -50,11 +50,15 @@ it("tabela e detalhe derivam fonte no servidor e sóUUID da disputa chega à RPC
     string,
     RequestInit,
   ][]) {
-    expect(url).toMatch(/\/rpc\/get_public_statistics_(?:head|page)$/u);
+    expect(url).toMatch(
+      /\/rpc\/get_public_(?:statistics_(?:head|page)|player_identities)$/u,
+    );
     expect(JSON.parse(init.body as string)).toEqual(
       url.endsWith("_head")
         ? { p_dispute_id: pubId(801) }
-        : { p_dispute_id: pubId(801), p_version: 3, p_after: null },
+        : url.endsWith("_identities")
+          ? { p_dispute_id: pubId(801), p_version: 3 }
+          : { p_dispute_id: pubId(801), p_version: 3, p_after: null },
     );
     const headers = new Headers(init.headers);
     expect(headers.get("apikey")).toBe(config.key);

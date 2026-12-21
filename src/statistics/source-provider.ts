@@ -6,6 +6,16 @@ import {
   statisticsPageSchema,
 } from "./paged-source-contract";
 import type { StatisticsSource } from "./source";
+import { publicPlayerIdentitiesSchema } from "./public-identity";
+import { z } from "zod";
+const identitiesSchema = z
+  .object({
+    kind: z.literal("confirmed-player-identities-v1"),
+    disputeId: statisticsPageSchema.shape.disputeId,
+    version: statisticsPageSchema.shape.version,
+    identities: publicPlayerIdentitiesSchema,
+  })
+  .strict();
 export type PublicStatisticsConfig = { url: string; key: string };
 export type PublicStatisticsSend = (
   url: string,
@@ -34,7 +44,10 @@ export async function readPublicStatisticsSource(
   const deadline = AbortSignal.timeout(20000);
   let remaining = 16 * 1024 * 1024;
   async function request(
-    rpc: "get_public_statistics_head" | "get_public_statistics_page",
+    rpc:
+      | "get_public_statistics_head"
+      | "get_public_statistics_page"
+      | "get_public_player_identities",
     body: object,
   ) {
     if (remaining < 1024) throw capacity();
@@ -52,6 +65,9 @@ export async function readPublicStatisticsSource(
     if (!response.ok) {
       await response.body?.cancel().catch(() => undefined);
       if (response.status === 409) throw changed();
+      // Rollout before the identities function exists keeps frozen game names.
+      if (response.status === 404 && rpc === "get_public_player_identities")
+        return null;
       if (response.status === 413) throw capacity();
       if (response.status === 429)
         throw new HttpError(
@@ -124,7 +140,30 @@ export async function readPublicStatisticsSource(
         }
       }
       if (games.length !== gameCount) throw unavailable();
-      return { ...head, kind: "confirmed-statistics-v1", games };
+      const rawIdentities =
+        gameCount > 0
+          ? await request("get_public_player_identities", {
+              ...args,
+              p_version: head.version,
+            })
+          : null;
+      let identities: StatisticsSource["identities"] = [];
+      if (rawIdentities !== null) {
+        const parsed = identitiesSchema.safeParse(rawIdentities);
+        if (
+          !parsed.success ||
+          parsed.data.disputeId !== disputeId ||
+          parsed.data.version !== head.version
+        )
+          throw unavailable();
+        identities = parsed.data.identities;
+      }
+      return {
+        ...head,
+        kind: "confirmed-statistics-v1",
+        games,
+        ...(identities.length > 0 ? { identities } : {}),
+      };
     } catch (error) {
       if (error instanceof HttpError && error.code === "source_changed") {
         if (attempt === 0) continue;
