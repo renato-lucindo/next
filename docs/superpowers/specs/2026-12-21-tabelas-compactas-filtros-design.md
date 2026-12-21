@@ -85,31 +85,32 @@ Sucesso: no celular (390px), a tabela de atletas mostra pelo menos Atleta, J/T, 
   - Todo filtro aplicado volta a paginação para a página 1.
 - **Seções, conforme a tabela:**
 
-  | Seção | Atletas | Equipes | Jogadores da equipe |
-  |---|---|---|---|
-  | Equipes | sim | sim (inscrições) | não |
-  | Jogos (papel) | sim | não | sim |
-  | Mínimo de jogos | sim | não | sim |
-  | Condições por métrica | sim | sim | sim |
+  | Seção                 | Atletas | Equipes          | Jogadores da equipe |
+  | --------------------- | ------- | ---------------- | ------------------- |
+  | Equipes               | sim     | sim (inscrições) | não                 |
+  | Jogos (papel)         | sim     | não              | sim                 |
+  | Mínimo de jogos       | sim     | não              | sim                 |
+  | Condições por métrica | sim     | sim              | sim                 |
 
 - **O que vai para o painel:** só os filtros, ou seja, o que reduz linhas.
   - O seletor de equipes solto, o campo "Mínimo de jogos" solto e os "Filtros numéricos" saem de onde estão hoje e entram no painel.
-  - **Fase / Escopo** também entra no painel, nas três tabelas *(decisão de quem escreveu)*. Hoje ela fica num select solto no ranking de equipes e na página da equipe, e dentro de "Mais filtros e opções" no ranking de atletas.
+  - **Fase / Escopo** também entra no painel, nas três tabelas _(decisão de quem escreveu)_. Hoje ela fica num select solto no ranking de equipes e na página da equipe, e dentro de "Mais filtros e opções" no ranking de atletas.
 - **O que fica fora do painel:**
   - Na barra: busca por nome, "Total / Por jogo" e "Colunas".
-  - Em uma `<details>` renomeada para **"Mais opções"** *(decisão de quem escreveu)*: Comparar atletas, Por 30 minutos, Busca avançada, ordenação e Compartilhar consulta. Nenhum recurso existente é removido.
+  - Em uma `<details>` renomeada para **"Mais opções"** _(decisão de quem escreveu)_: Comparar atletas, Por 30 minutos, Busca avançada, ordenação e Compartilhar consulta. Nenhum recurso existente é removido.
 - **Condições por métrica** passam a aparecer também nas disputas só com súmula. Elas oferecem apenas as métricas disponíveis nas colunas daquela disputa.
-- **Seção "Jogos" (papel):** aparece só quando a disputa tem ao menos um jogo com titularidade conhecida. Caso contrário, fica oculta *(decisão de quem escreveu)*. Se a combinação de filtros não deixar ninguém, aparece o estado vazio que já existe ("Nenhum atleta neste recorte").
-- **Comparação de atletas:** respeita o filtro de papel. As participações são filtradas antes das duas agregações, a da tabela e a da comparação *(decisão de quem escreveu)*.
+- **Seção "Jogos" (papel):** aparece só quando a disputa tem ao menos um jogo com titularidade conhecida. Caso contrário, fica oculta _(decisão de quem escreveu)_. Se a combinação de filtros não deixar ninguém, aparece o estado vazio que já existe ("Nenhum atleta neste recorte").
+- **Comparação de atletas:** respeita o filtro de papel. As participações são filtradas antes das duas agregações, a da tabela e a da comparação _(decisão de quem escreveu)_.
 
 ### Fonte menor nas tabelas
 
-- **Escopo:** todas as tabelas de estatística públicas, seguindo o pedido do Renato de que as mudanças valem para "todas as tabelas" *(decisão de quem escreveu, a partir desse pedido)*:
+- **Escopo:** todas as tabelas de estatística públicas, seguindo o pedido do Renato de que as mudanças valem para "todas as tabelas" _(decisão de quem escreveu, a partir desse pedido)_:
   - as três telas acima;
   - as outras tabelas da página da equipe: Estatísticas coletivas, por participação, Campanhas e Jogos;
   - as tabelas de estatística do perfil do atleta.
 
   A legenda segue o tamanho do texto da página.
+
 - **Celular (≤ 600px):**
   - células: 13px;
   - cabeçalhos: 12px;
