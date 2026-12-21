@@ -8,4 +8,5 @@ import "../statistics/reference.css";
 import "../regulation/public-standings.css";
 import "../team-profile/screen.css";
 import "../ui-system/compact-identity.css";
+import "../ui-system/compact-tables.css";
 createRoot(document.getElementById("root")!).render(<TeamProfilePage />);

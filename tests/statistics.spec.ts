@@ -657,11 +657,16 @@ for (const width of [320, 390, 639, 640, 1366, 1920]) {
       .locator("thead th.statistics-player")
       .boundingBox())!.width;
     // Compact identity: names end in an ellipsis instead of widening the column.
-    expect(playerWidth).toBeGreaterThanOrEqual(width <= 600 ? 150 : 230);
+    // Narrower since the smaller table type (requested on 21/12/2026).
+    expect(playerWidth).toBeGreaterThanOrEqual(width <= 600 ? 112 : 176);
+    // Metric gutters shrink with the type: 7.5px, 6px on phones (21/12/2026).
     for (const cell of await table
       .locator("tbody tr:first-child td.bb-metric-value")
       .all())
-      await expect(cell).toHaveCSS("padding-left", "10px");
+      await expect(cell).toHaveCSS(
+        "padding-left",
+        width <= 600 ? "6px" : "7.5px",
+      );
     const region = page.getByRole("region", {
       name: "Tabela estatística rolável",
       exact: true,

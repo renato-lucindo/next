@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { closeFilters, openFilters } from "./fixtures/filter-panel";
 import { teamProfileBrowserFixture } from "./fixtures/team-profile";
 import { playerPublicFixture } from "./fixtures/player-public-browser";
 import { teamPublicFixture } from "./fixtures/team-public-browser";
@@ -187,21 +188,25 @@ for (const width of [320, 375, 390, 430, 639, 640, 768, 1366]) {
   });
 }
 
-test("refinamento público: selects mobile conservam todas, nenhuma, subconjunto e URL", async ({
+// Equipe e Fase ficam no painel "Filtrar" desde 21/12/2026; Modo segue como
+// select nativo no celular.
+test("refinamento público: Filtrar e Modo no celular conservam todas, nenhuma, subconjunto e URL", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 320, height: 900 });
   const f = await teamPublicFixture(page);
   await page.goto(f.listUrl);
   const controls = page.locator(".team-list-mobile-controls");
-  await expect(controls.locator("select")).toHaveCount(3);
+  const toggle = page.getByRole("button", { name: /^Filtrar/ });
+  const mode = controls.getByRole("combobox", { name: "Modo", exact: true });
+  await expect(controls.locator("select")).toHaveCount(1);
   for (const width of [320, 375, 390, 430, 639]) {
     await page.setViewportSize({ width, height: 900 });
-    const boxes = await controls
-      .locator("select")
-      .evaluateAll((es) => es.map((e) => e.getBoundingClientRect().toJSON()));
+    const boxes = [(await toggle.boundingBox())!, (await mode.boundingBox())!];
     for (const box of boxes) {
-      expect(Math.abs(box.y - boxes[0].y)).toBeLessThan(1);
+      expect(
+        Math.abs(box.y + box.height - boxes[0].y - boxes[0].height),
+      ).toBeLessThan(1);
       expect(box.height).toBeGreaterThanOrEqual(44);
     }
     expect(
@@ -214,29 +219,39 @@ test("refinamento público: selects mobile conservam todas, nenhuma, subconjunto
       fullPage: true,
     });
   }
-  const teams = controls.getByRole("listbox", { name: "Equipe", exact: true });
-  await teams.selectOption("none");
+  const panel = await openFilters(page);
+  await panel
+    .getByRole("button", { name: "Não selecionar nenhuma equipe", exact: true })
+    .click();
   await expect(page).toHaveURL(/selection=none/);
-  await teams.selectOption("all");
+  await panel
+    .getByRole("button", { name: "Selecionar todas as equipes", exact: true })
+    .click();
   await expect(page).toHaveURL(/selection=all/);
-  const id = await teams
-    .locator('option[value]:not([value="all"]):not([value="none"])')
-    .first()
-    .getAttribute("value");
-  await teams.selectOption(id!);
-  await controls
-    .getByRole("combobox", { name: "Fase", exact: true })
-    .selectOption("playoffs");
-  await controls
-    .getByRole("combobox", { name: "Modo", exact: true })
-    .selectOption("total");
+  const first = panel.locator("input[data-team]").first();
+  const id = await first.getAttribute("data-team");
+  await panel
+    .getByRole("button", { name: "Não selecionar nenhuma equipe", exact: true })
+    .click();
+  await first.check();
+  await panel
+    .getByRole("radio", { name: "Eliminatórias", exact: true })
+    .check();
+  await closeFilters(page);
+  await mode.selectOption("total");
   await expect(page).toHaveURL(/scope=playoffs/);
   await expect(page).toHaveURL(/mode=total/);
   await page.reload();
+  const again = await openFilters(page);
   await expect(
-    controls.getByRole("combobox", { name: "Fase", exact: true }),
-  ).toHaveValue("playoffs");
-  await expect(teams).toHaveValues([id!]);
+    again.getByRole("radio", { name: "Eliminatórias", exact: true }),
+  ).toBeChecked();
+  await expect(again.locator("input[data-team]:checked")).toHaveCount(1);
+  await expect(again.locator("input[data-team]:checked")).toHaveAttribute(
+    "data-team",
+    id!,
+  );
+  await closeFilters(page);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth - innerWidth,
@@ -246,9 +261,7 @@ test("refinamento público: selects mobile conservam todas, nenhuma, subconjunto
   for (const width of [640, 768, 1366]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(controls).toHaveCount(0);
-    await expect(
-      page.getByRole("button", { name: "Fase regular", exact: true }),
-    ).toBeVisible();
+    await expect(toggle).toBeVisible();
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth - innerWidth,

@@ -116,7 +116,9 @@ Versões e datas técnicas saem das linhas públicas; cobertura, siglas e distin
 
 ## Refinamento de Jogadores — decisão de05/11/2026
 
-Esta decisão substitui recomendações anteriores de exibir explicações extensas e painel de cobertura nessa página. Mínimo de jogos é opcional e o campo fica em branco quando o filtro estiver inativo. A página de Jogadores usa fundo branco em toda a área. A tabela usa 100 linhas por página, com paginação imediatamente depois da tabela e antes da legenda. Métricas têm padding horizontal de10px por lado; identificações mantêm14px no desktop e10px no celular, mantendo colunas pelo conteúdo, altura compacta, nomes longos e rolagem interna.
+Esta decisão substitui recomendações anteriores de exibir explicações extensas e painel de cobertura nessa página. Mínimo de jogos é opcional e o campo fica em branco quando o filtro estiver inativo. A página de Jogadores usa fundo branco em toda a área. A tabela usa 100 linhas por página, com paginação imediatamente depois da tabela e antes da legenda. Métricas têm padding horizontal de7,5px por lado (6px no celular) e Pos. de7,5px (4px no celular); identificações mantêm14px no desktop e10px no celular, mantendo colunas pelo conteúdo, altura compacta, nomes longos e rolagem interna.
+
+**Fonte das tabelas (21/12/2026):** foi solicitada fonte menor em todas as tabelas públicas de estatística (atletas, equipes, jogadores da equipe e perfil do atleta), para caber mais colunas. Células usam12px no desktop e13px no celular; cabeçalhos e a segunda linha (camisa/equipe)12px. O texto fora das tabelas mantém a escala compartilhada, e não existe ampliação de texto a partir de640px. Identificação do atleta com11,25rem no desktop e7,25rem no celular, com reticências. Links das células conservam alvo mínimo de24px (WCAG 2.2). Em390px, Atleta, J/T, PTS, PPJ e PP% cabem sem rolagem horizontal.
 
 Em F/T/U/5F/GD, o negrito identifica o maior valor positivo da consulta filtrada inteira, incluindo empates; zeros e ausências não recebem destaque. Não representa desempenho melhor: a comparação continua considerando menos faltas como melhor valor.
 

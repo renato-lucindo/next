@@ -417,6 +417,7 @@ for (const width of [1366, 1920, 390, 320])
         (c) => ({
           value: getComputedStyle(c).paddingLeft,
           metric: c.matches("td[data-public-metric]"),
+          position: c.matches(".statistics-position"),
         }),
       ),
       spare:
@@ -443,11 +444,27 @@ for (const width of [1366, 1920, 390, 320])
         }))
         .slice(0, 15),
     }));
+    // Metric and position gutters shrink with the smaller table type
+    // (requested on 21/12/2026): 7.5px, and 6px/4px on phones.
+    const phone = width <= 600;
     expect(
-      geometry.padding.every(
-        (p) => p.value === (p.metric ? "10px" : width > 600 ? "14px" : "10px"),
+      geometry.padding.map((p) => p.value),
+      JSON.stringify(geometry.padding),
+    ).toEqual(
+      geometry.padding.map((p) =>
+        p.metric
+          ? phone
+            ? "6px"
+            : "7.5px"
+          : p.position
+            ? phone
+              ? "4px"
+              : "7.5px"
+            : phone
+              ? "10px"
+              : "14px",
       ),
-    ).toBe(true);
+    );
     expect(
       geometry.documentOverflow,
       JSON.stringify([geometry.widths, geometry.overflow]),

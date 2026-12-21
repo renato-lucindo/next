@@ -1,0 +1,88 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { statisticsBrowserFixture } from "./fixtures/statistics-browser";
+import { teamPublicFixture } from "./fixtures/team-public-browser";
+import { teamProfileBrowserFixture } from "./fixtures/team-profile";
+import { playerPublicFixture } from "./fixtures/player-public-browser";
+
+// Fonte menor nas tabelas públicas de estatística, para caber mais colunas
+// (solicitado em 21/12/2026). Celular: células 13px, cabeçalhos e segunda linha
+// 12px. Desktop: ~25% menor que os 16px medidos antes (12px).
+const sizes = (table: Locator) =>
+  table.evaluate((t) => {
+    const px = (e: Element | null) =>
+      e ? parseFloat(getComputedStyle(e).fontSize) : null;
+    return {
+      td: px(t.querySelector("tbody td:last-child")),
+      th: px(t.querySelector("thead th:last-child")),
+      sub: px(t.querySelector(".player-team-mobile a, .player-jersey")),
+    };
+  });
+async function expectCompact(page: Page, table: Locator) {
+  await expect(table.locator("tbody tr").first()).toBeVisible();
+  const mobile = page.viewportSize()!.width <= 600;
+  const s = await sizes(table);
+  expect(s.td).toBe(mobile ? 13 : 12);
+  expect(s.th).toBe(12);
+  if (s.sub !== null) expect(s.sub).toBe(12);
+}
+
+test("tabelas de atletas, equipes e jogadores da equipe usam a fonte compacta", async ({
+  page,
+}) => {
+  const players = await statisticsBrowserFixture(page);
+  await page.goto(players.url);
+  const table = page.getByRole("table", {
+    name: "Estatísticas dos atletas",
+    exact: true,
+  });
+  await expectCompact(page, table);
+  // Text outside the tables keeps its size.
+  await expect(
+    page.getByRole("searchbox", { name: "Buscar atleta ou equipe" }),
+  ).toHaveCSS("font-size", "16px");
+  const axe = await new AxeBuilder({ page })
+    .include(".statistics-table")
+    .withRules(["color-contrast"])
+    .analyze();
+  expect(axe.violations).toEqual([]);
+  if (page.viewportSize()!.width <= 600) {
+    // Atleta, J/T, PTS, PPJ and PP% fit without horizontal scrolling.
+    const visible = await table.evaluate((t) => {
+      const region = t.closest(".statistics-table-wrap") ?? t.parentElement!;
+      const right = region.getBoundingClientRect().right;
+      return ["games", "points", "pointsPerGame", "pointsShare"].every((k) => {
+        const th = t.querySelector(`thead th[data-public-metric="${k}"]`);
+        return th && th.getBoundingClientRect().right <= right + 1;
+      });
+    });
+    expect(visible).toBe(true);
+  }
+  const teams = await teamPublicFixture(page);
+  await page.goto(teams.listUrl);
+  await expectCompact(
+    page,
+    page.getByRole("table", { name: "Estatísticas das equipes", exact: true }),
+  );
+});
+
+test("página da equipe e perfil do atleta usam a fonte compacta", async ({
+  page,
+}) => {
+  const team = await teamProfileBrowserFixture(page);
+  await page.goto(team.url + "&secao=jogadores");
+  await expectCompact(
+    page,
+    page.getByRole("table", { name: "Estatísticas dos atletas", exact: true }),
+  );
+  const player = await playerPublicFixture(page);
+  await page.goto(player.url);
+  await page.getByRole("tab", { name: "Estatísticas", exact: true }).click();
+  await expectCompact(
+    page,
+    page.getByRole("table", {
+      name: "Estatísticas por campeonato",
+      exact: true,
+    }),
+  );
+});

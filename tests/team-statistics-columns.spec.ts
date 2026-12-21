@@ -272,8 +272,9 @@ test("muitas colunas, nomes longos, picker, teclado, axe e 320px/zoom ficam cont
       .locator("tbody th")
       .first()
       .evaluate((el) => el.getBoundingClientRect().width),
-    // Compact identity: long team names end in an ellipsis.
-  ).toBeGreaterThanOrEqual(140);
+    // Compact identity: long team names end in an ellipsis. Narrower on
+    // phones since the smaller table type (requested on 21/12/2026).
+  ).toBeGreaterThanOrEqual(120);
   expect(
     await table
       .locator("tbody tr")

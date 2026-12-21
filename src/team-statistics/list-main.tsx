@@ -6,4 +6,5 @@ import "../statistics/screen.css";
 import "../statistics/reference.css";
 import "./screen.css";
 import "../ui-system/compact-identity.css";
+import "../ui-system/compact-tables.css";
 createRoot(document.getElementById("root")!).render(<TeamsListPublicPage />);
