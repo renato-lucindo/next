@@ -36,7 +36,7 @@ Sucesso: no celular (390px), a tabela de atletas mostra pelo menos Atleta, J/T, 
 - A agregação é feita no Worker a partir das participações confirmadas (`src/statistics/source.ts` → `aggregate.ts` → `query.ts`). O filtro de papel entra antes da agregação.
 - **Titularidade conhecida:** o lado daquele jogo publicou exatamente 5 titulares. A regra já foi implementada na PR 107 (`knownStarterSides`) e vale também para o filtro de papel.
 - O estado da consulta fica na URL (hash), como hoje: links compartilháveis e o botão de voltar continuam funcionando.
-- A regra de legibilidade aprovada em 06/11 (texto +50% a partir de 640px) continua valendo fora das tabelas. Nas tabelas, foi solicitada fonte menor. Os testes que exigem pelo menos 14px nas tabelas passam a refletir os novos tamanhos.
+- A ampliação de 50% a partir de 640px, descrita no plano de 06/11, foi revogada em 21/12/2026 (foi um erro de interpretação). No código ela já tinha saído em 18/11 (commit d13ca9a): a fonte raiz é 16px em todas as larguras, e as células das tabelas também têm 16px no celular e no desktop (medido em 21/12). A fonte menor das tabelas parte desses 16px. Os testes que exigem pelo menos 14px nas tabelas passam a refletir os novos tamanhos.
 - Repo usa merge commit. Foi solicitado **não fazer merge** da PR até liberação.
 
 ## Abordagens consideradas
@@ -125,3 +125,33 @@ Sucesso: no celular (390px), a tabela de atletas mostra pelo menos Atleta, J/T, 
 - Formato do parâmetro `role` na URL de cada página, seguindo a serialização existente de cada consulta.
 - Valores exatos em rem para atingir os tamanhos acima, e ajustes de altura de linha.
 - Quais testes existentes de largura, fonte e contagem de colunas precisam ser atualizados. Toda mudança de expectativa precisa ter justificativa no teste.
+
+## Itens do painel "Filtrar" por tabela (aprovado em 21/12/2026)
+
+**Ranking de atletas**
+
+- Equipes: caixas de seleção, com "Todas" e "Nenhuma".
+- Fase: Fase regular, Eliminatórias, Todas as fases (mesmos rótulos usados hoje).
+- Jogos: Todos, Como titular, Saindo do banco.
+- Mínimo de jogos.
+- Condições (até 5): métrica, condição e valor. Métricas na súmula: J, PTS, PPJ, PP%, 2P, 3P, LL, F, T, U, 5F e GD. Condições: ≥, >, ≤, < e =.
+
+**Ranking de equipes**
+
+- Equipes.
+- Fase.
+- Condições com J, PTS, PB, PB%, 2P, 3P, FC, FR, LLT, LLC, LL%, T, U, GD, PC e SLD.
+- Sem Jogos e sem Mínimo de jogos.
+
+**Jogadores da equipe**
+
+- Fase.
+- Jogos.
+- Mínimo de jogos.
+- Condições com as métricas de atleta.
+- Sem Equipes.
+
+**Em todas as tabelas**
+
+- Etiquetas com × para cada filtro ativo, mais "Limpar todos".
+- Disputas com boxscore acrescentam as métricas extras nas condições.
