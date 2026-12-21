@@ -41,10 +41,18 @@ import {
   newSessionCookie,
   sessionName,
 } from "../access/cookie";
+import { SupabaseAccess } from "../access/provider";
 export { SessionStore } from "../access/durable";
 
 const credentialsSchema = z
   .object({ email: z.email().max(254), password: z.string().min(1).max(256) })
+  .strict();
+const passwordRequestSchema = z.object({ email: z.email().max(254) }).strict();
+const passwordUpdateSchema = z
+  .object({
+    fragment: z.string().min(1).max(20480),
+    password: z.string().min(8).max(256),
+  })
   .strict();
 const emptySchema = z.object({}).strict();
 
@@ -71,6 +79,12 @@ export default {
         response = await publicStandingsRoute(request, env, url);
       else if (url.pathname === "/api/session" && !url.search)
         response = await sessionRoute(request, env);
+      else if (
+        (url.pathname === "/api/password" ||
+          url.pathname === "/api/password/request") &&
+        !url.search
+      )
+        response = await passwordRoute(request, env, url.pathname);
       else if (
         url.pathname === "/api/public/teams" ||
         url.pathname.startsWith("/api/public/teams/")
@@ -383,4 +397,74 @@ async function sessionRoute(request: Request, env: Env): Promise<Response> {
     return jsonResponse({ authenticated: true, role: result.value.role });
   }
   throw new HttpError(405, "invalid_method", "Método não permitido.");
+}
+
+async function passwordRoute(
+  request: Request,
+  env: Env,
+  pathname: "/api/password" | "/api/password/request",
+): Promise<Response> {
+  if (request.method !== "POST")
+    throw new HttpError(405, "invalid_method", "Método não permitido.");
+  const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
+  const auth = new SupabaseAccess({
+    url: env.SUPABASE_URL,
+    key: env.SUPABASE_PUBLISHABLE_KEY,
+  });
+  if (pathname === "/api/password/request") {
+    const body = await readMutationJson(request, passwordRequestSchema, {
+      origin: env.APP_ORIGIN,
+      maxBytes: 1024,
+    });
+    for (const value of [
+      `pw-req:ip:${ip}`,
+      `pw-req:account:${body.email.toLowerCase()}`,
+    ]) {
+      const result = await env.LOGIN_LIMITER.limit({
+        key: await hashName(value),
+      });
+      if (!result.success)
+        throw new HttpError(
+          429,
+          "too_many_attempts",
+          "Muitas tentativas. Aguarde um minuto e tente novamente.",
+        );
+    }
+    await auth.requestPasswordRecovery(body.email, env.APP_ORIGIN);
+    return jsonResponse({ ok: true });
+  }
+  const body = await readMutationJson(request, passwordUpdateSchema, {
+    origin: env.APP_ORIGIN,
+    maxBytes: 24576,
+  });
+  const limited = await env.LOGIN_LIMITER.limit({
+    key: await hashName(`pw-set:ip:${ip}`),
+  });
+  if (!limited.success)
+    throw new HttpError(
+      429,
+      "too_many_attempts",
+      "Muitas tentativas. Aguarde um minuto e tente novamente.",
+    );
+  const params = new URLSearchParams(
+    body.fragment.startsWith("#") ? body.fragment.slice(1) : body.fragment,
+  );
+  const type = params.get("type");
+  const tokenType = params.get("token_type")?.toLowerCase();
+  const token = params.get("access_token");
+  if (
+    (type !== "recovery" && type !== "invite") ||
+    (tokenType && tokenType !== "bearer") ||
+    !token ||
+    token.length > 16384
+  )
+    throw new HttpError(
+      401,
+      "invalid_recovery_link",
+      "Este link é inválido ou expirou. Solicite um novo link para definir sua senha.",
+    );
+  await auth.authorize(token);
+  await auth.updatePassword(token, body.password);
+  await auth.signOut(token).catch(() => undefined);
+  return jsonResponse({ ok: true });
 }

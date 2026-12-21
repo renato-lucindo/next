@@ -759,7 +759,15 @@ async function fixture(options = {}) {
                 : 900,
           });
         }
+        if (url.pathname === "/auth/v1/recover") {
+          options.onRecover?.(url.searchParams.get("redirect_to"));
+          return Response.json({});
+        }
         if (url.pathname === "/auth/v1/user") {
+          if (request.method === "PUT") {
+            options.onPasswordUpdate?.();
+            return Response.json({ id, is_anonymous: false });
+          }
           if (options.identityGate) await options.identityGate;
           return Response.json({ id, is_anonymous: false });
         }
@@ -3627,5 +3635,100 @@ test("game_operator signs in with role, reads game edit access, and keeps sessio
     assert.equal(stillValid.status, 200);
   } finally {
     await f.mf.dispose();
+  }
+});
+
+test("password routes enforce origin, authorization, and single-use recovery/invite fragments", async () => {
+  let redirectSeen = null;
+  let updates = 0;
+  const f = await fixture({
+    operator: true,
+    onRecover: (r) => {
+      redirectSeen = r;
+    },
+    onPasswordUpdate: () => {
+      updates += 1;
+    },
+  });
+  try {
+    const forged = await f.mf.dispatchFetch(`${origin}/api/password/request`, {
+      method: "POST",
+      headers: {
+        Origin: "https://other.example.test",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ email: "operador@example.test" }),
+    });
+    assert.equal(forged.status, 403);
+
+    const reqOk = await f.mf.dispatchFetch(`${origin}/api/password/request`, {
+      method: "POST",
+      headers: { Origin: origin, "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "operador@example.test" }),
+    });
+    assert.equal(reqOk.status, 200);
+    assert.deepEqual(await reqOk.json(), { ok: true });
+    assert.equal(redirectSeen, origin);
+
+    const badLink = await f.mf.dispatchFetch(`${origin}/api/password`, {
+      method: "POST",
+      headers: { Origin: origin, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fragment: "#type=magiclink&access_token=fixture-recovery",
+        password: "nova-senha-segura",
+      }),
+    });
+    assert.equal(badLink.status, 401);
+    assert.equal(updates, 0);
+
+    const shortPw = await f.mf.dispatchFetch(`${origin}/api/password`, {
+      method: "POST",
+      headers: { Origin: origin, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fragment:
+          "#access_token=fixture-recovery&token_type=bearer&type=recovery",
+        password: "short",
+      }),
+    });
+    assert.equal(shortPw.status, 400);
+    assert.equal(updates, 0);
+
+    const setOk = await f.mf.dispatchFetch(`${origin}/api/password`, {
+      method: "POST",
+      headers: { Origin: origin, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fragment:
+          "#access_token=fixture-recovery&token_type=bearer&type=invite",
+        password: "nova-senha-segura",
+      }),
+    });
+    assert.equal(setOk.status, 200);
+    assert.deepEqual(await setOk.json(), { ok: true });
+    assert.equal(updates, 1);
+  } finally {
+    await f.mf.dispose();
+  }
+
+  let deniedUpdates = 0;
+  const denied = await fixture({
+    denied: true,
+    onPasswordUpdate: () => {
+      deniedUpdates += 1;
+    },
+  });
+  try {
+    const blocked = await denied.mf.dispatchFetch(`${origin}/api/password`, {
+      method: "POST",
+      headers: { Origin: origin, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fragment:
+          "#access_token=fixture-recovery&token_type=bearer&type=recovery",
+        password: "nova-senha-segura",
+      }),
+    });
+    assert.equal(blocked.status, 403);
+    assert.equal(deniedUpdates, 0);
+  } finally {
+    await denied.mf.dispose();
   }
 });

@@ -101,9 +101,23 @@ h2 {
 .access-card button {
   margin-top: 0.625rem;
 }
+.access-card .access-secondary {
+  background: #fff;
+  color: #172033;
+  border-color: #74839b;
+}
+.access-card .access-secondary:hover {
+  background: #f6f8fb;
+}
 .access-error {
   color: #9d2525;
   border-left: 0.1875rem solid #9d2525;
+  padding-left: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.access-notice {
+  color: #172033;
+  border-left: 0.1875rem solid #075fca;
   padding-left: 0.75rem;
   overflow-wrap: anywhere;
 }
