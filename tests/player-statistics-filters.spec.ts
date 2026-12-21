@@ -94,3 +94,31 @@ test("Filtrar e Colunas não ficam abertos ao mesmo tempo; painel sem violaçõe
   expect(box!.x).toBeGreaterThanOrEqual(0);
   expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width + 1);
 });
+
+test("opções do painel mantêm marcador compacto e rótulo em uma linha", async ({
+  page,
+}) => {
+  const f = await statisticsBrowserFixture(page);
+  await page.goto(f.url);
+  await page.getByRole("button", { name: /^Filtrar/ }).click();
+  const panel = page.getByRole("group", { name: "Filtros" });
+  const choices = await panel
+    .locator(".filter-panel-choices label")
+    .evaluateAll((labels) =>
+      labels.map((l) => {
+        const input = l.querySelector("input")!.getBoundingClientRect();
+        return {
+          text: l.textContent,
+          input: [input.width, input.height],
+          height: l.getBoundingClientRect().height,
+        };
+      }),
+    );
+  expect(choices.length).toBeGreaterThanOrEqual(3);
+  for (const c of choices) {
+    // The site-wide 100%-wide text input rule must not reach radios.
+    expect(c.input[0], c.text!).toBeLessThanOrEqual(24);
+    expect(c.input[1], c.text!).toBeLessThanOrEqual(24);
+    expect(c.height, c.text!).toBeLessThan(48);
+  }
+});

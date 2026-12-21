@@ -63,6 +63,13 @@
   font-weight: 600;
 }
 .public-site.statistics-public .filter-panel-choices input {
+  /* Opt out of the site-wide text-field rule (100% wide, 40px tall). */
+  display: inline-block;
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  padding: 0;
+  border: 0;
   accent-color: #075fca;
   margin: 0;
 }
