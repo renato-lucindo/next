@@ -128,3 +128,81 @@ it("valida toda a fonte antes de filtrar, impedindo revisão duplicada/contexto 
     statisticsSourceSchema.safeParse({ ...input, minimumSeconds: 0 }).success,
   ).toBe(false);
 });
+it("perfil confirmado depois dos jogos publica o apelido sem reescrever snapshots", () => {
+  const input = sourceFixture();
+  const person = input.games[0].snapshot.facts.players[0].person;
+  for (const game of input.games)
+    game.snapshot.facts.players[0].person.nickname = null;
+  const before = structuredClone(input);
+  const identity = {
+    personId: person.id,
+    name: "Nome Completo Atual",
+    nickname: "Apelido Atual",
+    confirmedAt: "2026-12-21T11:49:55Z",
+  };
+  const page = buildStatisticsPage(
+    { ...input, identities: [identity] },
+    parseStatisticsQuery(new URLSearchParams({ q: "Apelido Atual" })),
+  );
+  expect(page.rows).toHaveLength(1);
+  expect(page.rows[0].names).toEqual(["Nome Completo Atual"]);
+  expect(page.rows[0].nicknames).toEqual(["Apelido Atual"]);
+  expect(input).toEqual(before);
+});
+it("perfil antigo não apaga apelido publicado depois em jogo; sem apelido segue nome completo", () => {
+  const input = sourceFixture();
+  const person = input.games[0].snapshot.facts.players[0].person;
+  for (const game of input.games)
+    game.snapshot.facts.players[0].person.nickname = null;
+  input.games[2].snapshot.publishedAt = "2026-12-19T05:00:00Z";
+  input.games[2].snapshot.facts.players[0].person.nickname = "Apelido do Jogo";
+  const old = {
+    personId: person.id,
+    name: person.name,
+    nickname: null,
+    confirmedAt: "2026-11-16T11:00:00Z",
+  };
+  const kept = buildStatisticsPage(
+    { ...input, identities: [old] },
+    parseStatisticsQuery(new URLSearchParams()),
+  ).rows.find((r) => r.personId === person.id);
+  expect(kept?.nicknames).toEqual(["Apelido do Jogo"]);
+  // A later profile that removes the nickname is also respected.
+  const removed = buildStatisticsPage(
+    {
+      ...input,
+      identities: [{ ...old, confirmedAt: "2026-12-20T00:00:00Z" }],
+    },
+    parseStatisticsQuery(new URLSearchParams()),
+  ).rows.find((r) => r.personId === person.id);
+  expect(removed?.nicknames).toEqual([null]);
+  expect(removed?.names).toEqual([person.name]);
+  // Other athletes without profile keep their published full names.
+  const others = buildStatisticsPage(
+    { ...input, identities: [old] },
+    parseStatisticsQuery(new URLSearchParams()),
+  ).rows.filter((r) => r.personId !== person.id);
+  expect(others.length).toBeGreaterThan(0);
+  for (const r of others) expect(r.nicknames).toEqual([null]);
+});
+it("identidade de quem não jogou na disputa é ignorada e repetida é rejeitada", () => {
+  const input = sourceFixture();
+  const stranger = {
+    personId: pubId(77777),
+    name: "Outra Pessoa",
+    nickname: "Outro",
+    confirmedAt: "2026-12-21T00:00:00Z",
+  };
+  expect(
+    buildStatisticsPage(
+      { ...input, identities: [stranger] },
+      parseStatisticsQuery(new URLSearchParams()),
+    ).rows.some((r) => r.personId === stranger.personId),
+  ).toBe(false);
+  expect(() =>
+    statisticsSourceSchema.parse({
+      ...input,
+      identities: [stranger, stranger],
+    }),
+  ).toThrow();
+});

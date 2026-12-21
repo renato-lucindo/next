@@ -195,8 +195,12 @@ export function GamePicker(props: Props) {
           spellCheck={false}
           role="combobox"
           aria-label={props.accessibleLabel}
-          aria-expanded={open && !props.disabled}
-          aria-controls={`${id}-list`}
+          aria-expanded={open && !props.disabled && !loading && !error}
+          aria-controls={
+            open && !props.disabled && !loading && !error
+              ? `${id}-list`
+              : undefined
+          }
           aria-autocomplete="list"
           aria-activedescendant={
             open && !loading && options[active] ? `${id}-${active}` : undefined

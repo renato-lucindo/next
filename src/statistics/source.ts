@@ -4,6 +4,10 @@ import { publicResultSchema } from "../publication/pdf-contract";
 import { normalizeParsedConfirmedGame } from "./confirmed-facts";
 import { aggregationOptionsSchema } from "./aggregate";
 import {
+  applyCurrentPublicIdentities,
+  publicPlayerIdentitiesSchema,
+} from "./public-identity";
+import {
   scopesForStageKind,
   type BoxscoreGameScope,
 } from "../../especificacao/BASE-DO-BASQUETE-ARQUITETURA-20261022/modulos/source/app/modules/statistics/boxscore-statistics-contract";
@@ -25,6 +29,7 @@ export const statisticsSourceSchema = z
           .strict(),
       )
       .max(10000),
+    identities: publicPlayerIdentitiesSchema.optional(),
   })
   .strict()
   .superRefine((s, ctx) => {
@@ -91,28 +96,10 @@ export function selectStatisticsFacts(
   }));
   // Corrected public names and nicknames replace earlier spellings for this identity,
   // including when the selected phase/dataset contains only older games.
-  const currentNames = new Map<
-    string,
-    (typeof normalized)[number]["facts"][number]
-  >();
-  for (const { facts } of normalized)
-    for (const fact of facts) {
-      const current = currentNames.get(fact.person.id);
-      if (
-        !current ||
-        Date.parse(fact.publishedAt) > Date.parse(current.publishedAt) ||
-        (Date.parse(fact.publishedAt) === Date.parse(current.publishedAt) &&
-          fact.gameId > current.gameId)
-      )
-        currentNames.set(fact.person.id, fact);
-    }
-  for (const { facts } of normalized)
-    for (const fact of facts)
-      fact.person = {
-        ...fact.person,
-        name: currentNames.get(fact.person.id)!.person.name,
-        nickname: currentNames.get(fact.person.id)!.person.nickname,
-      };
+  applyCurrentPublicIdentities(
+    normalized.flatMap((g) => g.facts),
+    source.identities,
+  );
   const eligible = normalized.filter((g) => dataset === "all" || g.boxscore);
   return {
     disputeId: source.disputeId,

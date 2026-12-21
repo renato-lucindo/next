@@ -2,6 +2,7 @@ import { statisticsSourceSchema } from "../statistics/source";
 import { publishedRegistrationLabels } from "../public-ui/registration-labels";
 import { normalizeParsedConfirmedGame } from "../statistics/confirmed-facts";
 import { validateParsedConfirmedFacts } from "../statistics/aggregate";
+import { applyCurrentPublicIdentities } from "../statistics/public-identity";
 import { normalizeStatisticsSearch } from "../statistics/query-contract";
 import { scopesForStageKind } from "../../especificacao/BASE-DO-BASQUETE-ARQUITETURA-20261022/modulos/source/app/modules/statistics/boxscore-statistics-contract";
 import { perGame } from "../../especificacao/BASE-DO-BASQUETE-ARQUITETURA-20261022/modulos/source/app/modules/statistics/domain";
@@ -33,6 +34,7 @@ export function validatedTeamSource(input: unknown) {
   if (new Set(facts.map((f) => f.person.id)).size > 10000)
     throw new TeamCapacityError();
   validateParsedConfirmedFacts(facts);
+  applyCurrentPublicIdentities(facts, source.identities);
   return {
     source,
     facts,

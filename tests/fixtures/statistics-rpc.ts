@@ -6,7 +6,14 @@ export function statisticsRpcBody(
   args: { p_version?: number; p_after?: string | null },
 ) {
   if (source === null) return null;
-  const { games, ...meta } = source;
+  const { games, identities, ...meta } = source;
+  if (path.endsWith("/get_public_player_identities"))
+    return {
+      kind: "confirmed-player-identities-v1",
+      disputeId: source.disputeId,
+      version: source.version,
+      identities: identities ?? [],
+    };
   if (path.endsWith("/get_public_statistics_head"))
     return {
       ...meta,

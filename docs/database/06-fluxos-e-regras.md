@@ -138,6 +138,8 @@ PDF original, revisão e publicação são três coisas diferentes. No DEV não 
 
 Não há comando de "publicar estatística": cada publicação de jogo gera, por trigger, nova `statistics_publication_versions` com `minimum_seconds` congelado, `statistics_publication_changes`, o head `published_statistics`, `published_statistics_games` e `published_player_games`. Leitura pública paginada: `get_public_statistics_head` + `get_public_statistics_page(dispute, version, after)` (100 jogos por página, conflito de versão ⇒ `PT409`, recomeçar). `get_public_statistics_source` é legado (limite 4 MiB, `PT413`). Fase do jogo só vira pública por `confirm_game_stages`.
 
+Nome e apelido nas tabelas de estatística: cada jogo publicado congela `name`/`nickname` do atleta e esse snapshot nunca é reescrito. As tabelas (atletas e equipes) mostram a declaração pública mais recente de cada atleta: o jogo publicado mais recente da disputa ou o perfil confirmado (`confirm_player_profile`) depois dele, lido por `get_public_player_identities(dispute, version)`. Para corrigir um apelido em jogos já publicados, edite o cadastro e confirme o perfil. A súmula de cada jogo continua com o nome da publicação.
+
 ## E13. Conquistas e perfis
 
 - Conquistas: `get_achievement_workspace` / `get_achievement_context` / `list_achievement_athletes` → `save_achievement_draft` (rascunho versionado, nunca publica) → `confirm_achievements` (snapshot público em `published_achievements`). Sugestão ≠ decisão; nada é premiado automaticamente (ADR 015). Leitura pública: `get_public_achievements`.

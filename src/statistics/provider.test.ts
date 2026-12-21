@@ -41,7 +41,10 @@ it("consulta é derivada no servidor, sem JWT/cookie e só envia UUID canônico 
   expect(
     result?.rows.find((r) => r.personId === pubId(1))?.metrics.points.value,
   ).toBe(2);
-  expect(send).toHaveBeenCalledTimes(2);
+  expect(send).toHaveBeenCalledTimes(3);
+  expect(send.mock.calls[2][0]).toBe(
+    `${config.url}/rest/v1/rpc/get_public_player_identities`,
+  );
   const [url, init] = send.mock.calls[0];
   expect(url).toBe(`${config.url}/rest/v1/rpc/get_public_statistics_head`);
   expect(JSON.parse(init.body as string)).toEqual({ p_dispute_id: pubId(801) });

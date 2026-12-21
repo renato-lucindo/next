@@ -681,7 +681,7 @@ async function fixture(options = {}) {
         }
         if (
           options.statistics &&
-          /^\/rest\/v1\/rpc\/get_public_statistics_(?:head|page)$/u.test(
+          /^\/rest\/v1\/rpc\/get_public_(?:statistics_(?:head|page)|player_identities)$/u.test(
             url.pathname,
           )
         ) {
@@ -693,7 +693,7 @@ async function fixture(options = {}) {
               await readFile("tests/fixtures/statistics-source.json", "utf8"),
             );
           if (url.pathname.endsWith("_head")) statisticsHeads++;
-          else {
+          else if (url.pathname.endsWith("_page")) {
             statisticsPages++;
             if (
               options.statisticsMode === "always-conflict" ||
@@ -719,7 +719,9 @@ async function fixture(options = {}) {
             Object.keys(args),
             url.pathname.endsWith("_head")
               ? ["p_dispute_id"]
-              : ["p_dispute_id", "p_version", "p_after"],
+              : url.pathname.endsWith("_identities")
+                ? ["p_dispute_id", "p_version"]
+                : ["p_dispute_id", "p_version", "p_after"],
           );
           return Response.json(
             statisticsRpcBody(

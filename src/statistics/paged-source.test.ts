@@ -28,10 +28,11 @@ it("monta todas as páginas antes de devolver uma fonte fechada, sem cookies/JWT
     await readPublicStatisticsSource(config, send, source.disputeId),
   );
   expect(actual).toEqual(source);
-  expect(send).toHaveBeenCalledTimes(4);
+  expect(send).toHaveBeenCalledTimes(5);
   expect(send.mock.calls.map(([u]) => u.split("/").at(-1))).toEqual([
     "get_public_statistics_head",
     ...Array(3).fill("get_public_statistics_page"),
+    "get_public_player_identities",
   ]);
   for (const [, init] of send.mock.calls) {
     const h = new Headers(init.headers);
@@ -53,7 +54,7 @@ it("conflito intercalado descarta páginas antigas e reinicia somente GET uma ve
     pages = 0;
   const send = vi.fn(async (url: string, init: RequestInit) => {
     if (url.endsWith("_head")) heads++;
-    else if (++pages === 2)
+    else if (url.endsWith("_page") && ++pages === 2)
       return Response.json({ message: "private details" }, { status: 409 });
     return Response.json(
       statisticsRpcBody(
@@ -68,7 +69,7 @@ it("conflito intercalado descarta páginas antigas e reinicia somente GET uma ve
   );
   expect(heads).toBe(2);
   expect(pages).toBe(3);
-  expect(send).toHaveBeenCalledTimes(5);
+  expect(send).toHaveBeenCalledTimes(6);
 });
 it("conflito repetido é409 explícito e não vira total parcial ou tentativas ilimitadas", async () => {
   const s = fixture();
@@ -199,4 +200,51 @@ it("encerra paginação excessiva em vez de consultar indefinidamente", async ()
     readPublicStatisticsSource(config, send, s.disputeId),
   ).rejects.toMatchObject({ status: 413 });
   expect(calls).toBe(121);
+});
+it("identidades confirmadas acompanham a mesma versão e 404 da função mantém nomes congelados", async () => {
+  const s = fixture(2);
+  const personId =
+    s.games[0].snapshot.facts.players[0]?.person.id ?? pubId(70001);
+  const identities = [
+    {
+      personId,
+      name: "Nome Atual",
+      nickname: "Apelido Atual",
+      confirmedAt: "2026-12-21T11:49:55Z",
+    },
+  ];
+  const withIdentities = { ...s, identities };
+  const send = vi.fn(async (url: string, init: RequestInit) =>
+    Response.json(
+      statisticsRpcBody(withIdentities, url, JSON.parse(init.body as string)),
+    ),
+  );
+  expect(
+    (await readPublicStatisticsSource(config, send, s.disputeId))?.identities,
+  ).toEqual(identities);
+  const missing = vi.fn(async (url: string, init: RequestInit) =>
+    url.endsWith("_identities")
+      ? Response.json({ message: "not found" }, { status: 404 })
+      : Response.json(
+          statisticsRpcBody(s, url, JSON.parse(init.body as string)),
+        ),
+  );
+  expect(
+    await readPublicStatisticsSource(config, missing, s.disputeId),
+  ).toEqual(s);
+  const stale = vi.fn(async (url: string, init: RequestInit) =>
+    url.endsWith("_identities")
+      ? Response.json({
+          kind: "confirmed-player-identities-v1",
+          disputeId: s.disputeId,
+          version: s.version + 1,
+          identities,
+        })
+      : Response.json(
+          statisticsRpcBody(s, url, JSON.parse(init.body as string)),
+        ),
+  );
+  await expect(
+    readPublicStatisticsSource(config, stale, s.disputeId),
+  ).rejects.toMatchObject({ status: 503 });
 });
