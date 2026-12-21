@@ -1,8 +1,8 @@
 /*
  * Smaller type in every public statistics table, so more columns fit on screen
  * (requested on 21/12/2026). Text outside the tables keeps the shared scale.
- * Phones: cells 13px, headers and the jersey/team line 12px. Desktop: about 25%
- * below the previous 16px (12px). Values are in rem, so browser zoom and the
+ * Phones: 11px in cells, headers and the jersey/team line, the size used by
+ * Basketball Reference (requested on 21/12/2026). Desktop: 12px. Values are in rem, so browser zoom and the
  * user's default font still scale them. Loaded last by each public entry point.
  * The athlete's career records keep their own type hierarchy (ranked marks).
  */
@@ -15,7 +15,9 @@
 }
 @media (max-width: 600px) {
   :root {
-    --bb-table-cell-size: 0.8125rem;
+    --bb-table-cell-size: 0.6875rem;
+    --bb-table-head-size: 0.6875rem;
+    --bb-table-sub-size: 0.6875rem;
     /* Phones: tighter gutters so Atleta, J/T, PTS, PPJ and PP% fit at 390px. */
     --bb-metric-pad-x: 0.375rem;
     --bb-position-pad-x: 0.25rem;

@@ -6,8 +6,8 @@ import { teamProfileBrowserFixture } from "./fixtures/team-profile";
 import { playerPublicFixture } from "./fixtures/player-public-browser";
 
 // Fonte menor nas tabelas públicas de estatística, para caber mais colunas
-// (solicitado em 21/12/2026). Celular: células 13px, cabeçalhos e segunda linha
-// 12px. Desktop: ~25% menor que os 16px medidos antes (12px).
+// (solicitado em 21/12/2026). Celular: 11px em células, cabeçalhos e segunda
+// linha, como o Basketball Reference. Desktop: 12px.
 const sizes = (table: Locator) =>
   table.evaluate((t) => {
     const px = (e: Element | null) =>
@@ -22,9 +22,10 @@ async function expectCompact(page: Page, table: Locator) {
   await expect(table.locator("tbody tr").first()).toBeVisible();
   const mobile = page.viewportSize()!.width <= 600;
   const s = await sizes(table);
-  expect(s.td).toBe(mobile ? 13 : 12);
-  expect(s.th).toBe(12);
-  if (s.sub !== null) expect(s.sub).toBe(12);
+  const size = mobile ? 11 : 12;
+  expect(s.td).toBe(size);
+  expect(s.th).toBe(size);
+  if (s.sub !== null) expect(s.sub).toBe(size);
 }
 
 test("tabelas de atletas, equipes e jogadores da equipe usam a fonte compacta", async ({
