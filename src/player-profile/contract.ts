@@ -110,8 +110,7 @@ export const playerProfileVersionSchema = header
     (v) =>
       v.personId === v.snapshot.personId &&
       v.version === v.snapshot.version &&
-      v.confirmedAt === v.snapshot.confirmedAt &&
-      (v.version === 1 || Array.from(v.reason).length >= 3),
+      v.confirmedAt === v.snapshot.confirmedAt,
   );
 
 export const playerProfileStateSchema = z
@@ -146,7 +145,6 @@ export const playerProfileStateSchema = z
           h.version <= s.version &&
           h.personVersion <= s.personVersion &&
           (i === 0 || h.version < s.history[i - 1].version) &&
-          (h.version === 1 || Array.from(h.reason).length >= 3) &&
           (h.version !== s.version ||
             (h.personVersion === s.confirmedPersonVersion &&
               h.confirmedAt === s.published?.confirmedAt)),
