@@ -125,7 +125,11 @@ test("Equipes: largura intrínseca, sticky, barra superior e bordas", async ({
               2,
         ),
         maxHeight: parseFloat(getComputedStyle(r).maxHeight),
-        overscroll: getComputedStyle(r).overscrollBehavior,
+        // WebKit devolve só o primeiro eixo na forma abreviada.
+        overscroll: [
+          getComputedStyle(r).overscrollBehaviorX,
+          getComputedStyle(r).overscrollBehaviorY,
+        ],
         topVisible: getComputedStyle(top).visibility,
         padding: parseFloat(
           getComputedStyle(el.querySelector("td")!).paddingLeft,
@@ -143,7 +147,7 @@ test("Equipes: largura intrínseca, sticky, barra superior e bordas", async ({
       expect(geometry.center).toBeLessThanOrEqual(1);
     }
     if (browserName !== "webkit" || process.platform !== "win32")
-      expect(geometry.overscroll).toBe("none auto");
+      expect(geometry.overscroll).toEqual(["none", "auto"]);
     if (width === 390 || width === 1366 || width === 1920 || width === 320)
       await page.screenshot({
         path: `.preview-artifacts/equipes-${width}-${info.project.name}.png`,
