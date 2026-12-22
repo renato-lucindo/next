@@ -6,7 +6,8 @@ Atualizado em 22/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-3
 
 - Revisão do fluxo em **Equipes e elencos** (`src/people/workspace.tsx`). Camisa recusada depois de a pessoa ser salva: o formulário continua aberto para corrigir a camisa e reenviar só a inscrição, com a publicação escolhida preservada (antes travava em **Repetir o mesmo envio**).
 - **Salvar pessoa** sem mudanças passa a oferecer a publicação que ficou pendente quando a ficha publicada difere do cadastro. Títulos do diálogo corrigidos (**Encerrar vínculo** aparecia como **Adicionar atleta**), e trocar o nome desfaz a confirmação de homônimo.
-- Recusas com mensagem própria: camisa em uso, atleta já no elenco, registro federativo de outro atleta e campeonato de teste. Migration `roster_error_messages`; sem ela o admin mostra a mensagem genérica anterior.
+- Recusas com mensagem própria: camisa em uso, atleta já no elenco, registro federativo de outro atleta e campeonato de teste. Migration `20261222040438_roster_error_messages` aplicada em `nizmasjddyrhmevvfviz` (funções conferidas por hash contra o arquivo; `anon` sem execução).
+- [PR #113](https://github.com/renato-lucindo/next/pull/113): CI de `c861ab5` verde. O merge publica o `admin`; `preview` preservado.
 
 ## Perfil `game_operator` (operador de jogos) e ativação de acesso — 21/12/2026
 
