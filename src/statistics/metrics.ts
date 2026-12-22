@@ -1,6 +1,15 @@
-import { BOXSCORE_METRICS } from "../../especificacao/BASE-DO-BASQUETE-ARQUITETURA-20261022/modulos/source/app/modules/statistics/boxscore-metrics";
+import { BOXSCORE_METRICS as ALL_BOXSCORE_METRICS } from "../../especificacao/BASE-DO-BASQUETE-ARQUITETURA-20261022/modulos/source/app/modules/statistics/boxscore-metrics";
 
+const { games, ...BOXSCORE_METRICS } = ALL_BOXSCORE_METRICS;
+// Starts travel with games: the player tables show them together as J/T.
 export const STATISTICS_METRICS = {
+  games,
+  gamesStarted: {
+    label: "JT",
+    name: "Jogos como titular",
+    normalizable: false,
+    lowerIsBetter: false,
+  },
   ...BOXSCORE_METRICS,
   pointsShare: {
     label: "PP%",
@@ -58,3 +67,7 @@ export const STATISTICS_METRICS = {
   },
 } as const;
 export type StatisticsMetric = keyof typeof STATISTICS_METRICS;
+/** Metrics that can be a column or a sort key. Starts are only shown inside the J/T games cell. */
+export const STATISTICS_COLUMN_KEYS = (
+  Object.keys(STATISTICS_METRICS) as StatisticsMetric[]
+).filter((key) => key !== "gamesStarted");

@@ -3,7 +3,7 @@ import { teamStatisticsFixture } from "../../tests/fixtures/team-statistics";
 import { confirmedPdfFixture } from "../../tests/fixtures/statistics-publications";
 import { pubId } from "../../tests/fixtures/publication";
 import { buildTeamsList } from "./list-domain";
-import { parseTeamsListQuery } from "./list-query";
+import { parseTeamsListQuery, serializeTeamsListQuery } from "./list-query";
 import { aggregateBenchPoints } from "./list-aggregate";
 function weighted() {
   const s = teamStatisticsFixture();
@@ -101,4 +101,31 @@ it("fontes mistas contam cada partida uma vez sem somar coletivo PDF aos reserva
       1700 / (50 + pdf.facts.teams.home.points),
     );
   }
+});
+
+it("condições por métrica viajam na URL do ranking, no máximo cinco", () => {
+  const q = query(
+    "filters=benchPoints:>=:10;points:<:500;drop:>:1;points:>:1;points:>:2;points:>:3;points:>:4",
+  );
+  expect(q.filters).toEqual([
+    { metric: "benchPoints", operator: ">=", value: 10 },
+    { metric: "points", operator: "<", value: 500 },
+    { metric: "points", operator: ">", value: 1 },
+    { metric: "points", operator: ">", value: 2 },
+  ]);
+  expect(
+    parseTeamsListQuery(new URLSearchParams(serializeTeamsListQuery(q)))
+      .filters,
+  ).toEqual(q.filters);
+  expect(serializeTeamsListQuery(query())).not.toContain("filters");
+});
+
+it("condição por métrica deixa só as inscrições que a cumprem", () => {
+  const s = weighted();
+  const all = buildTeamsList(s, query()).rows;
+  const target = Math.max(...all.map((r) => r.statistics.points.value ?? 0));
+  const kept = buildTeamsList(s, query(`filters=points:>=:${target}`)).rows;
+  expect(kept.length).toBeGreaterThan(0);
+  expect(kept.length).toBeLessThan(all.length);
+  expect(kept.every((r) => r.statistics.points.value! >= target)).toBe(true);
 });

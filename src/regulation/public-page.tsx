@@ -23,7 +23,7 @@ const standingsNumber = new Intl.NumberFormat("pt-BR", {
   maximumFractionDigits: 1,
 });
 const standingsColumns = [
-  ["Pos.", "Posição"],
+  ["Pos", "Posição"],
   ["Equipe", null],
   [standingsMetricLegend[0].label, standingsMetricLegend[0].name],
   ["J", "Jogos"],
@@ -280,7 +280,9 @@ export function PublicStandingsTables({
                                           ? "standings-team"
                                           : label === "Últimos jogos"
                                             ? "standings-recent"
-                                            : "bb-metric-column"
+                                            : label === "Pos"
+                                              ? "bb-metric-column bb-rank"
+                                              : "bb-metric-column"
                                       }
                                     >
                                       {description ? (
@@ -311,7 +313,7 @@ export function PublicStandingsTables({
                                         r.registrationId || undefined
                                     }
                                   >
-                                    <td>
+                                    <td className="bb-rank">
                                       {r.position ?? "—"}
                                       {r.tied && r.position !== null
                                         ? " (empate)"

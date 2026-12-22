@@ -828,7 +828,7 @@ export function TeamProfilePage() {
                             standingsSelection(selected.standings, view.params)
                               .stage === "classificatoria"
                               ? [
-                                  { label: "Pos.", name: "Posição" },
+                                  { label: "Pos", name: "Posição" },
                                   standingsMetricLegend[0],
                                   ...campaignLegend,
                                   standingsMetricLegend[1],

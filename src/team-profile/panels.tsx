@@ -4,6 +4,12 @@ import {
   formatStatistic,
   metricColumnStyle,
 } from "../ui-system/metric-layout";
+import { ActiveFilters, FilterPanel } from "../ui-system/filter-panel";
+import { CompactSelect } from "../ui-system/compact-select";
+import type {
+  FilterPanelPatch,
+  FilterPanelState,
+} from "../ui-system/filter-panel-model";
 import { QueryTableLayout } from "../ui-system/query-table-layout";
 import { SearchInput } from "../ui-system/query-controls";
 import { useEffect, useState, type ReactNode } from "react";
@@ -12,11 +18,12 @@ import { api, ApiFailure } from "../competition/api";
 import { ColumnPicker } from "../statistics/reference/column-picker";
 import {
   ScoresheetStatisticsTable,
+  conditionMetric,
   referenceMetric,
 } from "../statistics/reference/scoresheet-statistics-table";
 import { statisticsPageSchema } from "../statistics/page-contract";
 import {
-  STATISTICS_METRICS,
+  STATISTICS_COLUMN_KEYS,
   type StatisticsMetric,
 } from "../statistics/metrics";
 import {
@@ -34,6 +41,7 @@ import { TeamsListTable, listMetric } from "../team-statistics/list-table";
 import { ScrollableTable } from "../statistics/reference/scrollable-table";
 import type { TeamParticipation } from "./model";
 import { profilePlayerQuery, profileCollectiveQuery } from "./view-state";
+import { PageButton } from "../ui-system/page-button";
 export const number = new Intl.NumberFormat("pt-BR", {
   maximumFractionDigits: 1,
 });
@@ -165,22 +173,21 @@ function ScopeSelect({
   value,
   onChange,
 }: {
-  value: string;
+  value: "all" | "regular" | "playoffs";
   onChange: (scope: "all" | "regular" | "playoffs") => void;
 }) {
   return (
     <label className="bb-query-field">
       <span className="bb-query-label">Fase</span>
-      <select
+      <CompactSelect
         value={value}
-        onChange={(e) =>
-          onChange(e.target.value as "all" | "regular" | "playoffs")
-        }
-      >
-        <option value="all">Todas as fases</option>
-        <option value="regular">Classificatória</option>
-        <option value="playoffs">Eliminatórias</option>
-      </select>
+        options={[
+          ["all", "Todas as fases"],
+          ["regular", "Classificatória"],
+          ["playoffs", "Eliminatórias"],
+        ]}
+        onChange={onChange}
+      />
     </label>
   );
 }
@@ -222,9 +229,7 @@ export function PlayersPanel({
       resource.data.rows.every((r) => r.registrationId === p.registrationId));
   const data = valid ? resource.data : null;
   const available =
-    data?.hasBoxscore === false
-      ? sheetKeys
-      : (Object.keys(STATISTICS_METRICS) as StatisticsMetric[]);
+    data?.hasBoxscore === false ? sheetKeys : STATISTICS_COLUMN_KEYS;
   const columns = q.columns.filter((k) => available.includes(k));
   const visibleColumns = data
     ? (data.hasBoxscore === false ? sheetKeys : data.columns).filter((k) =>
@@ -233,6 +238,18 @@ export function PlayersPanel({
     : [];
   const update = (patch: Partial<StatisticsQuery>) =>
     change(serializeStatisticsQuery({ ...q, ...patch }).toString());
+  const panelState: FilterPanelState<StatisticsMetric> = {
+    scope: q.scope,
+    ...(data?.hasKnownStarters || q.role !== "all" ? { role: q.role } : {}),
+    conditions: q.filters,
+  };
+  function applyFilters(patch: FilterPanelPatch<StatisticsMetric>) {
+    const next: Partial<StatisticsQuery> = { page: 1 };
+    if (patch.scope) next.scope = patch.scope;
+    if (patch.role) next.role = patch.role;
+    if (patch.conditions) next.filters = patch.conditions;
+    update(next);
+  }
   return (
     <>
       <div className="team-profile-toolbar team-profile-player-controls">
@@ -245,9 +262,10 @@ export function PlayersPanel({
             onChange={(e) => update({ search: e.target.value, page: 1 })}
           />
         </label>
-        <ScopeSelect
-          value={q.scope}
-          onChange={(scope) => update({ scope, page: 1 })}
+        <FilterPanel
+          state={panelState}
+          metrics={available.map((key) => ({ key, ...conditionMetric(key) }))}
+          onChange={applyFilters}
         />
         <ColumnPicker
           options={available.map((k) => ({ key: k, ...referenceMetric(k) }))}
@@ -265,6 +283,11 @@ export function PlayersPanel({
           onChange={(mode) => update({ mode, page: 1 })}
         />
       </div>
+      <ActiveFilters
+        state={panelState}
+        metricLabel={(key) => conditionMetric(key).label}
+        onChange={applyFilters}
+      />
       <div className="team-profile-query-status" aria-live="polite">
         <ResourceMessage
           {...resource}
@@ -284,7 +307,7 @@ export function PlayersPanel({
           <>
             {data.total === 0 && (
               <p role="status">
-                {q.search || q.filters.length
+                {q.search || q.filters.length || q.role !== "all"
                   ? "Nenhum jogador encontrado neste recorte."
                   : emptyStatistics(p, q.scope)}
               </p>
@@ -313,21 +336,21 @@ export function PlayersPanel({
                 className="team-profile-pager"
                 aria-label="Páginas de jogadores"
               >
-                <button
+                <PageButton
+                  direction="previous"
+                  label="Anterior"
                   disabled={data.page <= 1}
                   onClick={() => update({ page: data.page - 1 })}
-                >
-                  Anterior
-                </button>
+                />
                 <span>
                   Página {data.page} de {data.totalPages}
                 </span>
-                <button
+                <PageButton
+                  direction="next"
+                  label="Próxima"
                   disabled={data.page >= data.totalPages}
                   onClick={() => update({ page: data.page + 1 })}
-                >
-                  Próxima
-                </button>
+                />
               </nav>
             )}
           </>

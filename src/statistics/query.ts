@@ -4,6 +4,7 @@ import { rankSortedRows } from "./ranking";
 import {
   aggregateConfirmedStatistics,
   aggregateComparedStatistics,
+  knownStarterSides,
   type StatisticsRow,
 } from "./aggregate";
 import { STATISTICS_METRICS, type StatisticsMetric } from "./metrics";
@@ -14,7 +15,7 @@ import {
   serializeStatisticsQuery,
   normalizeStatisticsSearch as normalize,
   type StatisticsQuery,
-  type FilterOperator,
+  matchesFilter,
 } from "./query-contract";
 export {
   parseStatisticsQuery,
@@ -54,20 +55,6 @@ function predominantJerseys(facts: ConfirmedPlayerFact[]) {
     }),
   );
 }
-function matches(value: number, operator: FilterOperator, target: number) {
-  switch (operator) {
-    case ">=":
-      return value >= target;
-    case ">":
-      return value > target;
-    case "<=":
-      return value <= target;
-    case "<":
-      return value < target;
-    case "=":
-      return value === target;
-  }
-}
 const rowRef = (row: StatisticsRow) => ({
   personId: row.personId,
   registrationId: row.registrationId,
@@ -87,6 +74,7 @@ export function buildStatisticsPage(
     mode: query.mode,
     minimumSeconds: selected.minimumSeconds,
     presentation: "public-leaderboard",
+    role: query.role,
   });
   const searched = all.filter(
     (r) =>
@@ -105,7 +93,7 @@ export function buildStatisticsPage(
         const cell = r.metrics[f.metric];
         return (
           cell.status === "available" &&
-          matches(cell.value, f.operator, f.value)
+          matchesFilter(cell.value, f.operator, f.value)
         );
       }),
   );
@@ -131,7 +119,17 @@ export function buildStatisticsPage(
       typeof av === "string" && typeof bv === "string"
         ? av.localeCompare(bv, "pt-BR", { sensitivity: "base" })
         : Number(av) - Number(bv);
-    return (query.direction === "asc" ? c : -c) || tied();
+    return (
+      (query.direction === "asc" ? c : -c) ||
+      (query.sort === "games"
+        ? compareGamesStarted(
+            a.metrics.gamesStarted,
+            b.metrics.gamesStarted,
+            query.direction,
+          )
+        : 0) ||
+      tied()
+    );
   });
   const leaders: Partial<
     Record<StatisticsMetric, ReturnType<typeof rowRef>[]>
@@ -165,6 +163,7 @@ export function buildStatisticsPage(
         mode: query.mode,
         minimumSeconds: selected.minimumSeconds,
         presentation: "public-leaderboard",
+        role: query.role,
       })
     : [];
   const comparisonStates = Object.fromEntries(
@@ -196,7 +195,12 @@ export function buildStatisticsPage(
     page,
     pageSize: query.pageSize,
     // Opt-in metadata: legacy clients use a strict DTO with 20-row pages.
-    ...(query.pageSize >= 30 ? { hasBoxscore: selected.hasBoxscore } : {}),
+    ...(query.pageSize >= 30
+      ? {
+          hasBoxscore: selected.hasBoxscore,
+          hasKnownStarters: knownStarterSides(selected.facts).size > 0,
+        }
+      : {}),
     total: sorted.length,
     totalPages,
     rows: ranked
@@ -236,6 +240,19 @@ export function buildStatisticsPage(
     })),
     coverage: selected.coverage,
   };
+}
+type Cell = StatisticsRow["metrics"][StatisticsMetric];
+/** J/T tie-break: starts follow the requested direction; unknown starts always go last. */
+export function compareGamesStarted(
+  a: Pick<Cell, "status" | "value">,
+  b: Pick<Cell, "status" | "value">,
+  direction: StatisticsQuery["direction"],
+) {
+  const av = a.status === "available" ? a.value : null,
+    bv = b.status === "available" ? b.value : null;
+  if (av === null) return bv === null ? 0 : 1;
+  if (bv === null) return -1;
+  return direction === "asc" ? av - bv : bv - av;
 }
 export function compareStatisticsRows(
   a: Pick<StatisticsRow, "metrics">,

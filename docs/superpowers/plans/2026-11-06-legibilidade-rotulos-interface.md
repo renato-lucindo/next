@@ -1,5 +1,7 @@
 # Legibilidade ampliada e padronização da interface
 
+> **Revogado em 21/12/2026:** a ampliação de 50% a partir de 640px foi um erro de interpretação e não vale mais. O código já a tinha removido em 18/11/2026 (commit d13ca9a); a fonte raiz é a padrão do navegador em todas as larguras. Não reintroduzir. Os demais itens (nomes, PP%, 5F, títulos) seguem valendo.
+
 Pedido aprovado em06/11/2026. Uma unidade/PR da origin/main a3cd9745956a1d32709e0a4d35a9f3d0d9c3d691, branch codex/legibilidade-rotulos-interface, worktree gerenciado pelo aplicativo.
 
 ## Contrato aprovado

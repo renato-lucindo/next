@@ -11,18 +11,27 @@ import { publicDetailLink } from "../public-ui/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { PublicHeader, PublicFooter } from "../public-ui/shell";
-import { TeamFilter } from "./reference/team-filter";
+import { ActiveFilters, FilterPanel } from "../ui-system/filter-panel";
+import type {
+  FilterPanelPatch,
+  FilterPanelState,
+} from "../ui-system/filter-panel-model";
 import { ColumnPicker } from "./reference/column-picker";
 import { TooltipProvider } from "./reference/tooltip";
 import {
   ScoresheetStatisticsTable,
   StatisticsLegend,
+  conditionMetric,
   referenceMetric,
 } from "./reference/scoresheet-statistics-table";
 import { ResourceState } from "./reference/resource-state";
 import { api, ApiFailure } from "../competition/api";
 import { statisticsPageSchema, type StatisticsPage } from "./page-contract";
-import { STATISTICS_METRICS, type StatisticsMetric } from "./metrics";
+import {
+  STATISTICS_COLUMN_KEYS,
+  STATISTICS_METRICS,
+  type StatisticsMetric,
+} from "./metrics";
 import {
   parseStatisticsQuery,
   serializeStatisticsQuery,
@@ -31,8 +40,9 @@ import {
   SCORESHEET_PLAYER_COLUMNS,
   type StatisticsQuery,
 } from "./query-contract";
+import { PageButton } from "../ui-system/page-button";
 
-const metricKeys = Object.keys(STATISTICS_METRICS) as StatisticsMetric[];
+const metricKeys = STATISTICS_COLUMN_KEYS;
 const scoreKeys = SCORESHEET_PLAYER_COLUMNS;
 const display = (values: string[]) =>
   values.length === 1 ? values[0] : "var.";
@@ -278,27 +288,52 @@ export function StatisticsPageView() {
       change({ compare: compared }, !focusId);
     }
   }
-  function filter(
-    index: number,
-    patch: Partial<StatisticsQuery["filters"][number]>,
-  ) {
-    setDraft({
-      ...draft,
-      filters: draft.filters.map((f, i) =>
-        i === index ? { ...f, ...patch } : f,
-      ),
-    });
-  }
   const hasQueryFilters = !!(
     draft.search.trim() ||
     draft.teams !== null ||
     draft.filters.length ||
     draft.scope !== "all" ||
+    draft.role !== "all" ||
     draft.dataset !== "all"
   );
-  const minimumGames =
-    draft.filters.find((f) => f.metric === "games" && f.operator === ">=")
-      ?.value ?? 0;
+  const panelState: FilterPanelState<StatisticsMetric> = {
+    scope: draft.scope,
+    ...(data
+      ? {
+          teams: {
+            options: data.teams.map((t) => ({
+              id: t.id,
+              name: t.names.join(" / "),
+            })),
+            selected: draft.teams,
+          },
+        }
+      : {}),
+    // Only disputes with known starters offer the role; a role already in the URL stays removable.
+    ...(data?.hasKnownStarters || draft.role !== "all"
+      ? { role: draft.role }
+      : {}),
+    conditions: draft.filters,
+  };
+  const conditionMetrics = (scoresheetOnly ? scoreKeys : metricKeys)
+    .filter((k) => draft.mode !== "per-30" || k !== "minutes")
+    .map((key) => ({ key, ...conditionMetric(key) }));
+  const hasMinutes =
+    draft.mode === "per-30" ||
+    !!data?.rows.some((r) => r.metrics.minutes.status === "available");
+  function applyFilters(patch: FilterPanelPatch<StatisticsMetric>) {
+    const next: Partial<StatisticsQuery> = { page: 1 };
+    if (patch.scope) next.scope = patch.scope;
+    if (patch.teams)
+      next.teams =
+        patch.teams.selected === null ||
+        patch.teams.selected.length === patch.teams.options.length
+          ? null
+          : patch.teams.selected;
+    if (patch.role) next.role = patch.role;
+    if (patch.conditions) next.filters = patch.conditions;
+    quickChange(next);
+  }
   const compareNames = (data?.comparisonSummaries ?? []).map((summary) => ({
     id: summary.personId,
     name: publicPlayerHistoryName(summary.names, summary.nicknames),
@@ -366,64 +401,6 @@ export function StatisticsPageView() {
                         }
                       />
                     </label>
-                    <TeamFilter
-                      options={(data?.teams ?? []).map((t) => ({
-                        id: t.id,
-                        name: t.names.join(" / "),
-                      }))}
-                      value={
-                        draft.teams ?? (data?.teams ?? []).map((t) => t.id)
-                      }
-                      onChange={(teams) =>
-                        quickChange({
-                          teams:
-                            teams.length === data?.teams.length ? null : teams,
-                          page: 1,
-                        })
-                      }
-                    />
-                    <label className="bb-query-field" htmlFor="minimum">
-                      <span className="bb-query-label">
-                        Mínimo de jogos{" "}
-                        <span className="optional">opcional</span>
-                      </span>
-                      <input
-                        placeholder="Mínimo de jogos"
-                        id="minimum"
-                        type="number"
-                        aria-label="Mínimo de jogos"
-                        min={1}
-                        max={9999}
-                        step={1}
-                        inputMode="numeric"
-                        value={minimumGames || ""}
-                        onChange={(e) => {
-                          const n = Number(e.currentTarget.value);
-                          if (!Number.isSafeInteger(n) || n < 0 || n > 9999)
-                            return;
-                          quickChange({
-                            filters: [
-                              ...draft.filters.filter(
-                                (f) =>
-                                  !(
-                                    f.metric === "games" && f.operator === ">="
-                                  ),
-                              ),
-                              ...(n
-                                ? [
-                                    {
-                                      metric: "games" as const,
-                                      operator: ">=" as const,
-                                      value: n,
-                                    },
-                                  ]
-                                : []),
-                            ],
-                            page: 1,
-                          });
-                        }}
-                      />
-                    </label>
                   </form>
                   <div
                     className="statistics-results-block"
@@ -439,7 +416,8 @@ export function StatisticsPageView() {
                             ? `${data.total} ${data.total === 1 ? "registro por equipe" : "registros por equipe"} · Página ${data.page} de ${data.totalPages}`
                             : ""}
                       </p>
-                      {hasQueryFilters && (
+                      {/* Panel filters are cleared by their chips. */}
+                      {(draft.search.trim() || draft.dataset !== "all") && (
                         <button
                           className="clear-button toolbar-clear"
                           type="button"
@@ -449,6 +427,7 @@ export function StatisticsPageView() {
                               teams: null,
                               filters: [],
                               scope: "all",
+                              role: "all",
                               dataset: "all",
                               page: 1,
                             })
@@ -458,6 +437,11 @@ export function StatisticsPageView() {
                         </button>
                       )}
                       <div className="table-display-controls">
+                        <FilterPanel
+                          state={panelState}
+                          metrics={conditionMetrics}
+                          onChange={applyFilters}
+                        />
                         <ColumnPicker
                           options={[
                             { key: "team", label: "Equipe", name: "" },
@@ -469,7 +453,7 @@ export function StatisticsPageView() {
                             ].map((key) => ({
                               key,
                               label: referenceMetric(key).label,
-                              name: STATISTICS_METRICS[key].name,
+                              name: referenceMetric(key).name,
                             })),
                           ]}
                           value={[
@@ -512,6 +496,11 @@ export function StatisticsPageView() {
                         </fieldset>
                       </div>
                     </div>
+                    <ActiveFilters
+                      state={panelState}
+                      metricLabel={(key) => conditionMetric(key).label}
+                      onChange={applyFilters}
+                    />
                     <p className="scroll-hint">
                       Deslize a tabela para ver todas as estatísticas{" "}
                       <span aria-hidden="true">↔</span>
@@ -580,6 +569,7 @@ export function StatisticsPageView() {
                                       teams: null,
                                       filters: [],
                                       scope: "all",
+                                      role: "all",
                                       dataset: "all",
                                       page: 1,
                                     });
@@ -616,27 +606,25 @@ export function StatisticsPageView() {
                           className="statistics-actions"
                           aria-label="Paginação estatística"
                         >
-                          <button
-                            className="statistics-secondary"
+                          <PageButton
+                            direction="previous"
+                            label="Página anterior"
                             disabled={data.page <= 1}
                             onClick={() =>
                               change({ page: data.page - 1 }, true)
                             }
-                          >
-                            Página anterior
-                          </button>
+                          />
                           <span>
                             {data.page} / {data.totalPages}
                           </span>
-                          <button
-                            className="statistics-secondary"
+                          <PageButton
+                            direction="next"
+                            label="Próxima página"
                             disabled={data.page >= data.totalPages}
                             onClick={() =>
                               change({ page: data.page + 1 }, true)
                             }
-                          >
-                            Próxima página
-                          </button>
+                          />
                         </nav>
                         <StatisticsLegend columns={data.columns} />
                         {!!draft.compare.length && (
@@ -841,7 +829,7 @@ export function StatisticsPageView() {
             )}
             {data?.hasBoxscore && (
               <details className="statistics-advanced">
-                <summary>Mais filtros e opções</summary>
+                <summary>Mais opções</summary>
                 <form
                   ref={form}
                   className="statistics-controls"
@@ -871,22 +859,9 @@ export function StatisticsPageView() {
                       >
                         <option value="per-game">Por jogo</option>
                         <option value="total">Total</option>
-                        <option value="per-30">Por 30 minutos</option>
-                      </select>
-                    </label>
-                    <label className="bb-query-field">
-                      <span className="bb-query-label">Escopo</span>
-                      <select
-                        value={draft.scope}
-                        onChange={(e) =>
-                          change({
-                            scope: e.target.value as StatisticsQuery["scope"],
-                          })
-                        }
-                      >
-                        <option value="regular">Fase regular</option>
-                        <option value="playoffs">Eliminatórias</option>
-                        <option value="all">Todas as fases</option>
+                        {hasMinutes && (
+                          <option value="per-30">Por 30 minutos</option>
+                        )}
                       </select>
                     </label>
                     <label className="bb-query-field">
@@ -999,168 +974,6 @@ export function StatisticsPageView() {
                       percentuais, GD e saldo em quadra não são escalados.
                     </p>
                   )}
-                  <fieldset>
-                    <legend>Equipes</legend>
-                    <label className="statistics-check">
-                      <input
-                        type="checkbox"
-                        checked={draft.teams === null}
-                        onChange={(e) =>
-                          change({
-                            teams: e.target.checked ? null : [],
-                            page: 1,
-                          })
-                        }
-                      />
-                      Todas as equipes
-                    </label>
-                    {(data?.teams ?? []).map((team) => (
-                      <label key={team.id} className="statistics-check">
-                        <input
-                          type="checkbox"
-                          checked={
-                            draft.teams === null ||
-                            draft.teams.includes(team.id)
-                          }
-                          onChange={(e) => {
-                            const current =
-                              draft.teams ?? data!.teams.map((t) => t.id);
-                            change({
-                              teams: e.target.checked
-                                ? [...new Set([...current, team.id])]
-                                : current.filter((v) => v !== team.id),
-                              page: 1,
-                            });
-                          }}
-                        />
-                        {team.names.join(" / ")}
-                      </label>
-                    ))}
-                    {draft.teams?.length === 0 && (
-                      <p>Nenhuma equipe selecionada.</p>
-                    )}
-                  </fieldset>
-                  <fieldset>
-                    <legend>Filtros numéricos</legend>
-                    {draft.filters.map((f, i) => (
-                      <div className="statistics-filter" key={i}>
-                        <label className="bb-query-field">
-                          <span className="bb-query-label">
-                            Métrica do filtro {i + 1}
-                          </span>
-                          <select
-                            id={`statistics-filter-${i}`}
-                            value={f.metric}
-                            onChange={(e) =>
-                              filter(i, {
-                                metric: e.target.value as StatisticsMetric,
-                              })
-                            }
-                          >
-                            {metricKeys
-                              .filter(
-                                (k) =>
-                                  draft.mode !== "per-30" || k !== "minutes",
-                              )
-                              .map((k) => (
-                                <option key={k} value={k}>
-                                  {STATISTICS_METRICS[k].name}
-                                </option>
-                              ))}
-                          </select>
-                        </label>
-                        <label className="bb-query-field">
-                          <span className="bb-query-label">
-                            Operador do filtro {i + 1}
-                          </span>
-                          <select
-                            value={f.operator}
-                            onChange={(e) =>
-                              filter(i, {
-                                operator: e.target
-                                  .value as StatisticsQuery["filters"][number]["operator"],
-                              })
-                            }
-                          >
-                            {[">=", ">", "<=", "<", "="].map((op) => (
-                              <option key={op} value={op}>
-                                {op}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                        <label className="bb-query-field">
-                          <span className="bb-query-label">
-                            Valor do filtro {i + 1}
-                          </span>
-                          <input
-                            required
-                            type="number"
-                            step="any"
-                            value={Number.isFinite(f.value) ? f.value : ""}
-                            onChange={(e) =>
-                              filter(i, { value: e.target.valueAsNumber })
-                            }
-                          />
-                        </label>
-                        <button
-                          type="button"
-                          className="statistics-secondary"
-                          onClick={() => {
-                            const next = {
-                              ...draft,
-                              filters: draft.filters.filter(
-                                (_, index) => index !== i,
-                              ),
-                              page: 1,
-                            };
-                            setDraft(next);
-                            if (
-                              next.filters.every((item) =>
-                                Number.isFinite(item.value),
-                              )
-                            )
-                              navigate(next, false, false);
-                            requestAnimationFrame(() =>
-                              document
-                                .getElementById("statistics-add-filter")
-                                ?.focus(),
-                            );
-                          }}
-                        >
-                          Remover filtro {i + 1}
-                        </button>
-                      </div>
-                    ))}
-                    <button
-                      id="statistics-add-filter"
-                      type="button"
-                      className="statistics-secondary"
-                      disabled={draft.filters.length >= 5}
-                      onClick={() => {
-                        setDraft({
-                          ...draft,
-                          filters: [
-                            ...draft.filters,
-                            { metric: "points", operator: ">=", value: 0 },
-                          ],
-                        });
-                        requestAnimationFrame(() =>
-                          document
-                            .getElementById(
-                              `statistics-filter-${draft.filters.length}`,
-                            )
-                            ?.focus(),
-                        );
-                      }}
-                    >
-                      Adicionar filtro
-                    </button>
-                    <p>
-                      Até cinco filtros. Ausências e amostras insuficientes
-                      ficam fora do filtro e da liderança daquela métrica.
-                    </p>
-                  </fieldset>
                   <div className="statistics-actions">
                     <button type="submit">Aplicar consulta</button>
                     <button

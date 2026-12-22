@@ -135,8 +135,9 @@ test("estatísticas reais mantêm linha e identidade fixa sem largura global", a
   expect(frame.firstY).toBeLessThan(
     info.project.name === "desktop" ? 390 : 540,
   );
+  // Phones show the team under each (truncated) name, as federation rankings do.
   expect(frame.visible).toBeGreaterThanOrEqual(
-    info.project.name === "desktop" ? 5 : 8,
+    info.project.name === "desktop" ? 5 : 6,
   );
   expect(frame.viewportOverflow).toBe(false);
   expect(frame.sticky).toBe("sticky");

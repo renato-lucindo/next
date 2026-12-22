@@ -1782,7 +1782,8 @@
     flex: 1 0 calc(100% - 7rem);
   }
   .public-site.statistics-public .table-toolbar > .toolbar-clear {
-    flex: 0 0 6.25rem;
+    flex: 0 0 auto;
+    white-space: nowrap;
   }
 }
 

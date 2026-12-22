@@ -61,7 +61,8 @@ for (const width of [1366, 1920])
     expect(Math.abs(geometry.spare)).toBeLessThanOrEqual(2);
     expect(geometry.center).toBeLessThanOrEqual(1);
     expect(geometry.player).toBeLessThanOrEqual(360);
-    expect(geometry.fonts.every((n) => n >= 14)).toBe(true);
+    // Smaller table type requested on 21/12/2026: 12px desktop, 11px phones.
+    expect(geometry.fonts.every((n) => n >= 11)).toBe(true);
     expect(geometry.align.every((a) => a === "right")).toBe(true);
     await page.screenshot({
       path: `.preview-artifacts/public-compact-players-${width}-${info.project.name}.png`,
@@ -84,7 +85,8 @@ for (const width of [1366, 1920])
         .locator("tbody .rank")
         .first()
         .evaluate((el) => getComputedStyle(el).textAlign),
-    ).toBe("right");
+      // Posição centralizada sob "Pos" (solicitado em 22/12/2026).
+    ).toBe("center");
     expect(
       await teamTable.evaluate(
         (el) =>

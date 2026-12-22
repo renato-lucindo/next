@@ -43,7 +43,7 @@ test("aproveitamento de vitórias não se confunde com pontuação do campeonato
   await expect(winner.getByRole("cell").nth(9)).toHaveText("1,14");
   await expect(winner.getByRole("cell").nth(5)).toHaveText("100%");
   await expect(table.getByRole("columnheader")).toHaveText([
-    "Pos.",
+    "Pos",
     "Equipe",
     "PTS",
     "J",
@@ -126,7 +126,7 @@ test("disputa confirmada sem resultados aparece no catálogo, tabela J=0, agenda
   });
   await expect(table.getByRole("row")).toHaveCount(3);
   await expect(table.getByRole("columnheader")).toHaveText([
-    "Pos.",
+    "Pos",
     "Equipe",
     "PTS",
     "J",

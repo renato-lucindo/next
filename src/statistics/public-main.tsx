@@ -6,6 +6,8 @@ import { StatisticsPageView } from "./public-page";
 import "../public-ui/legacy.css";
 import "./legacy.css";
 import "./reference.css";
+import "../ui-system/compact-identity.css";
+import "../ui-system/compact-tables.css";
 function StatisticsPresentation() {
   const read = () =>
     new URLSearchParams(window.location.hash.split("?")[1] ?? "").get(

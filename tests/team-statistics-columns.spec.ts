@@ -31,7 +31,7 @@ test("súmula usa a ordem contratada, médias de toda a equipe e ranking; seleç
     exact: true,
   });
   const labels = [
-    "Pos.",
+    "Pos",
     "Equipe",
     "J",
     "PTS",
@@ -272,7 +272,9 @@ test("muitas colunas, nomes longos, picker, teclado, axe e 320px/zoom ficam cont
       .locator("tbody th")
       .first()
       .evaluate((el) => el.getBoundingClientRect().width),
-  ).toBeGreaterThanOrEqual(180);
+    // Compact identity: long team names end in an ellipsis. Narrower on
+    // phones since the smaller table type (requested on 21/12/2026).
+  ).toBeGreaterThanOrEqual(120);
   expect(
     await table
       .locator("tbody tr")

@@ -4,6 +4,7 @@ import { statisticsBrowserFixture } from "./fixtures/statistics-browser";
 import { gamesFixture } from "./fixtures/games";
 import { tid } from "./fixtures/text-import";
 import { teamPublicFixture } from "./fixtures/team-public-browser";
+import { openTeams } from "./fixtures/filter-panel";
 
 test("página fora do intervalo termina o carregamento após canonicalizar", async ({
   page,
@@ -86,7 +87,8 @@ test("filtro apresenta somente a inscrição e preserva a pesquisa pelo nome glo
       }
     }
   await page.goto(f.url);
-  await page.getByRole("button", { name: /Equipe Todas as equipes/ }).click();
+  // Teams and minimum games moved into the shared "Filtrar" panel (requested on 21/12/2026).
+  await openTeams(page);
   await expect(
     page.getByRole("checkbox", { name: "LUSB", exact: true }),
   ).toBeVisible();

@@ -1,5 +1,4 @@
 import {
-  compactTeams,
   expectTeamMode,
   noTeams,
   teamMode,
@@ -8,6 +7,7 @@ import {
 } from "./fixtures/team-list-controls";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { openTeams } from "./fixtures/filter-panel";
 import { teamPublicFixture } from "./fixtures/team-public-browser";
 test("Equipes alinha Total/Por jogo à direita em qualquer largura", async ({
   page,
@@ -19,51 +19,32 @@ test("Equipes alinha Total/Por jogo à direita em qualquer largura", async ({
     await expect(
       page.getByRole("table", { name: "Estatísticas das equipes" }),
     ).toBeVisible();
-    if (width < 640) {
-      const controls = compactTeams(page);
-      await expect(controls.locator("select")).toHaveCount(3);
-      const boxes = await controls
-        .locator("select")
-        .evaluateAll((es) => es.map((e) => e.getBoundingClientRect().toJSON()));
-      for (const box of boxes) expect(box.y).toBe(boxes[0].y);
-    } else {
-      const group = page.locator(".team-list-segments");
-      // A resize can settle between protocol calls. Read every rectangle in one
-      // browser task, then wait for the complete layout contract together.
-      await expect
-        .poll(() =>
-          group.evaluate((el, width) => {
-            const bar = el.getBoundingClientRect();
-            const scope = el
-              .querySelector('[aria-label="Escopo"]')!
-              .getBoundingClientRect();
-            const mode = el
-              .querySelector('[aria-label="Modo"]')!
-              .getBoundingClientRect();
-            return {
-              leftAligned: Math.abs(scope.left - bar.left) < 1,
-              rightAligned: Math.abs(mode.right - bar.right) < 1,
-              desktopRow:
-                width < 640 ||
-                (Math.abs(
-                  scope.top + scope.height / 2 - mode.top - mode.height / 2,
-                ) < 1 &&
-                  mode.left > scope.right),
-              wrappedRow:
-                width >= 640 ||
-                mode.top <= scope.top + 1 ||
-                mode.top >= scope.bottom,
-            };
-          }, width),
-        )
-        .toEqual({
-          leftAligned: true,
-          rightAligned: true,
-          desktopRow: true,
-          wrappedRow: true,
-        });
-      await expect(group).toBeVisible();
-    }
+    // Fase and Equipes moved into the "Filtrar" panel (21/12/2026): the bar keeps
+    // Filtrar on the left and Total/Por jogo on the right, in one row.
+    const bar = page.locator(".team-list-filters");
+    await expect
+      .poll(() =>
+        bar.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          const filter = el
+            .querySelector("#filter-panel-toggle")!
+            .getBoundingClientRect();
+          const mode = el
+            .querySelector(
+              '[aria-label="Modo"], .team-list-mobile-controls select',
+            )!
+            .getBoundingClientRect();
+          return {
+            leftAligned: Math.abs(filter.left - box.left) < 1,
+            sameRow:
+              Math.abs(
+                filter.top + filter.height / 2 - mode.top - mode.height / 2,
+              ) < 1,
+            modeAfterFilter: mode.left > filter.right,
+          };
+        }),
+      )
+      .toEqual({ leftAligned: true, sameRow: true, modeAfterFilter: true });
     await expect(page.locator(".team-list-page .statistics-public")).toHaveCSS(
       "background-color",
       "rgba(0, 0, 0, 0)",
@@ -152,7 +133,9 @@ test("Equipes: largura intrínseca, sticky, barra superior e bordas", async ({
       };
     });
     expect(geometry.maxHeight).toBeCloseTo((width > 1050 ? 768 : 844) * 0.7, 0);
-    expect(geometry.padding).toBe(width > 1050 ? 14 : 10);
+    // Primeira célula é a posição: coluna estreita, como na tabela de atletas
+    // (solicitado em 22/12/2026).
+    expect(geometry.padding).toBe(width > 600 ? 7.5 : 4);
     if (width > 1050) {
       expect(geometry.gap).toBeLessThanOrEqual(2);
       expect(geometry.center).toBeLessThanOrEqual(1);
@@ -427,25 +410,13 @@ test("Equipes: seleção grande que não pode ser guardada mantém a escolha ant
   await page.goto(f.listUrl);
   const table = page.getByRole("table", { name: "Estatísticas das equipes" });
   await expect(table.locator("tbody tr")).toHaveCount(80);
-  const compact = compactTeams(page).getByRole("listbox", {
-    name: "Equipe",
-    exact: true,
-  });
-  if (await compact.count()) {
-    const values = await compact
-      .locator("option:checked")
-      .evaluateAll((es) => es.map((e) => (e as HTMLOptionElement).value));
-    await compact.selectOption(values.slice(1));
-  } else {
-    await page.getByRole("button", { name: /Equipe Todas as equipes/ }).click();
-    await page.getByRole("checkbox").first().click();
-  }
+  // Equipes lives in the "Filtrar" panel (21/12/2026).
+  const panel = await openTeams(page);
+  await panel.locator("input[data-team]").first().click();
   await expect(
     page.getByRole("status").filter({ hasText: "Não foi possível guardar" }),
   ).toBeVisible();
-  if (await compact.count())
-    await expect(compact.locator("option:checked")).toHaveCount(80);
-  else await expect(page.getByRole("checkbox").first()).toBeChecked();
+  await expect(panel.locator("input[data-team]").first()).toBeChecked();
   await expect(table.locator("tbody tr")).toHaveCount(80);
   await expect(page).not.toHaveURL(/stateRef=|registrationId=/);
   await page.keyboard.press("Escape");

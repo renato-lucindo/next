@@ -23,6 +23,7 @@ import {
   type StatisticsQuery,
 } from "./query-contract";
 import { simpleStatisticsQuery } from "./simple-query";
+import { PageButton } from "../ui-system/page-button";
 
 const title = (metric: StatisticsMetric) =>
   metric === "foulsCommitted" ? "F" : STATISTICS_METRICS[metric].label;
@@ -361,7 +362,9 @@ export function SimpleStatisticsPageView() {
                         <caption>Dados simples dos jogos publicados</caption>
                         <thead>
                           <tr>
-                            <th scope="col">Pos.</th>
+                            <th scope="col" className="bb-rank">
+                              Pos
+                            </th>
                             {sortHeader("player", "Atleta")}
                             {sortHeader("team", "Equipe")}
                             {data.columns.map((key) =>
@@ -372,7 +375,7 @@ export function SimpleStatisticsPageView() {
                         <tbody>
                           {data.rows.map((r, index) => (
                             <tr key={`${r.personId}/${r.registrationId}`}>
-                              <td>
+                              <td className="bb-rank">
                                 {(data.page - 1) * data.pageSize + index + 1}
                               </td>
                               <th scope="row">
@@ -444,23 +447,21 @@ export function SimpleStatisticsPageView() {
                     className="statistics-actions"
                     aria-label="Paginação estatística"
                   >
-                    <button
-                      className="statistics-secondary"
+                    <PageButton
+                      direction="previous"
+                      label="Página anterior"
                       disabled={data.page <= 1}
                       onClick={() => change({ page: data.page - 1 }, true)}
-                    >
-                      Página anterior
-                    </button>
+                    />
                     <span>
                       {data.page} / {data.totalPages}
                     </span>
-                    <button
-                      className="statistics-secondary"
+                    <PageButton
+                      direction="next"
+                      label="Próxima página"
                       disabled={data.page >= data.totalPages}
                       onClick={() => change({ page: data.page + 1 }, true)}
-                    >
-                      Próxima página
-                    </button>
+                    />
                   </nav>
                   <p className="simple-statistics-note">
                     J conta apenas quem entrou. PPJ usa os jogos com pontuação

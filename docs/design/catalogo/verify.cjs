@@ -43,7 +43,9 @@ async function checkExamples(page) {
     "text-align",
     "right",
   );
-  const games = stats.getByRole("button", { name: "Ordenar por J (Jogos)" });
+  const games = stats.getByRole("button", {
+    name: "Ordenar por J/T (Jogos/Titular)",
+  });
   const metricWidths = () =>
     stats
       .locator("th.bb-metric-column")
@@ -61,10 +63,10 @@ async function checkExamples(page) {
     await expect(header).toHaveCSS("text-align", "center");
   await example.getByRole("button", { name: "Total", exact: true }).click();
   await games.focus();
-  await expect(page.getByRole("tooltip")).toHaveText("Jogos");
+  await expect(page.getByRole("tooltip")).toHaveText("Jogos/Titular");
   await games.press("Enter");
   await expect(
-    stats.getByRole("columnheader", { name: "Jogos" }),
+    stats.getByRole("columnheader", { name: "Jogos/Titular" }),
   ).toHaveAttribute("aria-sort", "ascending");
   await expect(stats.getByRole("rowheader").first()).toHaveText(
     "Isabela Martins",
@@ -84,16 +86,20 @@ async function checkExamples(page) {
 
   const picker = page.getByRole("button", { name: /Colunas · 2 de 2/ });
   await picker.press("Enter");
-  const gamesChoice = page.getByRole("checkbox", { name: "J · Jogos" });
+  const gamesChoice = page.getByRole("checkbox", {
+    name: "J/T · Jogos/Titular",
+  });
   await gamesChoice.uncheck();
-  await expect(stats.getByRole("columnheader", { name: "Jogos" })).toHaveCount(
-    0,
-  );
+  await expect(
+    stats.getByRole("columnheader", { name: "Jogos/Titular" }),
+  ).toHaveCount(0);
   const legend = page
     .locator(".catalog-statistics")
     .getByRole("region", { name: "Legenda" });
   await expect(legend).toHaveCount(1);
-  await expect(legend.getByText("Jogos", { exact: true })).toHaveCount(0);
+  await expect(legend.getByText("Jogos/Titular", { exact: true })).toHaveCount(
+    0,
+  );
   await expect(legend.getByText("Pontos", { exact: true })).toBeVisible();
   await checkAccessibility(page);
   await gamesChoice.press("Escape");

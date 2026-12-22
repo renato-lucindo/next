@@ -1,4 +1,12 @@
 import { test, expect } from "@playwright/test";
+import {
+  addFilterCondition,
+  chooseScope,
+  closeFilters,
+  openFilters,
+  openTeams,
+  showTeamColumn,
+} from "./fixtures/filter-panel";
 import { statisticsBrowserFixture } from "./fixtures/statistics-browser";
 import { regulationBrowserFixture } from "./fixtures/regulation-browser";
 import { tid } from "./fixtures/text-import";
@@ -93,11 +101,15 @@ for (const withBoxscore of [false, true]) {
       expect(delta).toBeLessThan(2);
     }
     await expect(clear).toHaveCount(0);
+    // Games and starts share one J/T column (Jogos/Titular), as requested on 21/12/2026.
     await table
-      .getByRole("button", { name: "Ordenar por J (Jogos)", exact: true })
+      .getByRole("button", {
+        name: "Ordenar por J/T (Jogos/Titular)",
+        exact: true,
+      })
       .click();
     await expect(
-      table.getByRole("columnheader", { name: "Jogos", exact: true }),
+      table.getByRole("columnheader", { name: "Jogos/Titular", exact: true }),
     ).toHaveAttribute("aria-sort", "descending");
     const sorted = await measure();
     sorted.forEach((value, index) => {
@@ -141,7 +153,7 @@ for (const withBoxscore of [false, true]) {
       table.locator('th[data-public-metric="disqualifications"]'),
     ).toHaveCount(0);
     await expect(
-      table.getByRole("columnheader", { name: "Jogos", exact: true }),
+      table.getByRole("columnheader", { name: "Jogos/Titular", exact: true }),
     ).toHaveAttribute("aria-sort", "descending");
     await expect(
       page.getByRole("button", { name: "Por jogo", exact: true }),
@@ -201,6 +213,12 @@ test("nome estatístico liga à identidade estável no perfil público", async (
   await expect(
     table.locator(`a[href^="/atleta.html"][href*="#${person.id}?"]`).first(),
   ).toBeVisible();
+  // On phones the team under the athlete is plain text (rows follow the type
+  // since 22/12/2026); the Equipe column still links to the team.
+  if (page.viewportSize()!.width <= 600) {
+    await expect(table.locator(".player-team-mobile").first()).toBeVisible();
+    await showTeamColumn(page);
+  }
   const team = f.source.games[0].snapshot.game.home;
   await expect(
     table
@@ -269,7 +287,7 @@ test("seleção por teclado mantém foco após consulta e limita comparação a 
     name: "Estatísticas dos atletas",
     exact: true,
   });
-  await page.getByText("Mais filtros e opções", { exact: true }).click();
+  await page.getByText("Mais opções", { exact: true }).click();
   await page
     .getByRole("checkbox", { name: "Comparar atletas na tabela", exact: true })
     .check();
@@ -291,28 +309,27 @@ test("seleção por teclado mantém foco após consulta e limita comparação a 
   await boxes.nth(1).check();
   await expect(boxes.nth(2)).toBeDisabled();
 });
-test("adicionar filtro foca a métrica e permite remover filtro ainda incompleto", async ({
+test("condição incompleta não é adicionada e o foco segue no editor", async ({
   page,
 }) => {
   const f = await statisticsBrowserFixture(page, { withBoxscore: true });
   await page.goto(f.url);
-  await page.getByText("Mais filtros e opções", { exact: true }).click();
-  await page
-    .getByRole("button", { name: "Adicionar filtro", exact: true })
-    .click();
-  await expect(
-    page.getByRole("combobox", { name: "Métrica do filtro 1", exact: true }),
-  ).toBeFocused();
-  await page.getByLabel("Valor do filtro 1", { exact: true }).fill("");
-  await page
-    .getByRole("button", { name: "Remover filtro 1", exact: true })
-    .click();
-  await expect(
-    page.getByRole("combobox", { name: "Métrica do filtro 1", exact: true }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: "Adicionar filtro", exact: true }),
-  ).toBeFocused();
+  // Filters moved into the shared "Filtrar" panel (requested on 21/12/2026).
+  const panel = await openFilters(page);
+  const add = panel.getByRole("button", {
+    name: "Adicionar condição",
+    exact: true,
+  });
+  await expect(add).toBeDisabled();
+  await panel.getByRole("textbox", { name: "Valor" }).fill("3");
+  await add.click();
+  await expect(panel.getByRole("textbox", { name: "Valor" })).toBeFocused();
+  await expect(panel.getByRole("textbox", { name: "Valor" })).toHaveValue("");
+  const chip = page.getByRole("button", { name: /^Remover filtro / });
+  await expect(chip).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await chip.click();
+  await expect(chip).toHaveCount(0);
 });
 
 test("atalho para conteúdo preserva URL da consulta e permite foco por teclado", async ({
@@ -373,30 +390,27 @@ test("consulta estatística pagina, compartilha URL e restaura recorte ao recarr
   // Reload can leave headless Chromium without compositor frames for click's
   // stability check. Exercise the native keyboard path after restoration;
   // mouse activation remains covered by the comparison/filter tests above.
-  const advanced = page.getByText("Mais filtros e opções", { exact: true });
-  await expect(advanced).toBeVisible();
-  await advanced.press("Enter");
-  await expect(page.locator(".statistics-advanced")).toHaveAttribute(
-    "open",
-    "",
-  );
+  // Filters moved into the shared "Filtrar" panel (requested on 21/12/2026).
+  const toggle = page.getByRole("button", { name: /^Filtros/ });
+  await expect(toggle).toBeVisible();
+  await toggle.press("Enter");
   await page
-    .getByRole("combobox", { name: "Escopo", exact: true })
-    .selectOption("regular");
+    .getByRole("combobox", { name: "Fase" })
+    .selectOption({ label: "Fase regular" });
   await expect(page).toHaveURL(/page=1/u);
   await expect(
     page.getByRole("status").filter({ hasText: "88 registros por equipe" }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("combobox", { name: "Escopo", exact: true }),
-  ).toHaveValue("regular");
+  await expect(page.getByRole("combobox", { name: "Fase" })).toHaveValue(
+    "regular",
+  );
 });
 test("MIN oculta por30 preserva coluna e remove filtro/ordem incompatíveis", async ({
   page,
 }) => {
   const f = await statisticsBrowserFixture(page, { withBoxscore: true });
   await page.goto(f.url + "&preset=all&sort=minutes&filters=minutes:%3E:0");
-  await page.getByText("Mais filtros e opções", { exact: true }).click();
+  await page.getByText("Mais opções", { exact: true }).click();
   await expect(
     page.getByRole("combobox", { name: "Ordenar por", exact: true }),
   ).toHaveValue("minutes");
@@ -477,32 +491,26 @@ test("busca/filtros por teclado, equipes vazias e líderes antes da página têm
   await expect(
     page.getByRole("status").filter({ hasText: /^3 registros por equipe\b/u }),
   ).toBeVisible();
-  await page.getByText("Mais filtros e opções", { exact: true }).click();
-  await page
-    .getByRole("button", { name: "Adicionar filtro", exact: true })
-    .click();
-  await page
-    .getByRole("combobox", { name: "Métrica do filtro 1", exact: true })
-    .selectOption("points");
-  await page.getByLabel("Valor do filtro 1", { exact: true }).fill("3");
-  await page
-    .getByRole("button", { name: "Aplicar consulta", exact: true })
+  // Filters moved into the shared "Filtrar" panel (requested on 21/12/2026).
+  await addFilterCondition(page, /^PTS ·/, ">=", "3");
+  await expect(
+    page.getByText("Nenhuma participação atende à consulta.", { exact: true }),
+  ).toBeVisible();
+  await closeFilters(page);
+  await page.getByRole("button", { name: "Remover filtro PTS ≥ 3" }).click();
+  const panel = await openTeams(page);
+  await panel
+    .getByRole("button", { name: "Não selecionar nenhuma equipe" })
     .click();
   await expect(
     page.getByText("Nenhuma participação atende à consulta.", { exact: true }),
   ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Remover filtro 1", exact: true })
-    .click();
-  await page
-    .getByRole("checkbox", { name: "Todas as equipes", exact: true })
-    .uncheck();
   await expect(
-    page.getByText("Nenhuma equipe selecionada.", { exact: true }),
-  ).toBeVisible();
-  await page
-    .getByRole("checkbox", { name: "Todas as equipes", exact: true })
-    .check();
+    page.getByRole("button", { name: "Remover filtro Nenhuma equipe" }),
+  ).toHaveCount(1);
+  await panel
+    .getByRole("button", { name: "Selecionar todas as equipes" })
+    .click();
   await expect(
     page.getByRole("status").filter({ hasText: /^3 registros por equipe\b/u }),
   ).toBeVisible();
@@ -519,14 +527,8 @@ test("amostra insuficiente difere de ausência sem esconder atleta e filtros nã
   await expect(
     page.getByText("Cobertura dos dados", { exact: true }),
   ).toHaveCount(0);
-  await page.getByText("Mais filtros e opções", { exact: true }).click();
-  await page
-    .getByRole("button", { name: "Adicionar filtro", exact: true })
-    .click();
-  await page.getByLabel("Valor do filtro 1", { exact: true }).fill("0");
-  await page
-    .getByRole("button", { name: "Aplicar consulta", exact: true })
-    .click();
+  // Filters moved into the shared "Filtrar" panel (requested on 21/12/2026).
+  await addFilterCondition(page, /^PTS ·/, ">=", "0");
   await expect(
     page.getByText("Nenhuma participação atende à consulta.", { exact: true }),
   ).toBeVisible();
@@ -562,23 +564,19 @@ test("resposta antiga não substitui recorte novo;320px conserva controles e tab
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto(f.url);
   await expect(page.getByRole("table")).toBeVisible();
-  await page.getByText("Mais filtros e opções", { exact: true }).click();
+  // Filters moved into the shared "Filtrar" panel (requested on 21/12/2026).
+  await openFilters(page);
   f.state.delayNext = 300;
-  await page
-    .getByRole("combobox", { name: "Escopo", exact: true })
-    .selectOption("regular");
-  await page
-    .getByRole("combobox", { name: "Escopo", exact: true })
-    .selectOption("all");
+  await chooseScope(page, "Fase regular");
+  await chooseScope(page, "Todas as fases");
   await expect(
     page.getByRole("status").filter({
       hasText: `${f.source.games.reduce((n, g) => n + g.snapshot.facts.players.length, 0)} registros por equipe`,
     }),
   ).toBeVisible();
   await page.waitForTimeout(350);
-  await expect(
-    page.getByRole("combobox", { name: "Escopo", exact: true }),
-  ).toHaveValue("all");
+  await expect(page.getByRole("combobox", { name: "Fase" })).toHaveValue("all");
+  await closeFilters(page);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -610,19 +608,21 @@ test("filtro em edição resiste à confirmação tardia da navegação de busca
   await expect(
     page.getByRole("status").filter({ hasText: /^3 registros por equipe\b/u }),
   ).toBeVisible();
-  await page.getByText("Mais filtros e opções", { exact: true }).click();
-  await page
-    .getByRole("button", { name: "Adicionar filtro", exact: true })
-    .click();
-  const value = page.getByLabel("Valor do filtro 1", { exact: true });
+  // Filters moved into the shared "Filtrar" panel (requested on 21/12/2026).
+  const panel = await openFilters(page);
+  await panel.getByRole("combobox", { name: "Métrica" }).selectOption("points");
+  const value = panel.getByRole("textbox", { name: "Valor" });
   await value.fill("3");
   // Multiple queued fragment notifications can observe the same current URL.
   await page.evaluate(() =>
     window.dispatchEvent(new HashChangeEvent("hashchange")),
   );
   await expect(value).toHaveValue("3");
-  await page
-    .getByRole("button", { name: "Aplicar consulta", exact: true })
+  await panel
+    .getByRole("button", {
+      name: "Adicionar condição",
+      exact: true,
+    })
     .click();
   await expect(
     page.getByText("Nenhuma participação atende à consulta.", { exact: true }),
@@ -646,17 +646,21 @@ for (const width of [320, 390, 639, 640, 1366, 1920]) {
     ).toHaveAttribute("aria-busy", "false");
     const controls = await page
       .locator(
-        ".filters input,.filters #team-filter-toggle,.table-toolbar .column-picker > button,.table-toolbar .segmented",
+        ".filters input,.table-toolbar .filter-panel > button,.table-toolbar .column-picker > button,.table-toolbar .segmented",
       )
       .evaluateAll((es) =>
         es.map((e) => ({
+          search: e.matches("input"),
           height: e.getBoundingClientRect().height,
           font: getComputedStyle(e).fontSize,
         })),
       );
-    expect(controls.length).toBeGreaterThanOrEqual(5);
+    // Teams and minimum games now live inside the "Filtrar" panel (21/12/2026).
+    expect(controls.length).toBeGreaterThanOrEqual(4);
     for (const control of controls) {
-      expect(Math.abs(control.height - 44)).toBeLessThan(1);
+      // Search keeps 44px; controls follow the table type (22/12/2026).
+      const expected = control.search ? 44 : width <= 600 ? 36 : 32;
+      expect(Math.abs(control.height - expected)).toBeLessThan(1);
     }
     for (const field of await page.locator(".filters input").all())
       await expect(field).toHaveCSS("font-size", "16px");
@@ -671,11 +675,17 @@ for (const width of [320, 390, 639, 640, 1366, 1920]) {
     const playerWidth = (await table
       .locator("thead th.statistics-player")
       .boundingBox())!.width;
-    expect(playerWidth).toBeGreaterThanOrEqual(width <= 600 ? 240 : 288);
+    // Compact identity: names end in an ellipsis instead of widening the column.
+    // Narrower since the smaller table type (requested on 21/12/2026).
+    expect(playerWidth).toBeGreaterThanOrEqual(width <= 600 ? 112 : 176);
+    // Metric gutters shrink with the type: 7.5px, 6px on phones (21/12/2026).
     for (const cell of await table
       .locator("tbody tr:first-child td.bb-metric-value")
       .all())
-      await expect(cell).toHaveCSS("padding-left", "10px");
+      await expect(cell).toHaveCSS(
+        "padding-left",
+        width <= 600 ? "6px" : "7.5px",
+      );
     const region = page.getByRole("region", {
       name: "Tabela estatística rolável",
       exact: true,

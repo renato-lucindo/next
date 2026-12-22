@@ -12,6 +12,7 @@ import { publicDetailLink } from "../../public-ui/navigation";
 // valores, cobertura e posições são fornecidos pela projeção pública.
 import { ScrollableTable } from "./scrollable-table";
 import { StatisticsSortHeader } from "./sort-header";
+import type { CSSProperties } from "react";
 import { STATISTICS_METRICS, type StatisticsMetric } from "../metrics";
 import type { StatisticsPage } from "../page-contract";
 import type { StatisticsQuery } from "../query-contract";
@@ -23,7 +24,25 @@ const decimal = new Intl.NumberFormat("pt-BR", {
 export const referenceMetric = (key: StatisticsMetric) =>
   key === "foulsCommitted"
     ? { ...STATISTICS_METRICS[key], label: "F" }
-    : STATISTICS_METRICS[key];
+    : key === "games"
+      ? { ...STATISTICS_METRICS[key], label: "J/T", name: "Jogos/Titular" }
+      : STATISTICS_METRICS[key];
+/** Filter conditions compare games played only, so they read "J", not "J/T". */
+export const conditionMetric = (key: StatisticsMetric) =>
+  key === "games" ? STATISTICS_METRICS.games : referenceMetric(key);
+type Cell = StatisticsPage["rows"][number]["metrics"][StatisticsMetric];
+/** "9/7" when every start is known, "9" when any game's starters are unknown. */
+export function formatGamesCell(
+  games: Pick<Cell, "status" | "value">,
+  started: Pick<Cell, "status" | "value">,
+) {
+  if (games.status !== "available" || games.value === null) return "—";
+  return games.value > 0 &&
+    started.status === "available" &&
+    started.value !== null
+    ? `${number.format(games.value)}/${number.format(started.value)}`
+    : number.format(games.value);
+}
 
 const playerMetric = referenceMetric;
 type Row = StatisticsPage["rows"][number];
@@ -74,6 +93,18 @@ export function MetricCell({
     </>
   );
 }
+function gamesColumnStyle(rows: Pick<Row, "metrics">[]) {
+  const reserve = rows
+    .map((row) => formatGamesCell(row.metrics.games, row.metrics.gamesStarted))
+    .reduce(
+      (longest, text) => (text.length > longest.length ? text : longest),
+      "",
+    );
+  return {
+    "--bb-number-reserve": JSON.stringify(reserve),
+    "--bb-reserve-units": reserve.length,
+  } as CSSProperties;
+}
 function SortHeader({
   metric,
   data,
@@ -90,26 +121,30 @@ function SortHeader({
       direction={data.direction}
       onSort={() => onSort(metric)}
       metricKey={metric}
-      style={metricColumnStyle(
-        [...data.rows, ...data.compared].map((row) => ({
-          value: row.metrics[metric].value,
-          averageDivisor:
-            metric !== "points" &&
-            (STATISTICS_METRICS[metric].normalizable ||
-              ["minutes", "plusMinus"].includes(metric))
-              ? metricSampleSize(row, metric)
-              : undefined,
-          totalFactor:
-            data.mode === "per-game" &&
-            metric !== "points" &&
-            (STATISTICS_METRICS[metric].normalizable ||
-              ["minutes", "plusMinus"].includes(metric))
-              ? metricSampleSize(row, metric)
-              : 1,
-        })),
-        playerMetric(metric).label.includes("%"),
-        metric === "pointsShare" || metric === "pointsPerGame",
-      )}
+      style={
+        metric === "games"
+          ? gamesColumnStyle([...data.rows, ...data.compared])
+          : metricColumnStyle(
+              [...data.rows, ...data.compared].map((row) => ({
+                value: row.metrics[metric].value,
+                averageDivisor:
+                  metric !== "points" &&
+                  (STATISTICS_METRICS[metric].normalizable ||
+                    ["minutes", "plusMinus"].includes(metric))
+                    ? metricSampleSize(row, metric)
+                    : undefined,
+                totalFactor:
+                  data.mode === "per-game" &&
+                  metric !== "points" &&
+                  (STATISTICS_METRICS[metric].normalizable ||
+                    ["minutes", "plusMinus"].includes(metric))
+                    ? metricSampleSize(row, metric)
+                    : 1,
+              })),
+              playerMetric(metric).label.includes("%"),
+              metric === "pointsShare" || metric === "pointsPerGame",
+            )
+      }
     />
   );
 }
@@ -161,8 +196,8 @@ export function ScoresheetStatisticsTable({
           </colgroup>
           <thead>
             <tr>
-              <th scope="col" className="statistics-position">
-                Pos.
+              <th scope="col" className="statistics-position bb-rank">
+                Pos
               </th>
               <th scope="col" className="statistics-player">
                 Atleta
@@ -185,7 +220,9 @@ export function ScoresheetStatisticsTable({
           <tbody>
             {data.rows.map((row) => (
               <tr key={`${row.personId}/${row.registrationId}`}>
-                <td className="statistics-position">{row.rank ?? "—"}</td>
+                <td className="statistics-position bb-rank">
+                  {row.rank ?? "—"}
+                </td>
                 <th
                   scope="row"
                   className="reference-player statistics-player"
@@ -207,76 +244,59 @@ export function ScoresheetStatisticsTable({
                         }
                       />
                     )}
-                    <a
-                      className="player-name"
-                      title={row.names.join(" / ")}
-                      aria-label={
-                        teamProfile
-                          ? teamPlayerAccessibleName(row)
-                          : publicPlayerHistoryAccessibleName(
-                              row.names,
-                              row.nicknames,
-                            )
-                      }
-                      href={publicDetailLink(
-                        `/atleta.html#${row.personId}`,
-                        data.disputeId,
-                      )}
-                    >
-                      {teamProfile ? (
-                        <TeamPlayerName
-                          name={publicPlayerHistoryName(
-                            row.names,
-                            row.nicknames,
-                          )}
-                          jerseys={row.jerseys}
-                        />
-                      ) : (
-                        publicPlayerHistoryName(row.names, row.nicknames)
-                      )}
-                    </a>{" "}
-                    {!teamProfile && (
-                      <span
-                        className="player-jersey"
+                    <span className="player-line">
+                      <a
+                        className="player-name"
+                        title={row.names.join(" / ")}
                         aria-label={
-                          row.jerseys.length
-                            ? `Camisa ${row.jerseys.join(" / ")}`
-                            : "Camisa não informada"
+                          teamProfile
+                            ? teamPlayerAccessibleName(row)
+                            : publicPlayerHistoryAccessibleName(
+                                row.names,
+                                row.nicknames,
+                              )
                         }
+                        href={publicDetailLink(
+                          `/atleta.html#${row.personId}`,
+                          data.disputeId,
+                        )}
                       >
-                        {row.jerseys.length
-                          ? `#${row.jerseys.join(" / ")}`
-                          : "—"}
-                      </span>
-                    )}
+                        {publicPlayerHistoryName(row.names, row.nicknames)}
+                      </a>{" "}
+                      {teamProfile && row.jerseys.length > 0 && (
+                        <JerseyTag jerseys={row.jerseys} />
+                      )}
+                    </span>
                     {!showTeam && !teamProfile && (
-                      <span className="player-team-mobile">
-                        {" "}
-                        ·{" "}
-                        <a
-                          href={publicDetailLink(
-                            `/equipe.html#${row.teamId}?disputeId=${data.disputeId}&registrationId=${row.registrationId}`,
-                            data.disputeId,
-                          )}
-                        >
+                      // Plain text: two stacked links would force a 48px row.
+                      <span
+                        className="player-team-mobile"
+                        title={row.registrationNames.join(" / ")}
+                      >
+                        <span className="team-label">
                           {row.registrationNames.join(" / ")}
-                        </a>
+                        </span>{" "}
+                        <JerseyTag jerseys={row.jerseys} />
                       </span>
                     )}
                   </span>
                 </th>
                 {showTeam && (
                   <td className="team-name">
-                    <a
-                      href={publicDetailLink(
-                        `/equipe.html#${row.teamId}?disputeId=${data.disputeId}&registrationId=${row.registrationId}`,
-                        data.disputeId,
-                      )}
-                    >
-                      {row.registrationNames.length === 1
-                        ? row.registrationNames[0]
-                        : "var."}
-                    </a>
+                    <span className="team-cell">
+                      <a
+                        className="team-label"
+                        href={publicDetailLink(
+                          `/equipe.html#${row.teamId}?disputeId=${data.disputeId}&registrationId=${row.registrationId}`,
+                          data.disputeId,
+                        )}
+                      >
+                        {row.registrationNames.length === 1
+                          ? row.registrationNames[0]
+                          : "var."}
+                      </a>{" "}
+                      <JerseyTag jerseys={row.jerseys} />
+                    </span>
                   </td>
                 )}
                 {data.columns.map((key) => (
@@ -296,12 +316,20 @@ export function ScoresheetStatisticsTable({
                       ) || undefined
                     }
                   >
-                    <MetricCell
-                      metric={key}
-                      mode={data.mode}
-                      value={row.metrics[key]}
-                      forceDecimal={decimalColumns.has(key)}
-                    />
+                    {key === "games" &&
+                    row.metrics.games.status === "available" ? (
+                      formatGamesCell(
+                        row.metrics.games,
+                        row.metrics.gamesStarted,
+                      )
+                    ) : (
+                      <MetricCell
+                        metric={key}
+                        mode={data.mode}
+                        value={row.metrics[key]}
+                        forceDecimal={decimalColumns.has(key)}
+                      />
+                    )}
                   </td>
                 ))}
               </tr>
@@ -332,28 +360,19 @@ export function StatisticsLegend({ columns }: { columns: StatisticsMetric[] }) {
   );
 }
 
-function TeamPlayerName({
-  name,
-  jerseys,
-}: {
-  name: string;
-  jerseys: string[];
-}) {
-  if (!jerseys.length) return <>{name}</>;
-  const boundary = name.lastIndexOf(" ");
+/** Shirt number(s); beside the team name so the athlete name gets the space. */
+function JerseyTag({ jerseys }: { jerseys: string[] }) {
   return (
-    <>
-      {boundary < 0 ? null : name.slice(0, boundary + 1)}
-      <span className="player-name-tail">
-        {name.slice(boundary + 1)}{" "}
-        <span
-          className="player-jersey"
-          aria-label={`Camisa ${jerseys.join(" / ")}`}
-        >
-          {jerseys.map((jersey) => `#${jersey}`).join(" / ")}
-        </span>
-      </span>
-    </>
+    <span
+      className="player-jersey"
+      aria-label={
+        jerseys.length
+          ? `Camisa ${jerseys.join(" / ")}`
+          : "Camisa não informada"
+      }
+    >
+      {jerseys.length ? `#${jerseys.join(" / ")}` : "—"}
+    </span>
   );
 }
 

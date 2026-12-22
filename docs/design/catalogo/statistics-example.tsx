@@ -17,9 +17,27 @@ const teams = [
   { id: "enseada", name: "Clube Náutico da Enseada" },
 ];
 const athletes = [
-  { name: "Ana Vitória de Almeida", team: "serra", games: 12, points: 168 },
-  { name: "Lívia Rodrigues", team: "enseada", games: 15, points: 143 },
-  { name: "Isabela Martins", team: "serra", games: 11, points: 118 },
+  {
+    name: "Ana Vitória de Almeida",
+    team: "serra",
+    games: 12,
+    started: 12,
+    points: 168,
+  },
+  {
+    name: "Lívia Rodrigues",
+    team: "enseada",
+    games: 15,
+    started: 9,
+    points: 143,
+  },
+  {
+    name: "Isabela Martins",
+    team: "serra",
+    games: 11,
+    started: 0,
+    points: 118,
+  },
 ];
 const metrics = ["games", "points"] as const;
 const options = metrics.map((key) => ({ key, ...referenceMetric(key) }));
@@ -97,7 +115,9 @@ export function StatisticsExample() {
                                 minimumFractionDigits: 1,
                                 maximumFractionDigits: 1,
                               }).format(row.points / row.games)
-                            : row[metric]}
+                            : metric === "games"
+                              ? `${row.games}/${row.started}`
+                              : row[metric]}
                         </td>
                       ))}
                     </tr>

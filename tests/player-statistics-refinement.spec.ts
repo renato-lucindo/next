@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import {
+  addFilterCondition,
+  closeFilters,
+  openTeams,
+} from "./fixtures/filter-panel";
 import { statisticsBrowserFixture } from "./fixtures/statistics-browser";
 
 const scoresheetColumnOrder = [
@@ -192,9 +197,7 @@ test("súmula:100linhas, paginação antes da legenda e controles sem formulári
     exact: true,
   });
   await expect(table.locator("tbody tr")).toHaveCount(f.pageRowCount);
-  await expect(
-    page.getByText("Mais filtros e opções", { exact: true }),
-  ).toHaveCount(0);
+  await expect(page.getByText("Mais opções", { exact: true })).toHaveCount(0);
   await expect(
     page.getByText("Cobertura dos dados", { exact: true }),
   ).toHaveCount(0);
@@ -239,26 +242,20 @@ test("súmula:100linhas, paginação antes da legenda e controles sem formulári
   });
   await search.fill("joao");
   await expect(table.locator("tbody tr")).toHaveCount(3);
-  const minimum = page.getByRole("spinbutton", {
-    name: "Mínimo de jogos",
-    exact: true,
-  });
-  await expect(minimum).toHaveValue("");
-  await expect(minimum).not.toHaveAttribute("placeholder", "Sem restrição");
-  await minimum.fill("2");
+  // Games played is one of the panel conditions (requested on 22/12/2026).
+  await addFilterCondition(page, "J · Jogos", ">=", "2");
   await expect(
     page.getByText("Nenhuma participação atende à consulta.", { exact: true }),
   ).toBeVisible();
-  await minimum.fill("");
+  await closeFilters(page);
+  await page.getByRole("button", { name: "Remover filtro J ≥ 2" }).click();
   await expect(table.locator("tbody tr")).toHaveCount(3);
   await page
     .getByRole("button", { name: "Limpar filtros", exact: true })
     .first()
     .click();
   await expect(table.locator("tbody tr")).toHaveCount(f.pageRowCount);
-  await page
-    .getByRole("button", { name: "Equipe Todas as equipes", exact: true })
-    .click();
+  await openTeams(page);
   await page
     .getByRole("button", { name: "Não selecionar nenhuma equipe" })
     .click();
@@ -270,9 +267,7 @@ test("súmula:100linhas, paginação antes da legenda e controles sem formulári
     .click();
   await expect(table.locator("tbody tr")).toHaveCount(f.pageRowCount);
   await page.keyboard.press("Escape");
-  await expect(
-    page.getByRole("button", { name: "Equipe Todas as equipes", exact: true }),
-  ).toBeFocused();
+  await expect(page.getByRole("button", { name: /^Filtros/ })).toBeFocused();
   await page.getByRole("button", { name: "Por jogo", exact: true }).click();
   await expect(page).toHaveURL(/mode=per-game/);
   await page.getByRole("button", { name: /^Colunas ·/ }).click();
@@ -419,6 +414,7 @@ for (const width of [1366, 1920, 390, 320])
         (c) => ({
           value: getComputedStyle(c).paddingLeft,
           metric: c.matches("td[data-public-metric]"),
+          position: c.matches(".statistics-position"),
         }),
       ),
       spare:
@@ -445,11 +441,27 @@ for (const width of [1366, 1920, 390, 320])
         }))
         .slice(0, 15),
     }));
+    // Metric and position gutters shrink with the smaller table type
+    // (requested on 21/12/2026): 7.5px, and 6px/4px on phones.
+    const phone = width <= 600;
     expect(
-      geometry.padding.every(
-        (p) => p.value === (p.metric ? "10px" : width > 600 ? "14px" : "10px"),
+      geometry.padding.map((p) => p.value),
+      JSON.stringify(geometry.padding),
+    ).toEqual(
+      geometry.padding.map((p) =>
+        p.metric
+          ? phone
+            ? "6px"
+            : "7.5px"
+          : p.position
+            ? phone
+              ? "4px"
+              : "7.5px"
+            : phone
+              ? "10px"
+              : "14px",
       ),
-    ).toBe(true);
+    );
     expect(
       geometry.documentOverflow,
       JSON.stringify([geometry.widths, geometry.overflow]),

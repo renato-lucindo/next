@@ -252,8 +252,9 @@ for (const width of [320, 375, 390, 430, 639, 640, 768, 1366]) {
     shortNames = true;
     await page.reload();
     await expect(table.locator(".player-name").first()).toHaveText(/Bia/);
+    // Long names end in an ellipsis: they never widen the identity column.
     expect(
       (await table.locator("thead .statistics-player").boundingBox())!.width,
-    ).toBeLessThan(longWidth);
+    ).toBeLessThanOrEqual(longWidth);
   });
 }

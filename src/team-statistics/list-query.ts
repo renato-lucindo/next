@@ -5,6 +5,10 @@ import {
   serializeTeamsQuery,
   teamsQuerySchema,
 } from "./query-contract";
+import {
+  parseMetricFilters,
+  serializeMetricFilters,
+} from "../statistics/query-contract";
 
 export const LIST_METRICS = {
   ...TEAM_METRICS,
@@ -42,6 +46,18 @@ export const teamsListQuerySchema = teamsQuerySchema
       .max(LIST_METRIC_KEYS.length)
       .refine((a) => new Set(a).size === a.length),
     selection: z.enum(["all", "none", "custom"]),
+    filters: z
+      .array(
+        z
+          .object({
+            metric: z.enum(LIST_METRIC_KEYS),
+            operator: z.enum([">=", ">", "<=", "<", "="]),
+            value: z.number().finite(),
+          })
+          .strict(),
+      )
+      .max(5)
+      .default([]),
     registrationIds: z
       .array(z.uuid().transform((v) => v.toLowerCase()))
       .max(1000)
@@ -84,6 +100,9 @@ export function parseTeamsListQuery(p: URLSearchParams): TeamsListQuery {
     selection:
       p.get("selection") === "none" ? "none" : ids.length ? "custom" : "all",
     registrationIds: p.get("selection") === "none" ? [] : ids,
+    filters: parseMetricFilters(p.get("filters"), (v): v is ListMetric =>
+      LIST_METRIC_KEYS.includes(v as ListMetric),
+    ),
   });
 }
 export function serializeTeamsListQuery(q: TeamsListQuery) {
@@ -92,11 +111,13 @@ export function serializeTeamsListQuery(q: TeamsListQuery) {
     pageSize: _size,
     selection: _selection,
     registrationIds: _ids,
+    filters: _filters,
     ...legacy
   } = q;
   void _size;
   void _selection;
   void _ids;
+  void _filters;
   const p = new URLSearchParams(
     serializeTeamsQuery({
       ...legacy,
@@ -113,6 +134,7 @@ export function serializeTeamsListQuery(q: TeamsListQuery) {
   p.set("columns", q.columns.join(","));
   p.set("pageSize", "all");
   p.set("selection", q.selection);
+  if (q.filters.length) p.set("filters", serializeMetricFilters(q.filters));
   q.registrationIds.forEach((id) => p.append("registrationId", id));
   return p.toString();
 }
