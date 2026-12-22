@@ -61,7 +61,7 @@ for (const width of [1366, 1920])
     expect(Math.abs(geometry.spare)).toBeLessThanOrEqual(2);
     expect(geometry.center).toBeLessThanOrEqual(1);
     expect(geometry.player).toBeLessThanOrEqual(360);
-    // Smaller table type requested on 21/12/2026: 12px desktop, 11px phones.
+    // Smaller table type requested on 21/12/2026: 11px phones; 14px desktop since 22/12/2026.
     expect(geometry.fonts.every((n) => n >= 11)).toBe(true);
     expect(geometry.align.every((a) => a === "right")).toBe(true);
     await page.screenshot({

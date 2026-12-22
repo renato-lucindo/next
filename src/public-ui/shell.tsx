@@ -1,5 +1,4 @@
 import {
-  Fragment,
   useLayoutEffect,
   useId,
   useRef,
@@ -16,7 +15,6 @@ import {
 import { DisputeLinks, publicDisputes, usePublicCatalog } from "./catalog";
 import { safePublicReturn, publicReturnLabel } from "./navigation";
 import { PublicSearchForm } from "./search-form";
-import { useSearchInBar } from "./use-compact-layout";
 
 import "../ui-system/theme.css";
 import "./navigation.css";
@@ -53,7 +51,6 @@ export function PublicHeader({
     "← Voltar às equipes",
     "← Voltar aos jogadores",
   ].includes(returnLabel);
-  const searchInBar = useSearchInBar();
   const header = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const element = header.current;
@@ -90,7 +87,6 @@ export function PublicHeader({
       root.style.removeProperty("--public-bar-height");
     };
   }, []);
-  const search = !siteDisputeId && <PublicSearchRow />;
   const contextualReturn = detail && !redundantReturn && (
     <nav className="public-return wrap" aria-label="Retorno contextual">
       <a href={returnHref}>{returnLabel}</a>
@@ -113,18 +109,6 @@ export function PublicHeader({
         returnHref={detail && redundantReturn ? returnHref : undefined}
       />
     ) : null;
-  // Só a barra de navegação fica presa ao topo; o restante rola com a página.
-  // No celular e no tablet a busca faz parte da barra e a disputa vem logo abaixo dela.
-  const below = searchInBar
-    ? [
-        identity && (
-          <section className="public-context wrap" aria-label="Disputa">
-            {identity}
-          </section>
-        ),
-        contextualReturn,
-      ]
-    : [contextualReturn, search];
   return (
     <>
       {previewDisputeId() && (
@@ -135,6 +119,8 @@ export function PublicHeader({
           </div>
         </div>
       )}
+      {/* Só a barra (marca, busca e abas) fica presa ao topo; a disputa e o
+          retorno vêm logo abaixo e rolam com a página. */}
       <header ref={header} className="site-header public-header public-bar">
         <div className="wrap header-inner">
           <a href={siteHome} className="brand">
@@ -144,66 +130,27 @@ export function PublicHeader({
             <span className="brand-name">{siteTitle}</span>
           </a>
         </div>
-        {searchInBar && search}
-        {sections && (
-          <div className="public-context wrap">
-            {!searchInBar && identity}
-            {sections}
+        {!siteDisputeId && (
+          <div className="public-search-row">
+            <PublicSearchForm />
           </div>
         )}
+        {sections && <div className="public-context wrap">{sections}</div>}
       </header>
-      {below.some(Boolean) && (
+      {(identity || contextualReturn) && (
         <div className="site-header public-header public-subheader">
-          {below.map((item, index) => (
-            <Fragment key={index}>{item}</Fragment>
-          ))}
+          {identity && (
+            <section className="public-context wrap" aria-label="Disputa">
+              {identity}
+            </section>
+          )}
+          {contextualReturn}
         </div>
       )}
     </>
   );
 }
 
-function PublicSearchRow() {
-  const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const row = ref.current,
-      root = row?.closest("#root");
-    if (!row || !root) return;
-    let frame = 0;
-    const resize = new ResizeObserver(schedule);
-    function measure() {
-      if (!row || !root) return;
-      const target = root.querySelector<HTMLElement>(
-        ".public-main[data-standings] .standings-explorer",
-      );
-      if (target && target.getClientRects().length) {
-        resize.observe(target);
-        row.style.setProperty(
-          "--public-search-width",
-          `${target.getBoundingClientRect().width}px`,
-        );
-      } else row.style.removeProperty("--public-search-width");
-    }
-    function schedule() {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(measure);
-    }
-    const mutations = new MutationObserver(schedule);
-    mutations.observe(root, { childList: true, subtree: true });
-    resize.observe(root);
-    measure();
-    return () => {
-      cancelAnimationFrame(frame);
-      resize.disconnect();
-      mutations.disconnect();
-    };
-  }, []);
-  return (
-    <div ref={ref} className="public-search-row">
-      <PublicSearchForm />
-    </div>
-  );
-}
 function DisputeIdentity({
   disputeId,
   section,
