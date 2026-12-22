@@ -7,7 +7,8 @@ import { playerPublicFixture } from "./fixtures/player-public-browser";
 
 // Fonte menor nas tabelas públicas de estatística, para caber mais colunas
 // (solicitado em 21/12/2026). Celular: 11px em células, cabeçalhos e segunda
-// linha, como o Basketball Reference. Desktop: 12px.
+// linha, como o Basketball Reference. Desktop: 14px (2px a mais, solicitado em
+// 22/12/2026).
 const sizes = (table: Locator) =>
   table.evaluate((t) => {
     const px = (e: Element | null) =>
@@ -22,20 +23,22 @@ async function expectCompact(page: Page, table: Locator, twoLines = false) {
   await expect(table.locator("tbody tr").first()).toBeVisible();
   const mobile = page.viewportSize()!.width <= 600;
   const s = await sizes(table);
-  const size = mobile ? 11 : 12;
+  const size = mobile ? 11 : 14;
   expect(s.td).toBe(size);
   expect(s.th).toBe(size);
   if (s.sub !== null) expect(s.sub).toBe(size);
-  // Linhas acompanham a fonte (22/12/2026): uma linha de texto até 30px; duas
-  // (atleta e equipe, no celular) até 38px.
+  // Linhas acompanham a fonte (22/12/2026): uma linha de texto até 30px no
+  // celular e 32px no desktop; duas (atleta e equipe, no celular) até 38px.
   const heights = await table.evaluate((t) => ({
     head: t.querySelector("thead")!.getBoundingClientRect().height,
     rows: [...t.querySelectorAll("tbody tr")].map(
       (r) => r.getBoundingClientRect().height,
     ),
   }));
-  expect(heights.head).toBeLessThanOrEqual(31);
-  expect(Math.max(...heights.rows)).toBeLessThanOrEqual(twoLines ? 38 : 30);
+  expect(heights.head).toBeLessThanOrEqual(mobile ? 31 : 33);
+  expect(Math.max(...heights.rows)).toBeLessThanOrEqual(
+    twoLines ? (mobile ? 38 : 41) : mobile ? 30 : 32,
+  );
 }
 
 test("tabelas de atletas, equipes e jogadores da equipe usam a fonte compacta", async ({

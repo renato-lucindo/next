@@ -2,19 +2,21 @@
  * Smaller type in every public statistics table, so more columns fit on screen
  * (requested on 21/12/2026). Text outside the tables keeps the shared scale.
  * Phones: 11px in cells, headers and the jersey/team line, the size used by
- * Basketball Reference (requested on 21/12/2026). Desktop: 12px. Values are in rem, so browser zoom and the
- * user's default font still scale them. Loaded last by each public entry point.
+ * Basketball Reference (requested on 21/12/2026). Desktop: 14px, 2px more than
+ * the first compact version (requested on 22/12/2026). Values are in rem, so
+ * browser zoom and the user's default font still scale them. Loaded last by
+ * each public entry point.
  * The athlete's career records keep their own type hierarchy (ranked marks).
  */
 :root {
-  --bb-table-cell-size: 0.75rem;
-  --bb-table-head-size: 0.75rem;
-  --bb-table-sub-size: 0.75rem;
+  --bb-table-cell-size: 0.875rem;
+  --bb-table-head-size: 0.875rem;
+  --bb-table-sub-size: 0.875rem;
   /* Metric padding drops in the same proportion as the type (10px → 7.5px). */
   --bb-metric-pad-x: 0.46875rem;
-  /* Rows follow the type (requested on 22/12/2026): 35px → 27px. */
-  --bb-row-pad-y: 0.0625rem;
-  --bb-head-height: 1.75rem;
+  /* Rows follow the type (requested on 22/12/2026): 31px beside 14px text. */
+  --bb-row-pad-y: 0.1875rem;
+  --bb-head-height: 2rem;
 }
 @media (max-width: 600px) {
   :root {
@@ -26,6 +28,7 @@
     --bb-position-pad-x: 0.25rem;
     /* A little taller to touch; athlete + team rows go from 64px to 35px. */
     --bb-row-pad-y: 0.125rem;
+    --bb-head-height: 1.75rem;
   }
 }
 :is(.public-site.statistics-public, .player-page)

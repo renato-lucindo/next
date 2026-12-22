@@ -55,28 +55,22 @@ for (const width of [320, 375, 390, 430, 639, 640, 768, 1366]) {
     const search = page.locator(".public-search-row form");
     await expect(search).toHaveCount(1);
     const sections = page.locator(".dispute-navigation");
+    // A busca fica encaixada na barra, na linha da marca; as abas ficam na mesma
+    // linha no computador e na linha de baixo no celular e no tablet.
+    await expect(page.locator(".public-bar form")).toHaveCount(1);
+    const mark = (await page.locator(".public-bar .brand").boundingBox())!,
+      field = (await search.boundingBox())!,
+      tabs = (await sections.boundingBox())!;
+    expect(field.x).toBeGreaterThan(mark.x + mark.width);
+    expect(
+      Math.abs(field.y + field.height / 2 - mark.y - mark.height / 2),
+    ).toBeLessThan(2);
     if (width > 1050) {
-      await expect
-        .poll(async () => {
-          const a = (await search.boundingBox())!,
-            b = (await table.boundingBox())!;
-          return Math.max(Math.abs(a.x - b.x), Math.abs(a.width - b.width));
-        })
-        .toBeLessThan(2);
-      expect((await search.boundingBox())!.y).toBeGreaterThan(
-        (await sections.boundingBox())!.y,
-      );
-    } else {
-      // Celular e tablet: busca encaixada na barra, na linha da marca.
-      await expect(page.locator(".public-bar form")).toHaveCount(1);
-      const mark = (await page.locator(".public-bar .brand").boundingBox())!,
-        field = (await search.boundingBox())!;
-      expect(field.x).toBeGreaterThan(mark.x + mark.width);
+      expect(tabs.x).toBeGreaterThan(field.x + field.width);
       expect(
-        Math.abs(field.y + field.height / 2 - mark.y - mark.height / 2),
-      ).toBeLessThan(2);
-      expect((await sections.boundingBox())!.y).toBeGreaterThan(field.y);
-    }
+        (await page.locator(".public-bar").boundingBox())!.height,
+      ).toBeLessThan(64);
+    } else expect(tabs.y).toBeGreaterThan(field.y);
     await page.evaluate(() => {
       document.body.style.minHeight = "3000px";
       document.querySelector<HTMLElement>("#root")!.style.minHeight = "3000px";

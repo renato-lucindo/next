@@ -8,8 +8,8 @@
 :root {
   /* Sized for the compact table type (compact-tables.css): most full names fit
      on desktop; ~18 characters on phones, keeping PP% on a 390px screen. */
-  --bb-identity-width: 15rem;
-  --bb-team-width: 8.25rem;
+  --bb-identity-width: 16.5rem;
+  --bb-team-width: 9.5rem;
 }
 @media (max-width: 600px) {
   :root {
