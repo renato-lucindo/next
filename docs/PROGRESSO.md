@@ -9,7 +9,8 @@ Atualizado em 22/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-3
 - **Equipe renomeada:** nome e sigla novos chegam à busca, às listas e às estatísticas; o nome antigo continua encontrando a equipe, e a página dela não quebra.
 - **PDF:** a folha do admin sai completa em campeonato privado, e a folha pública já publicada continua disponível enquanto há correção em rascunho.
 - **Outros:** campeonato concluído ou cancelado mostra a mensagem certa; mudar a fase de jogo publicado atualiza as estatísticas; a sugestão de colocações em **Conquistas** usa a configuração atual do campeonato.
-- Migration `20261222180000_admin_public_flow_fixes`, com testes em `src/regulation/admin-public-flow-database.test.ts`. Aplicar depois da publicação do `admin`.
+- Migration `20261222184400_admin_public_flow_fixes` aplicada em `nizmasjddyrhmevvfviz` depois da publicação do `admin`, com as 19 funções conferidas por hash. Testes em `src/regulation/admin-public-flow-database.test.ts`.
+- [PR #123](https://github.com/renato-lucindo/next/pull/123), merge `04d4a6c`, CI verde (o job `design` foi repetido uma vez por uma corrida de rolagem no protótipo de estatísticas) e `admin` publicado pela `main`.
 
 ## Facilidade de uso para o operador — 22/12/2026
 
