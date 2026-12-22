@@ -2,6 +2,12 @@
 
 Atualizado em 22/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
 
+## Regulamento e grafia das posições — 22/12/2026
+
+- **Estrutura livre**: **Salvar rascunho privado** recusava qualquer estrutura com confrontos, por uma variável ambígua em `private.valid_regulation_draft`. O banco também passa a aceitar a classificação geral entre grupos (`qualificationPools`), que o site já validava.
+- Posições com grafia única: **Ala-armador** e **Ala-pivô**, na importação e como sugestão no campo **Posição** do cadastro. As formas antigas continuam aceitas em revisões já gravadas.
+- Migration `20261222131801_regulation_rules_and_positions` aplicada em `nizmasjddyrhmevvfviz` (funções conferidas por hash contra o arquivo). Teste de paridade em `src/regulation/qualification-draft-database.test.ts`.
+
 ## Altura e peso decimais e ano de nascimento no perfil — 22/12/2026
 
 - O perfil público passa a aceitar altura e peso com casa decimal, como o cadastro já aceitava (antes o perfil ficava sem revisão nem publicação).

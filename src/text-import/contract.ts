@@ -13,9 +13,9 @@ export const normalizeName = (text: string) =>
     .replace(/\s+/gu, " ");
 export const positions = [
   "Armador",
-  "Ala Armador",
+  "Ala-armador",
   "Ala",
-  "Ala Pivô",
+  "Ala-pivô",
   "Pivô",
 ] as const;
 export const playerFields = [
