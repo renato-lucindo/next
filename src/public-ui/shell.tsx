@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useLayoutEffect,
   useId,
   useRef,
@@ -15,6 +16,7 @@ import {
 import { DisputeLinks, publicDisputes, usePublicCatalog } from "./catalog";
 import { safePublicReturn, publicReturnLabel } from "./navigation";
 import { PublicSearchForm } from "./search-form";
+import { useSearchInBar } from "./use-compact-layout";
 
 import "../ui-system/theme.css";
 import "./navigation.css";
@@ -51,38 +53,91 @@ export function PublicHeader({
     "← Voltar às equipes",
     "← Voltar aos jogadores",
   ].includes(returnLabel);
+  const searchInBar = useSearchInBar();
+  const header = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const element = header.current;
+    if (!element) return;
+    const root = document.documentElement;
+    const measure = () =>
+      root.style.setProperty(
+        "--public-header-height",
+        `${element.offsetHeight}px`,
+      );
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    measure();
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--public-header-height");
+    };
+  }, []);
+  const search = !siteDisputeId && <PublicSearchRow />;
+  const contextualReturn = detail && !redundantReturn && (
+    <nav className="public-return wrap" aria-label="Retorno contextual">
+      <a href={returnHref}>{returnLabel}</a>
+    </nav>
+  );
+  const identity =
+    disputeId && section ? (
+      <DisputeIdentity
+        key={disputeId}
+        disputeId={disputeId}
+        section={section}
+        context={context}
+      />
+    ) : null;
+  const sections =
+    disputeId && section ? (
+      <DisputeSections
+        disputeId={disputeId}
+        section={section}
+        returnHref={detail && redundantReturn ? returnHref : undefined}
+      />
+    ) : null;
+  // Só a barra de navegação fica presa ao topo; o restante rola com a página.
+  // No celular e no tablet a busca faz parte da barra e a disputa vem logo abaixo dela.
+  const below = searchInBar
+    ? [
+        identity && <div className="public-context wrap">{identity}</div>,
+        contextualReturn,
+      ]
+    : [contextualReturn, search];
   return (
-    <header className="site-header public-header">
+    <>
       {previewDisputeId() && (
-        <div className="wrap" role="status">
-          Prévia de disputa de teste ·{" "}
-          <a href="/publico.html?sairPrevia=1">Sair da prévia</a>
+        <div className="public-header public-preview-notice">
+          <div className="wrap" role="status">
+            Prévia de disputa de teste ·{" "}
+            <a href="/publico.html?sairPrevia=1">Sair da prévia</a>
+          </div>
         </div>
       )}
-      <div className="wrap header-inner">
-        <a href={siteHome} className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            b.
-          </span>
-          <span>{siteTitle}</span>
-        </a>
-      </div>
-      {disputeId && section && (
-        <DisputeNavigation
-          key={disputeId}
-          disputeId={disputeId}
-          section={section}
-          context={context}
-          returnHref={detail && redundantReturn ? returnHref : undefined}
-        />
+      <header ref={header} className="site-header public-header public-bar">
+        <div className="wrap header-inner">
+          <a href={siteHome} className="brand">
+            <span className="brand-mark" aria-hidden="true">
+              b.
+            </span>
+            <span className="brand-name">{siteTitle}</span>
+          </a>
+        </div>
+        {searchInBar && search}
+        {sections && (
+          <div className="public-context wrap">
+            {!searchInBar && identity}
+            {sections}
+          </div>
+        )}
+      </header>
+      {below.some(Boolean) && (
+        <div className="site-header public-header public-subheader">
+          {below.map((item, index) => (
+            <Fragment key={index}>{item}</Fragment>
+          ))}
+        </div>
       )}
-      {detail && !redundantReturn && (
-        <nav className="public-return wrap" aria-label="Retorno contextual">
-          <a href={returnHref}>{returnLabel}</a>
-        </nav>
-      )}
-      {!siteDisputeId && <PublicSearchRow />}
-    </header>
+    </>
   );
 }
 
@@ -127,16 +182,14 @@ function PublicSearchRow() {
     </div>
   );
 }
-function DisputeNavigation({
+function DisputeIdentity({
   disputeId,
   section,
   context,
-  returnHref,
 }: {
   disputeId: string;
   section: PublicSection;
   context?: PublicContext | null;
-  returnHref?: string;
 }) {
   const catalog = usePublicCatalog(disputeId);
   const [selecting, setSelecting] = useState<
@@ -188,7 +241,7 @@ function DisputeNavigation({
     context ?? catalog.disputes[0]?.context ?? catalog.games[0]?.context;
   return (
     <div
-      className="public-context wrap"
+      className="public-context-line"
       data-choosing-dispute={selecting || undefined}
       onKeyDown={(e) => {
         if (selecting && e.key === "Escape") {
@@ -198,99 +251,107 @@ function DisputeNavigation({
         }
       }}
     >
-      <div className="public-context-line">
-        {c ? (
-          <div className="public-dispute-identity">
-            <nav
-              aria-label="Contexto da disputa"
-              className="public-dispute-breadcrumb"
-            >
-              <ol>
-                {(
-                  [
-                    ["edition", String(c.year)],
-                    ["championship", c.name],
-                    [
-                      "gender",
-                      c.gender === "masculino" ? "Masculino" : "Feminino",
-                    ],
-                  ] as const
-                ).map(([level, label]) => (
-                  <li key={level}>
-                    {!siteDisputeId ? (
-                      <button
-                        type="button"
-                        className="public-competition-trigger"
-                        aria-expanded={selecting === level}
-                        aria-controls={
-                          selecting === level ? panelId : undefined
-                        }
-                        onClick={(event) => {
-                          trigger.current = event.currentTarget;
-                          setSelecting(selecting === level ? null : level);
-                        }}
-                      >
-                        {label}
-                      </button>
-                    ) : (
-                      <span>{label}</span>
-                    )}
-                  </li>
-                ))}
-                {c.category && (
-                  <li aria-current={c.division ? undefined : "page"}>
-                    <span>{c.category}</span>
-                  </li>
-                )}
-                {c.division && (
-                  <li aria-current="page">
-                    <span>{c.division}</span>
-                  </li>
-                )}
-              </ol>
-            </nav>
-          </div>
-        ) : (
-          <p>
-            {catalog.loading
-              ? "Carregando disputa…"
-              : "Disputa sem contexto público disponível"}
-          </p>
-        )}
-        {selecting && c && (
-          <EditionDisputes
-            panelRef={panel}
-            id={panelId}
-            context={c}
-            section={section}
-            currentId={disputeId}
-            level={selecting}
-            onClose={() => {
-              setSelecting(null);
-              trigger.current?.focus();
-            }}
-          />
-        )}
-      </div>
-      <nav className="dispute-navigation" aria-label="Seções da disputa">
-        {publicSections.map((s) => (
-          <a
-            key={s.id}
-            href={
-              returnHref &&
-              ((s.id === "equipes" && returnHref.startsWith("/equipes.html")) ||
-                (s.id === "jogadores" &&
-                  returnHref.startsWith("/estatisticas.html")))
-                ? returnHref
-                : disputeLink(disputeId, s.id)
-            }
-            aria-current={s.id === section ? "page" : undefined}
+      {c ? (
+        <div className="public-dispute-identity">
+          <nav
+            aria-label="Contexto da disputa"
+            className="public-dispute-breadcrumb"
           >
-            {s.label}
-          </a>
-        ))}
-      </nav>
+            <ol>
+              {(
+                [
+                  ["edition", String(c.year)],
+                  ["championship", c.name],
+                  [
+                    "gender",
+                    c.gender === "masculino" ? "Masculino" : "Feminino",
+                  ],
+                ] as const
+              ).map(([level, label]) => (
+                <li key={level}>
+                  {!siteDisputeId ? (
+                    <button
+                      type="button"
+                      className="public-competition-trigger"
+                      aria-expanded={selecting === level}
+                      aria-controls={selecting === level ? panelId : undefined}
+                      onClick={(event) => {
+                        trigger.current = event.currentTarget;
+                        setSelecting(selecting === level ? null : level);
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ) : (
+                    <span>{label}</span>
+                  )}
+                </li>
+              ))}
+              {c.category && (
+                <li aria-current={c.division ? undefined : "page"}>
+                  <span>{c.category}</span>
+                </li>
+              )}
+              {c.division && (
+                <li aria-current="page">
+                  <span>{c.division}</span>
+                </li>
+              )}
+            </ol>
+          </nav>
+        </div>
+      ) : (
+        <p>
+          {catalog.loading
+            ? "Carregando disputa…"
+            : "Disputa sem contexto público disponível"}
+        </p>
+      )}
+      {selecting && c && (
+        <EditionDisputes
+          panelRef={panel}
+          id={panelId}
+          context={c}
+          section={section}
+          currentId={disputeId}
+          level={selecting}
+          onClose={() => {
+            setSelecting(null);
+            trigger.current?.focus();
+          }}
+        />
+      )}
     </div>
+  );
+}
+function DisputeSections({
+  disputeId,
+  section,
+  returnHref,
+}: {
+  disputeId: string;
+  section: PublicSection;
+  returnHref?: string;
+}) {
+  return (
+    <nav className="dispute-navigation" aria-label="Seções da disputa">
+      {publicSections.map((s) => (
+        <a
+          key={s.id}
+          href={
+            returnHref &&
+            ((s.id === "equipes" && returnHref.startsWith("/equipes.html")) ||
+              (s.id === "jogadores" &&
+                returnHref.startsWith("/estatisticas.html")))
+              ? returnHref
+              : disputeLink(disputeId, s.id)
+          }
+          aria-current={s.id === section ? "page" : undefined}
+        >
+          {s.label}
+        </a>
+      ))}
+    </nav>
   );
 }
 function EditionDisputes({

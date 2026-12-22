@@ -87,7 +87,7 @@
 .player-tabs-shell {
   container-type: inline-size;
   position: sticky;
-  top: 0;
+  top: var(--public-bar-height, 0px);
   padding: 0.375rem;
   border: 1px solid var(--bb-line);
   border-radius: var(--bb-radius) var(--bb-radius) 0 0;
@@ -127,7 +127,7 @@
   border: 1px solid var(--bb-line);
   border-block-width: 0;
   background: var(--bb-surface);
-  scroll-margin-top: 4rem;
+  scroll-margin-top: calc(var(--public-bar-height, 0px) + 4rem);
 }
 .player-tab-panel[hidden] {
   display: none;

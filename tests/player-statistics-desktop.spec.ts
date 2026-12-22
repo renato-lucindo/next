@@ -12,7 +12,7 @@ for (const width of [1366, 1920]) {
     await expect(page.locator(".statistics-table tbody tr")).toHaveCount(
       f.pageRowCount,
     );
-    await expect(page.getByRole("status")).toContainText("Página 1 de 2");
+    await expect(page.getByRole("status")).toContainText("Página 1 de 3");
     const geometry = await page
       .locator(".statistics-table-wrap")
       .evaluate((el) => {
@@ -97,9 +97,13 @@ test("súmula desktop: colunas reduzidas, paginação e estados vazios não alar
     path: `.preview-artifacts/desktop-centered-reduced-${test.info().project.name}.png`,
     fullPage: true,
   });
-  await page
-    .getByRole("button", { name: "Próxima página", exact: true })
-    .click();
+  const next = page.getByRole("button", {
+    name: "Próxima página",
+    exact: true,
+  });
+  await next.click();
+  await expect(page.getByRole("status")).toContainText("Página 2 de 3");
+  await next.click();
   await expect(page.locator(".statistics-table tbody tr")).toHaveCount(10);
   await page
     .getByRole("searchbox", { name: "Buscar atleta ou equipe" })

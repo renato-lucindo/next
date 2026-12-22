@@ -54,16 +54,38 @@ for (const width of [320, 375, 390, 430, 639, 640, 768, 1366]) {
     ).toHaveCount(0);
     const search = page.locator(".public-search-row form");
     await expect(search).toHaveCount(1);
+    const sections = page.locator(".dispute-navigation");
+    if (width > 1050) {
+      await expect
+        .poll(async () => {
+          const a = (await search.boundingBox())!,
+            b = (await table.boundingBox())!;
+          return Math.max(Math.abs(a.x - b.x), Math.abs(a.width - b.width));
+        })
+        .toBeLessThan(2);
+      expect((await search.boundingBox())!.y).toBeGreaterThan(
+        (await sections.boundingBox())!.y,
+      );
+    } else {
+      // Celular e tablet: busca encaixada na barra, na linha da marca.
+      await expect(page.locator(".public-bar form")).toHaveCount(1);
+      const mark = (await page.locator(".public-bar .brand").boundingBox())!,
+        field = (await search.boundingBox())!;
+      expect(field.x).toBeGreaterThan(mark.x + mark.width);
+      expect(
+        Math.abs(field.y + field.height / 2 - mark.y - mark.height / 2),
+      ).toBeLessThan(2);
+      expect((await sections.boundingBox())!.y).toBeGreaterThan(field.y);
+    }
+    await page.evaluate(() => {
+      document.body.style.minHeight = "3000px";
+      document.querySelector<HTMLElement>("#root")!.style.minHeight = "3000px";
+      scrollTo(0, 400);
+    });
     await expect
-      .poll(async () => {
-        const a = (await search.boundingBox())!,
-          b = (await table.boundingBox())!;
-        return Math.max(Math.abs(a.x - b.x), Math.abs(a.width - b.width));
-      })
-      .toBeLessThan(2);
-    expect((await search.boundingBox())!.y).toBeGreaterThan(
-      (await page.locator(".dispute-navigation").boundingBox())!.y,
-    );
+      .poll(async () => (await page.locator(".public-bar").boundingBox())!.y)
+      .toBe(0);
+    await page.evaluate(() => scrollTo(0, 0));
     if ([320, 390, 1366].includes(width))
       await page.screenshot({
         path: info.outputPath(`classificacao-${width}.png`),

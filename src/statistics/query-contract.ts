@@ -28,7 +28,7 @@ export interface StatisticsQuery {
     value: number;
   }[];
   page: number;
-  pageSize: 20 | 30 | 100;
+  pageSize: 20 | 30 | 50 | 100;
   compare: string[];
   preset: "essentials" | "simple" | "all" | "custom";
   /** Remembered preference: MIN is hidden, not removed, in per-30. */
@@ -186,9 +186,11 @@ export function parseStatisticsQuery(
     pageSize:
       params.get("pageSize") === "100"
         ? 100
-        : params.get("pageSize") === "30"
-          ? 30
-          : 20,
+        : params.get("pageSize") === "50"
+          ? 50
+          : params.get("pageSize") === "30"
+            ? 30
+            : 20,
     compare: unique(
       (params.get("compare") ?? "").split(",").flatMap(uuid),
     ).slice(0, 2),

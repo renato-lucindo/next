@@ -1,7 +1,8 @@
-/* Sem altura própria: a cópia do cabeçalho flutua sobre a tabela, no topo da tela. */
+/* Sem altura própria: a cópia do cabeçalho flutua sobre a tabela, no topo da tela,
+   abaixo da barra de navegação do site. */
 .pinned-table-head {
   position: sticky;
-  top: 0;
+  top: var(--public-bar-height, 0px);
   z-index: 13;
   height: 0;
 }
@@ -20,5 +21,5 @@
 }
 /* O foco pelo teclado não fica escondido atrás do cabeçalho preso. */
 .scrollable-table tbody :is(a, button, input) {
-  scroll-margin-top: 3rem;
+  scroll-margin-top: calc(var(--public-bar-height, 0px) + 3rem);
 }

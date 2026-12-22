@@ -52,7 +52,13 @@ for (const width of [320, 390]) {
           );
         const own = cells(el);
         return {
-          top: copy.getBoundingClientRect().top,
+          // Encostado na barra de navegação, que também fica presa.
+          gap:
+            copy.getBoundingClientRect().top -
+            document.querySelector(".public-bar")!.getBoundingClientRect()
+              .bottom,
+          bar: document.querySelector(".public-bar")!.getBoundingClientRect()
+            .top,
           shift: Math.max(
             ...cells(copy).flatMap((cell, index) => [
               Math.abs(cell.left - own[index]!.left),
@@ -62,7 +68,8 @@ for (const width of [320, 390]) {
           overflow: document.documentElement.scrollWidth > innerWidth,
         };
       });
-      expect(geometry.top).toBe(0);
+      expect(geometry.bar).toBe(0);
+      expect(Math.abs(geometry.gap)).toBeLessThanOrEqual(1);
       expect(geometry.shift).toBeLessThanOrEqual(1);
       expect(geometry.overflow).toBe(false);
     }

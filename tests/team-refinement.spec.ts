@@ -164,9 +164,14 @@ test("Equipes: largura intrínseca, sticky, barra superior e bordas", async ({
         .querySelector(".pinned-table-head-box")!
         .getBoundingClientRect(),
       name = el.querySelector('tbody th[scope="row"]')!.getBoundingClientRect();
-    return { top: p.top, left: name.left - r.left };
+    return {
+      gap:
+        p.top -
+        document.querySelector(".public-bar")!.getBoundingClientRect().bottom,
+      left: name.left - r.left,
+    };
   });
-  expect(sticky.top).toBe(0);
+  expect(Math.abs(sticky.gap)).toBeLessThanOrEqual(1);
   expect(Math.abs(sticky.left)).toBeLessThanOrEqual(2);
   const top = page.locator(".team-list-explorer .scrollable-table-top");
   await expect

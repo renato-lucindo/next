@@ -323,7 +323,7 @@ test("súmula:100linhas, paginação antes da legenda e controles sem formulári
   );
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: /^Colunas ·/ })).toBeFocused();
-  expect(f.state.queries.every((q) => q.get("pageSize") === "100")).toBe(true);
+  expect(f.state.queries.every((q) => q.get("pageSize") === "50")).toBe(true);
 });
 
 test("rótulos PP% e5F coincidem no cabeçalho, tooltip e legenda", async ({
