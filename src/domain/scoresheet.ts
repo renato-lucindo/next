@@ -22,6 +22,8 @@ export const eventSchema = z.object({
   actorId: z.uuid().optional(),
   successorId: z.uuid().optional(),
   playerRosterEntryId: z.uuid().optional(),
+  // The linked bench penalty (B2) was cancelled by an equal one (BC).
+  penaltyCancelled: z.literal(true).optional(),
 });
 export type Entry = z.infer<typeof eventSchema>;
 export const teamStaffSchema = z.object({
@@ -55,14 +57,14 @@ export function sameSheetDocument(left: Sheet, right: Sheet): boolean {
   return comparable(left) === comparable(right);
 }
 export type Foul = {
-  kind: "P" | "T" | "U" | "D" | "B" | "C";
+  kind: "P" | "T" | "U" | "D" | "B" | "C" | "F";
   freeThrows: number;
   compensated: boolean;
 };
 
 export function parseFoul(code: string, target: string): Foul | null {
   const value = code.trim().toUpperCase();
-  const match = /^([PTUDBC])([123C]?)$/.exec(value);
+  const match = /^([PTUDBCF])([123C]?)$/.exec(value);
   if (!match) return null;
   const kind = match[1] as Foul["kind"];
   const suffix = match[2] ?? "";
@@ -70,9 +72,9 @@ export function parseFoul(code: string, target: string): Foul | null {
     target === "B"
       ? kind !== "B"
       : target === "C"
-        ? !["B", "C", "D"].includes(kind)
+        ? !["B", "C", "D", "F"].includes(kind)
         : target === "AT"
-          ? kind !== "D"
+          ? !["D", "F"].includes(kind)
           : ["B", "C"].includes(kind)
   )
     return null;
@@ -80,12 +82,64 @@ export function parseFoul(code: string, target: string): Foul | null {
   if ((kind === "T" || kind === "C") && !["1", "C"].includes(suffix))
     return null;
   if (kind === "B" && !["1", "2", "C"].includes(suffix)) return null;
+  // Fighting (FIBA art. 39): F left the bench, F2 took part, FC compensated.
+  if (kind === "F" && !["", "2", "C"].includes(suffix)) return null;
   return {
     kind,
     freeThrows: suffix === "C" ? 0 : Number(suffix || 0),
     compensated: suffix === "C",
   };
 }
+
+export const isFight = (code: string): boolean =>
+  /^F[2C]?$/.test(code.trim().toUpperCase());
+
+/** Code written on the scoresheet for a fighting disqualification. */
+export function fightMark(
+  code: string,
+  target: string,
+  cancelled: boolean,
+): string {
+  const suffix = code.trim().toUpperCase().slice(1);
+  // The head coach takes a single D2, which already includes the bench penalty.
+  if (target === "C") return cancelled || suffix === "C" ? "DC" : "D2";
+  return `D${suffix}`;
+}
+
+export interface FightIncident {
+  /** The head coach was disqualified: his D2 replaces the bench B2. */
+  coach: boolean;
+  cancelled: boolean;
+}
+/**
+ * One incident per team and period (art. 39.3.1: a single technical foul,
+ * whatever the number of people disqualified). When both teams have one, the
+ * equal penalties cancel each other (art. 42.2.3).
+ */
+export function fightIncidents(
+  events: Pick<
+    Entry,
+    "side" | "period" | "target" | "code" | "penaltyCancelled"
+  >[],
+): Map<string, FightIncident> {
+  const incidents = new Map<string, FightIncident>();
+  for (const e of events) {
+    if (e.target === "TO" || !isFight(e.code)) continue;
+    const key = fightKey(e);
+    const incident = incidents.get(key) ?? { coach: false, cancelled: false };
+    if (e.target === "C") incident.coach = true;
+    if (e.penaltyCancelled) incident.cancelled = true;
+    incidents.set(key, incident);
+  }
+  for (const [key, incident] of incidents) {
+    const [side, period] = key.split(":");
+    if (incidents.has(`${side === "home" ? "away" : "home"}:${period}`))
+      incident.cancelled = true;
+  }
+  return incidents;
+}
+export const fightKey = (e: Pick<Entry, "side" | "period">): string =>
+  `${e.side}:${e.period}`;
 
 export function periodLabel(period: number): string {
   return period <= 4 ? `Q${period}` : `PR${period - 4}`;
@@ -119,14 +173,39 @@ export interface TeamTotal {
   coachStatus: "eligible" | "GD" | "D";
   activeCoachId?: string | null;
   staffPeople?: Record<string, StaffPersonTotal>;
+  /** B2/BC charged to the coach as a consequence of someone else's D. */
+  benchPenalties?: BenchPenalty[];
   foulsByPeriod: number[];
+}
+export type BenchCause = "assistant" | "excluded" | "fight";
+export interface BenchPenalty {
+  eventId: string;
+  actorId: string;
+  period: number;
+  code: "B2" | "BC";
+  cause: BenchCause;
 }
 export interface StaffPersonTotal {
   b: number;
   c: number;
+  /** Linked B2/BC: count towards the game disqualification (art. 40.5). */
+  bench: number;
   status: "eligible" | "GD" | "D";
-  marks: { id: string; code: string; period: number; consequence?: boolean }[];
+  marks: {
+    id: string;
+    code: string;
+    period: number;
+    consequence?: BenchCause;
+    fight?: boolean;
+  }[];
 }
+const staffPerson = (): StaffPersonTotal => ({
+  b: 0,
+  c: 0,
+  bench: 0,
+  status: "eligible",
+  marks: [],
+});
 export type ActionProgress = {
   event: Entry;
   teamPoints: number;
@@ -137,6 +216,8 @@ export type ActionProgress = {
 export function aggregate(
   sheet: Sheet,
   onAction?: (progress: ActionProgress) => void,
+  /** Incident about to receive the head coach's own disqualification. */
+  pendingCoachFight?: string,
 ) {
   const players: PlayerTotal[] = sheet.roster.map((s) => ({
     ...s,
@@ -181,9 +262,9 @@ export function aggregate(
       assignments[side] = { captain, coach, assistant: staff.assistantName };
       const people: Record<string, StaffPersonTotal> = {};
       for (const personId of [coach, staff.assistantName, captain])
-        if (personId && !people[personId])
-          people[personId] = { b: 0, c: 0, status: "eligible", marks: [] };
+        if (personId && !people[personId]) people[personId] = staffPerson();
       teams[side].staffPeople = people;
+      teams[side].benchPenalties = [];
       teams[side].activeCoachId = coach || null;
     }
   }
@@ -241,6 +322,14 @@ export function aggregate(
     errors.push("Atleta duplicado.");
   if (new Set(sheet.events.map((e) => e.id)).size !== sheet.events.length)
     errors.push("Lançamento duplicado.");
+  const incidents = fightIncidents(sheet.events);
+  if (pendingCoachFight)
+    incidents.set(pendingCoachFight, {
+      cancelled: false,
+      ...incidents.get(pendingCoachFight),
+      coach: true,
+    });
+  const chargedFights = new Set<string>();
   const timeouts = {
     home: { first: 0, second: 0, late: 0, extra: {} as Record<number, number> },
     away: { first: 0, second: 0, late: 0, extra: {} as Record<number, number> },
@@ -300,11 +389,13 @@ export function aggregate(
       });
       continue;
     }
-    if (
-      player &&
-      !sheet.roster.find((s) => s.rosterEntryId === player.rosterEntryId)
-        ?.played
-    )
+    const fight = isFight(event.code);
+    const played =
+      !!player &&
+      !!sheet.roster.find((s) => s.rosterEntryId === player.rosterEntryId)
+        ?.played;
+    // Leaving the bench in a fight does not mean having entered the game.
+    if (player && !played && !fight)
       errors.push(
         `Marque a participação de #${player.jersey} da equipe ${event.side === "home" ? "A" : "B"} antes de lançar pontos ou faltas.`,
       );
@@ -336,6 +427,12 @@ export function aggregate(
       continue;
     }
     const foul = parseFoul(event.code, event.target);
+    if (fight && !identified) {
+      errors.push(
+        "F, F2 e FC só podem ser lançadas em súmulas do formato atual.",
+      );
+      continue;
+    }
     if (
       !foul ||
       (!identified &&
@@ -344,22 +441,43 @@ export function aggregate(
       errors.push(`Código inválido: ${event.code}.`);
       continue;
     }
-    if (player) {
-      if (player.status !== "eligible") {
+    // An excluded player (5 fouls) may still be disqualified on the bench.
+    const excludedD =
+      identified && player?.status === "excluded" && foul.kind === "D";
+    if (player && player.status !== "eligible") {
+      if (!excludedD && !(fight && player.status === "excluded")) {
         errors.push(`Há falta posterior à exclusão de #${player.jersey}.`);
         continue;
       }
     }
-    own.freeConceded += foul.freeThrows;
-    opponent.freeTaken += foul.freeThrows;
+    const incident = fight ? incidents.get(fightKey(event)) : undefined;
+    const chargeFight =
+      !!incident &&
+      !incident.coach &&
+      !chargedFights.has(fightKey(event)) &&
+      !!chargedFights.add(fightKey(event));
+    const penaltyCancelled =
+      incident?.cancelled ?? (!!event.penaltyCancelled || foul.compensated);
+    let freeThrows = foul.freeThrows;
+    if (fight && event.target === "C")
+      freeThrows =
+        fightMark(event.code, "C", penaltyCancelled) === "DC" ? 0 : 2;
+    else if (chargeFight) freeThrows += penaltyCancelled ? 0 : 2;
+    // A single penalty: the D of the excluded player is charged as the B2.
+    else if (excludedD) freeThrows = penaltyCancelled ? 0 : 2;
+    else if (event.target === "AT" && event.penaltyCancelled) freeThrows = 0;
+    own.freeConceded += freeThrows;
+    opponent.freeTaken += freeThrows;
     if (player) {
-      player.fouls++;
-      own.foulsByPeriod[event.period - 1] =
-        (own.foulsByPeriod[event.period - 1] ?? 0) + 1;
+      if (played) player.fouls++;
+      // Bench and fighting disqualifications are not team fouls.
+      if (!fight && !excludedD)
+        own.foulsByPeriod[event.period - 1] =
+          (own.foulsByPeriod[event.period - 1] ?? 0) + 1;
       if (foul.kind === "T") player.technical++;
       if (foul.kind === "U") player.unsportsmanlike++;
       player.status =
-        foul.kind === "D"
+        foul.kind === "D" || fight
           ? "D"
           : player.technical + player.unsportsmanlike >= 2
             ? "GD"
@@ -386,6 +504,29 @@ export function aggregate(
         errors.push("Identidade do técnico inválida.");
         continue;
       }
+      const chargeBench = (cause: BenchCause) => {
+        const code = penaltyCancelled ? "BC" : "B2";
+        activeState.bench++;
+        activeState.marks.push({
+          id: event.id,
+          code,
+          period: event.period,
+          consequence: cause,
+        });
+        own.benchPenalties?.push({
+          eventId: event.id,
+          actorId: active,
+          period: event.period,
+          code,
+          cause,
+        });
+      };
+      // The assistant who took over in this same incident keeps the own D.
+      const actingAssistant =
+        event.target === "AT" &&
+        assignment.assistant === active &&
+        !!incident &&
+        !chargeFight;
       const staffEvent =
         event.target === "C" || event.target === "AT" || event.target === "B";
       if (event.target === "B")
@@ -399,13 +540,14 @@ export function aggregate(
           event.actorId !== expected ||
           !people[expected] ||
           (event.target === "AT" &&
-            (expected === active || people[expected].status !== "eligible"))
+            ((expected === active && !actingAssistant) ||
+              people[expected].status !== "eligible"))
         )
           errors.push(
             "Autoria incompatível com o técnico ou assistente responsável.",
           );
-        if (event.target === "AT" && foul.kind !== "D")
-          errors.push("O assistente recebe apenas D.");
+        if (event.target === "AT" && foul.kind !== "D" && !fight)
+          errors.push("O assistente recebe apenas D ou F.");
         if (event.target === "C" && foul.kind === "B" && event.code === "B2")
           errors.push(
             "B2 é consequência vinculada à desqualificação do assistente.",
@@ -414,29 +556,30 @@ export function aggregate(
         if (recipient) {
           recipient.marks.push({
             id: event.id,
-            code: event.code,
+            code: fight
+              ? fightMark(event.code, event.target, penaltyCancelled)
+              : event.code,
             period: event.period,
+            ...(fight ? { fight } : {}),
           });
           if (event.target === "AT") {
             recipient.status = "D";
-            activeState.marks.push({
-              id: event.id,
-              code: "B2",
-              period: event.period,
-              consequence: true,
-            });
+            if (!fight) chargeBench("assistant");
           } else {
             if (foul.kind === "C") recipient.c++;
             if (foul.kind === "B" && event.code !== "B2") recipient.b++;
-            if (foul.kind === "D") recipient.status = "D";
-            if (
-              recipient.status !== "D" &&
-              (recipient.c >= 2 || recipient.c + recipient.b >= 3)
-            )
-              recipient.status = "GD";
+            if (foul.kind === "D" || fight) recipient.status = "D";
           }
         }
       }
+      if (chargeFight) chargeBench("fight");
+      else if (excludedD) chargeBench("excluded");
+      const technicals = activeState.b + activeState.bench;
+      if (
+        activeState.status !== "D" &&
+        (activeState.c >= 2 || activeState.c + technicals >= 3)
+      )
+        activeState.status = "GD";
       const coachPlayer = players.find(
         (p) => p.side === event.side && p.actorId === active,
       );
@@ -451,7 +594,7 @@ export function aggregate(
         activeState.status !== "D" &&
         coachPlayer &&
         coachPlayer.technical + coachPlayer.unsportsmanlike > 0 &&
-        (activeState.c > 0 || activeState.b >= 2)
+        (activeState.c > 0 || technicals >= 2)
       )
         activeState.status = "GD";
       if (coachPlayer && activeState.status !== "eligible")
@@ -490,8 +633,7 @@ export function aggregate(
             "Indique explicitamente outro atleta elegível para assumir como técnico.",
           );
         else {
-          if (!people[successor])
-            people[successor] = { b: 0, c: 0, status: "eligible", marks: [] };
+          if (!people[successor]) people[successor] = staffPerson();
           own.activeCoachId = successor;
         }
       } else if (event.successorId)

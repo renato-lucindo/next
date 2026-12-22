@@ -1,9 +1,9 @@
-import { aggregate, type Side } from "../domain/scoresheet";
+import { aggregate, fightKey, isFight, type Side } from "../domain/scoresheet";
 import { toEngineSheet, type PersistedSheet } from "./sheet-contract";
 
 type Action = Pick<
   PersistedSheet["events"][number],
-  "side" | "period" | "target" | "code"
+  "side" | "period" | "target" | "code" | "penaltyCancelled"
 >;
 
 /** Resolve the responsible person at the event's chronological position. */
@@ -44,7 +44,15 @@ export function authorAction(
       i !== index &&
       (e.period < action.period || (e.period === action.period && i < index)),
   );
-  const { teams, errors } = aggregate(toEngineSheet({ ...d, events: prior }));
+  // The coach's own D replaces the bench B2 of the same fight, so the prior
+  // state must be read without that B2 (it could have changed the coach).
+  const { teams, errors } = aggregate(
+    toEngineSheet({ ...d, events: prior }),
+    undefined,
+    action.target === "C" && isFight(action.code)
+      ? fightKey(action)
+      : undefined,
+  );
   if (errors.length) throw Error(errors[0]);
   const staffTarget = action.target === "C" || action.target === "AT";
   const actorId =

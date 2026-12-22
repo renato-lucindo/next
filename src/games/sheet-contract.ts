@@ -44,6 +44,11 @@ export const persistedSheetSchema = z
     const fail = (message: string) => ctx.addIssue({ code: "custom", message });
     for (const event of d.events) {
       if (
+        event.penaltyCancelled &&
+        (d.formatVersion !== 2 || !/^[DF]/u.test(event.code))
+      )
+        fail("Só a penalidade de uma desqualificação pode ser compensada.");
+      if (
         (!d.formatVersion && (event.actorId || event.successorId)) ||
         (d.formatVersion === 2 &&
           event.actorId &&

@@ -29,6 +29,12 @@ const foulLabels: Record<Foul["kind"], string> = {
   D: "Falta desqualificante",
   B: "Falta de banco",
   C: "Falta do técnico",
+  F: "Briga",
+};
+const fightLabels: Record<string, string> = {
+  F: "Briga: saiu do banco",
+  F2: "Briga: participou",
+  FC: "Briga: participou, compensada",
 };
 
 function actionLabel({ annotation, event, kind }: AnnotatedAction) {
@@ -42,7 +48,9 @@ function actionLabel({ annotation, event, kind }: AnnotatedAction) {
   const description =
     event.code.toUpperCase() === "B2"
       ? "Desqualificante no banco"
-      : foulLabels[foul.kind];
+      : foul.kind === "F"
+        ? fightLabels[event.code.toUpperCase()]
+        : foulLabels[foul.kind];
   return annotation.replace(/^\S+/u, (code) => `${code} - ${description}`);
 }
 

@@ -137,3 +137,69 @@ describe("identified game staff and atomic bench disqualification", () => {
     expect(() => validatePersistedSheet(d)).toThrow(/autoria/i);
   });
 });
+
+describe("fighting (FIBA art. 39)", () => {
+  const home = (d: ReturnType<typeof document>) =>
+    aggregate(toEngineSheet(validatePersistedSheet(d))).teams.home;
+
+  it("disqualifies the coach on the third technical and hands over to the assistant", () => {
+    const d = document();
+    d.events = [
+      action(1, "C", "B1", id(1)),
+      action(2, "C", "B1", id(1)),
+      action(3, "0", "F"),
+      action(4, "1", "F2"),
+    ];
+    const team = home(d);
+    expect(team.staffPeople?.[id(1)]?.status).toBe("GD");
+    expect(team.activeCoachId).toBe(id(2));
+    expect(team.benchPenalties).toMatchObject([
+      { code: "B2", cause: "fight", actorId: id(1) },
+    ]);
+    // B1 + B1 + a single B2 + the F2 of who took part.
+    expect(team.freeConceded).toBe(6);
+    expect(team.foulsByPeriod[0]).toBe(0);
+  });
+
+  it("keeps the coach in the game after a single incident, however many leave", () => {
+    const d = document();
+    d.events = [action(1, "0", "F"), action(2, "1", "F")];
+    const team = home(d);
+    expect(team.activeCoachId).toBe(id(1));
+    expect(team.staffPeople?.[id(1)]?.bench).toBe(1);
+    expect(team.freeConceded).toBe(2);
+  });
+
+  it("removes the B2 with the last fight and honours a manual compensation", () => {
+    const d = document();
+    d.events = [{ ...action(1, "0", "F"), penaltyCancelled: true }];
+    expect(home(d).benchPenalties).toMatchObject([{ code: "BC" }]);
+    expect(home(d).freeConceded).toBe(0);
+    d.events = [];
+    expect(home(d).benchPenalties).toEqual([]);
+    d.events = [{ ...action(1, "0", "P"), penaltyCancelled: true }];
+    expect(() => validatePersistedSheet(d)).toThrow(/compensada/i);
+  });
+
+  it("does not require participation and refuses the codes in the older format", () => {
+    const d = document();
+    d.participants[1].played = false;
+    d.events = [action(1, d.participants[1].jersey, "F2")];
+    const totals = aggregate(toEngineSheet(validatePersistedSheet(d)));
+    expect(totals.players[1]).toMatchObject({ fouls: 0, status: "D" });
+    expect(() =>
+      validatePersistedSheet({ ...d, formatVersion: undefined }),
+    ).toThrow(/formato atual/i);
+  });
+
+  it("still refuses any other foul after the fifth", () => {
+    const d = document();
+    const five = Array.from({ length: 5 }, (_, i) => action(i + 1, "1", "P"));
+    d.events = [...five, action(6, "1", "D")];
+    expect(home(d).benchPenalties).toMatchObject([{ cause: "excluded" }]);
+    d.events = [...five, action(6, "1", "P")];
+    expect(() => validatePersistedSheet(d)).toThrow(/posterior à exclusão/i);
+    d.events = [...five, action(6, "1", "F"), action(7, "1", "F")];
+    expect(() => validatePersistedSheet(d)).toThrow(/posterior à exclusão/i);
+  });
+});

@@ -584,6 +584,17 @@
   width: 100%;
   min-height: 2.25rem;
 }
+.sheet-edit-dialog .sheet-edit-fields .sheet-penalty-choice {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 0.5rem;
+}
+.sheet-edit-dialog .sheet-edit-fields .sheet-penalty-choice input {
+  width: 1.125rem;
+  min-height: 1.125rem;
+  margin: 0;
+}
 .sheet-edit-dialog .competition-actions {
   justify-content: flex-end;
   gap: 0.5rem;

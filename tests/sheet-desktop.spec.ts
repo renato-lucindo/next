@@ -595,6 +595,66 @@ test.describe("desktop scoresheet MVP", () => {
     );
   });
 
+  test("a fight fills the F spaces and charges a single B2 that can be compensated", async ({
+    page,
+  }) => {
+    const f = await desktopSheetFixture(page, 11, true);
+    await openDesktopSheet(page);
+    await chooseFive(page);
+    await page.getByLabel("Técnico A", { exact: true }).selectOption(tid(301));
+    await page
+      .getByRole("button", { name: "Concluir preparação e lançar ações" })
+      .click();
+    const add = async (target: string, code: string) => {
+      await page.getByLabel("Equipe da ação").selectOption("home");
+      await page.getByLabel("Camisa ou alvo").fill(target);
+      await page.keyboard.press("Enter");
+      await page.getByLabel("Ação", { exact: true }).fill(code);
+      await page.keyboard.press("Enter");
+    };
+    for (let i = 0; i < 5; i++) await add("1", "P");
+    await add("1", "F2");
+    await add("9", "f");
+    const card = page.locator(".sheet-launch-teams .sheet-team-card").first();
+    const row = (name: string) =>
+      card
+        .getByRole("row")
+        .filter({ has: page.getByText(name, { exact: true }) });
+    await expect(row("Jogador A 1").locator(".sheet-player-state")).toHaveText(
+      "D2F",
+    );
+    await expect(row("Jogador A 9").locator(".sheet-foul-cell")).toHaveText([
+      "D",
+      "F",
+      "F",
+      "F",
+      "F",
+    ]);
+    // Leaving the bench does not mean having entered the game.
+    await expect(
+      page.getByLabel("Entrou Jogador A 9", { exact: true }),
+    ).not.toBeChecked();
+    const marks = card.locator(".sheet-coach-fouls .sheet-foul-mark");
+    await expect(marks).toHaveText(["B2"]);
+    await page.getByRole("button", { name: "Editar ação 7" }).click();
+    const dialog = page.getByRole("dialog", { name: "Editar ação da súmula" });
+    await dialog.getByLabel(/Penalidade do técnico compensada/u).check();
+    await dialog.getByRole("button", { name: "Salvar edição da ação" }).click();
+    await expect(marks).toHaveText(["Bc"]);
+    await page.getByRole("button", { name: "Salvar rascunho" }).click();
+    await expect
+      .poll(() =>
+        f
+          .snapshot()
+          ?.document.events.slice(5)
+          .map((e) => [e.target, e.code, e.penaltyCancelled]),
+      )
+      .toEqual([
+        ["1", "F2", true],
+        ["9", "F", true],
+      ]);
+  });
+
   test("a disqualified coach passes the role to the assistant without transferring prior fouls", async ({
     page,
   }) => {
