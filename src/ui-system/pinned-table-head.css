@@ -1,0 +1,24 @@
+/* Sem altura própria: a cópia do cabeçalho flutua sobre a tabela, no topo da tela. */
+.pinned-table-head {
+  position: sticky;
+  top: 0;
+  z-index: 13;
+  height: 0;
+}
+.pinned-table-head-box {
+  position: absolute;
+  top: 0;
+  /* Ao girar a tela ou ampliar, não passa da largura da página nem por um instante. */
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior: none auto;
+  scrollbar-width: none;
+}
+.pinned-table-head-box::-webkit-scrollbar {
+  display: none;
+}
+/* O foco pelo teclado não fica escondido atrás do cabeçalho preso. */
+.scrollable-table tbody :is(a, button, input) {
+  scroll-margin-top: 3rem;
+}

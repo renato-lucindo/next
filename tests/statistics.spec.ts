@@ -630,7 +630,7 @@ test("filtro em edição resiste à confirmação tardia da navegação de busca
 });
 
 for (const width of [320, 390, 639, 640, 1366, 1920]) {
-  test(`controles uniformes e100jogadores na rolagem em${width}px`, async ({
+  test(`controles uniformes e100jogadores na rolagem da página em${width}px`, async ({
     page,
   }, info) => {
     const f = await statisticsBrowserFixture(page, { largeList: true });
@@ -690,8 +690,9 @@ for (const width of [320, 390, 639, 640, 1366, 1920]) {
       name: "Tabela estatística rolável",
       exact: true,
     });
+    // Na vertical a tabela segue a página; por dentro só rola para os lados.
     expect(await region.evaluate((e) => e.scrollHeight > e.clientHeight)).toBe(
-      true,
+      false,
     );
     expect(
       await page.evaluate(
