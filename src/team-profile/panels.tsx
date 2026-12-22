@@ -5,6 +5,7 @@ import {
   metricColumnStyle,
 } from "../ui-system/metric-layout";
 import { ActiveFilters, FilterPanel } from "../ui-system/filter-panel";
+import { CompactSelect } from "../ui-system/compact-select";
 import type {
   FilterPanelPatch,
   FilterPanelState,
@@ -17,6 +18,7 @@ import { api, ApiFailure } from "../competition/api";
 import { ColumnPicker } from "../statistics/reference/column-picker";
 import {
   ScoresheetStatisticsTable,
+  conditionMetric,
   referenceMetric,
 } from "../statistics/reference/scoresheet-statistics-table";
 import { statisticsPageSchema } from "../statistics/page-contract";
@@ -170,22 +172,21 @@ function ScopeSelect({
   value,
   onChange,
 }: {
-  value: string;
+  value: "all" | "regular" | "playoffs";
   onChange: (scope: "all" | "regular" | "playoffs") => void;
 }) {
   return (
     <label className="bb-query-field">
       <span className="bb-query-label">Fase</span>
-      <select
+      <CompactSelect
         value={value}
-        onChange={(e) =>
-          onChange(e.target.value as "all" | "regular" | "playoffs")
-        }
-      >
-        <option value="all">Todas as fases</option>
-        <option value="regular">Classificatória</option>
-        <option value="playoffs">Eliminatórias</option>
-      </select>
+        options={[
+          ["all", "Todas as fases"],
+          ["regular", "Classificatória"],
+          ["playoffs", "Eliminatórias"],
+        ]}
+        onChange={onChange}
+      />
     </label>
   );
 }
@@ -236,34 +237,16 @@ export function PlayersPanel({
     : [];
   const update = (patch: Partial<StatisticsQuery>) =>
     change(serializeStatisticsQuery({ ...q, ...patch }).toString());
-  const isMinimum = (f: StatisticsQuery["filters"][number]) =>
-    f.metric === "games" && f.operator === ">=";
-  const minimumGames = q.filters.find(isMinimum)?.value ?? 0;
   const panelState: FilterPanelState<StatisticsMetric> = {
     scope: q.scope,
     ...(data?.hasKnownStarters || q.role !== "all" ? { role: q.role } : {}),
-    minimumGames,
-    conditions: q.filters.filter((f) => !isMinimum(f)),
+    conditions: q.filters,
   };
   function applyFilters(patch: FilterPanelPatch<StatisticsMetric>) {
     const next: Partial<StatisticsQuery> = { page: 1 };
     if (patch.scope) next.scope = patch.scope;
     if (patch.role) next.role = patch.role;
-    if (patch.minimumGames !== undefined || patch.conditions) {
-      const minimum = patch.minimumGames ?? minimumGames;
-      next.filters = [
-        ...(minimum
-          ? [
-              {
-                metric: "games" as const,
-                operator: ">=" as const,
-                value: minimum,
-              },
-            ]
-          : []),
-        ...(patch.conditions ?? panelState.conditions),
-      ].slice(0, 5);
-    }
+    if (patch.conditions) next.filters = patch.conditions;
     update(next);
   }
   return (
@@ -280,10 +263,7 @@ export function PlayersPanel({
         </label>
         <FilterPanel
           state={panelState}
-          // J/T is not a condition: "Mínimo de jogos" already filters by games.
-          metrics={available
-            .filter((key) => key !== "games")
-            .map((key) => ({ key, ...referenceMetric(key) }))}
+          metrics={available.map((key) => ({ key, ...conditionMetric(key) }))}
           onChange={applyFilters}
         />
         <ColumnPicker
@@ -304,7 +284,7 @@ export function PlayersPanel({
       </div>
       <ActiveFilters
         state={panelState}
-        metricLabel={(key) => referenceMetric(key).label}
+        metricLabel={(key) => conditionMetric(key).label}
         onChange={applyFilters}
       />
       <div className="team-profile-query-status" aria-live="polite">

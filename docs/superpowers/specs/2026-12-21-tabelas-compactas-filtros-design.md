@@ -159,3 +159,13 @@ Sucesso: no celular (390px), a tabela de atletas mostra pelo menos Atleta, J/T, 
 ## Ajuste de layout do painel (22/12/2026)
 
 O painel ficou grande demais com Fase, Equipes e Jogos como grupos de botões e caixas. Foi aprovada a variante "B discreta": o botão passa a se chamar **Filtros** (ícone de funil, neutro; azul com contador quando há filtro ativo); o painel tem linhas de rótulo e campo (Jogos, Fase, Equipes "n de m" que expande a lista, Mínimo de jogos) e o editor de Condições; as etiquetas ativas ficam pequenas, com o link **Limpar**. O comportamento (URL, limite de 5 condições, J/T fora das condições, regras de titular/banco) não muda.
+
+## Linhas e controles na proporção da fonte (22/12/2026)
+
+Foi solicitado que linhas, botões, painel e etiquetas acompanhem a fonte menor, que o mínimo de jogos deixe de ter campo próprio e que "Saindo do banco" tenha um nome menor. Substitui o que está acima sobre esses pontos:
+
+- Linhas: 35px para 27px no desktop; no celular 64px para 35px (atleta e equipe) e 35px para 29px (uma linha). No celular a equipe sob o atleta passa a ser texto: dois links empilhados exigiriam 48px por linha.
+- Controles: texto de 13px, 32px de altura no desktop e 36px no celular. Etiquetas de 12px.
+- "J · Jogos" entra nas Condições; links antigos com `games>=N` continuam valendo e aparecem como condição.
+- "Limpar filtros" da barra só aparece quando há busca ou base de dados escolhida; os filtros do painel se limpam pelo "Limpar" das etiquetas.
+- "Vindo do banco" substitui "Saindo do banco".

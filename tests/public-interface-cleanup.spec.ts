@@ -207,7 +207,8 @@ test("refinamento público: Filtrar e Modo no celular conservam todas, nenhuma, 
       expect(
         Math.abs(box.y + box.height - boxes[0].y - boxes[0].height),
       ).toBeLessThan(1);
-      expect(box.height).toBeGreaterThanOrEqual(44);
+      // 36px on phones, 32px above 600px (requested on 22/12/2026).
+      expect(box.height).toBeGreaterThanOrEqual(width <= 600 ? 36 : 32);
     }
     expect(
       await page.evaluate(

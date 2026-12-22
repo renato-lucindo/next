@@ -1,4 +1,8 @@
-import { closeFilters, openFilters } from "./fixtures/filter-panel";
+import {
+  addFilterCondition,
+  closeFilters,
+  openFilters,
+} from "./fixtures/filter-panel";
 import { test, expect } from "@playwright/test";
 import { teamStatisticsFixture } from "./fixtures/team-statistics";
 import { pubId } from "./fixtures/publication";
@@ -266,8 +270,9 @@ test("apresentação aceita, legenda expandida, teclado e reflow", async ({
     const toggle = (await page
       .getByRole("button", { name: /^Filtros/ })
       .boundingBox())!;
+    // Follows the table type since 22/12/2026: 36px high on phones.
     expect(toggle.width).toBeGreaterThanOrEqual(44);
-    expect(toggle.height).toBeGreaterThanOrEqual(44);
+    expect(toggle.height).toBeGreaterThanOrEqual(36);
   }
   const playersAxe = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
@@ -401,7 +406,7 @@ test("classificação completa embutida mantém equipe, inscrição e grupo apó
   ).toBeVisible();
 });
 
-// Painel "Filtrar" na aba Jogadores (21/12/2026): Fase, Jogos, Mínimo e Condições; sem Equipes.
+// Painel "Filtrar" na aba Jogadores (21/12/2026): Fase, Jogos e Condições; sem Equipes.
 test("aba Jogadores filtra titulares e mínimo de jogos e preserva o recorte ao voltar", async ({
   page,
 }) => {
@@ -425,9 +430,9 @@ test("aba Jogadores filtra titulares e mínimo de jogos e preserva o recorte ao 
     const [games, starts] = text.split("/");
     expect(starts).toBe(games);
   }
-  await panel.getByLabel("Mínimo de jogos").fill("99");
+  await addFilterCondition(page, "J · Jogos", ">=", "99");
   await expect(table.locator("tbody tr")).toHaveCount(0);
-  await panel.getByLabel("Mínimo de jogos").fill("");
+  await page.getByRole("button", { name: "Remover filtro J ≥ 99" }).click();
   await closeFilters(page);
   await expect(
     page.getByRole("button", { name: "Remover filtro Como titular" }),

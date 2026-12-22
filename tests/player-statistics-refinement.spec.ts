@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { closeFilters, openFilters, openTeams } from "./fixtures/filter-panel";
+import {
+  addFilterCondition,
+  closeFilters,
+  openTeams,
+} from "./fixtures/filter-panel";
 import { statisticsBrowserFixture } from "./fixtures/statistics-browser";
 
 const scoresheetColumnOrder = [
@@ -238,21 +242,14 @@ test("súmula:100linhas, paginação antes da legenda e controles sem formulári
   });
   await search.fill("joao");
   await expect(table.locator("tbody tr")).toHaveCount(3);
-  // Teams and minimum games moved into the shared "Filtrar" panel (requested on 21/12/2026).
-  const filters = await openFilters(page);
-  const minimum = filters.getByRole("spinbutton", {
-    name: "Mínimo de jogos",
-    exact: true,
-  });
-  await expect(minimum).toHaveValue("");
-  await expect(minimum).not.toHaveAttribute("placeholder", "Sem restrição");
-  await minimum.fill("2");
+  // Games played is one of the panel conditions (requested on 22/12/2026).
+  await addFilterCondition(page, "J · Jogos", ">=", "2");
   await expect(
     page.getByText("Nenhuma participação atende à consulta.", { exact: true }),
   ).toBeVisible();
-  await minimum.fill("");
-  await expect(table.locator("tbody tr")).toHaveCount(3);
   await closeFilters(page);
+  await page.getByRole("button", { name: "Remover filtro J ≥ 2" }).click();
+  await expect(table.locator("tbody tr")).toHaveCount(3);
   await page
     .getByRole("button", { name: "Limpar filtros", exact: true })
     .first()

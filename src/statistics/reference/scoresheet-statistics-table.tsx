@@ -27,6 +27,9 @@ export const referenceMetric = (key: StatisticsMetric) =>
     : key === "games"
       ? { ...STATISTICS_METRICS[key], label: "J/T", name: "Jogos/Titular" }
       : STATISTICS_METRICS[key];
+/** Filter conditions compare games played only, so they read "J", not "J/T". */
+export const conditionMetric = (key: StatisticsMetric) =>
+  key === "games" ? STATISTICS_METRICS.games : referenceMetric(key);
 type Cell = StatisticsPage["rows"][number]["metrics"][StatisticsMetric];
 /** "9/7" when every start is known, "9" when any game's starters are unknown. */
 export function formatGamesCell(
@@ -274,15 +277,12 @@ export function ScoresheetStatisticsTable({
                       )}
                     </span>
                     {!showTeam && !teamProfile && (
-                      <span className="player-team-mobile">
-                        <a
-                          href={publicDetailLink(
-                            `/equipe.html#${row.teamId}?disputeId=${data.disputeId}&registrationId=${row.registrationId}`,
-                            data.disputeId,
-                          )}
-                        >
-                          {row.registrationNames.join(" / ")}
-                        </a>
+                      // Plain text: two stacked links would force a 48px row.
+                      <span
+                        className="player-team-mobile"
+                        title={row.registrationNames.join(" / ")}
+                      >
+                        {row.registrationNames.join(" / ")}
                       </span>
                     )}
                   </span>

@@ -1,13 +1,13 @@
 import "./filter-panel.css";
+import { CompactSelect } from "./compact-select";
 // Painel "Filtros" no modelo de boxscore-statistics-explorer.tsx (base-do-basquete):
 // um botão discreto (azul, com contador, quando há filtro) abre campos curtos de
-// Jogos, Fase, Equipes, Mínimo de jogos e Condições; os filtros ativos aparecem
+// Jogos, Fase, Equipes e Condições; os filtros ativos aparecem
 // como etiquetas removíveis acima da tabela.
 import { useEffect, useRef, useState } from "react";
-import type { FilterOperator, PlayerRole } from "../statistics/query-contract";
+import type { FilterOperator } from "../statistics/query-contract";
 import {
   MAX_CONDITIONS,
-  conditionLimit,
   OPERATOR_LABELS,
   ROLE_LABELS,
   SCOPE_LABELS,
@@ -17,7 +17,6 @@ import {
   describeActiveFilters,
   type FilterPanelPatch,
   type FilterPanelState,
-  type FilterScope,
 } from "./filter-panel-model";
 
 export interface FilterMetricOption<M extends string> {
@@ -30,6 +29,9 @@ interface Props<M extends string> {
   metrics: FilterMetricOption<M>[];
   onChange: (patch: FilterPanelPatch<M>) => void;
 }
+
+const entries = <K extends string>(labels: Record<K, string>) =>
+  Object.entries(labels) as [K, string][];
 
 export function FilterPanel<M extends string>({
   state,
@@ -49,12 +51,11 @@ export function FilterPanel<M extends string>({
     ? (metric as M)
     : metrics[0]?.key;
   const parsed = Number(value.replace(",", "."));
-  const limit = conditionLimit(state);
   const canAdd =
     chosen !== undefined &&
     value.trim() !== "" &&
     Number.isFinite(parsed) &&
-    (state.conditions.length < limit ||
+    (state.conditions.length < MAX_CONDITIONS ||
       state.conditions.some(
         (c) => c.metric === chosen && c.operator === operator,
       ));
@@ -122,8 +123,6 @@ export function FilterPanel<M extends string>({
         <svg
           aria-hidden="true"
           viewBox="0 0 16 16"
-          width="16"
-          height="16"
           fill="none"
           stroke="currentColor"
           strokeWidth="1.5"
@@ -144,34 +143,20 @@ export function FilterPanel<M extends string>({
           {state.role !== undefined && (
             <label className="filter-panel-row">
               <span>Jogos</span>
-              <select
+              <CompactSelect
                 value={state.role}
-                onChange={(e) =>
-                  onChange({ role: e.currentTarget.value as PlayerRole })
-                }
-              >
-                {(Object.keys(ROLE_LABELS) as PlayerRole[]).map((role) => (
-                  <option key={role} value={role}>
-                    {ROLE_LABELS[role]}
-                  </option>
-                ))}
-              </select>
+                options={entries(ROLE_LABELS)}
+                onChange={(role) => onChange({ role })}
+              />
             </label>
           )}
           <label className="filter-panel-row">
             <span>Fase</span>
-            <select
+            <CompactSelect
               value={state.scope}
-              onChange={(e) =>
-                onChange({ scope: e.currentTarget.value as FilterScope })
-              }
-            >
-              {(Object.keys(SCOPE_LABELS) as FilterScope[]).map((scope) => (
-                <option key={scope} value={scope}>
-                  {SCOPE_LABELS[scope]}
-                </option>
-              ))}
-            </select>
+              options={entries(SCOPE_LABELS)}
+              onChange={(scope) => onChange({ scope })}
+            />
           </label>
           {teams && (
             <div className="filter-panel-row filter-panel-teams">
@@ -188,7 +173,6 @@ export function FilterPanel<M extends string>({
                 <span id="filter-panel-teams-value">
                   {selectedTeams.size} de {teams.options.length}
                 </span>
-                <span aria-hidden="true">⌄</span>
               </button>
               {teamsOpen && (
                 <div
@@ -250,92 +234,59 @@ export function FilterPanel<M extends string>({
               )}
             </div>
           )}
-          {state.minimumGames !== undefined && (
-            <label className="filter-panel-row">
-              <span>Mínimo de jogos</span>
-              <input
-                id="filter-panel-minimum"
-                type="number"
-                inputMode="numeric"
-                min={0}
-                max={9999}
-                step={1}
-                value={state.minimumGames || ""}
-                // A new minimum needs a free slot among the 5 URL conditions.
-                disabled={
-                  !state.minimumGames &&
-                  state.conditions.length >= MAX_CONDITIONS
-                }
-                onChange={(e) => {
-                  const n = Number(e.currentTarget.value);
-                  if (Number.isSafeInteger(n) && n >= 0 && n <= 9999)
-                    onChange({ minimumGames: n });
-                }}
-              />
-            </label>
-          )}
           <fieldset className="filter-panel-section filter-panel-conditions">
             <legend>
-              Condições · {state.conditions.length}/{limit}
+              Condições · {state.conditions.length}/{MAX_CONDITIONS}
             </legend>
             <div className="filter-panel-editor">
-              <label className="filter-panel-field">
-                <span>Métrica</span>
-                <select
-                  value={chosen ?? ""}
-                  onChange={(e) => setMetric(e.currentTarget.value as M)}
-                >
-                  {metrics.map((m) => (
-                    <option key={m.key} value={m.key}>
-                      {m.label} · {m.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="filter-panel-field">
-                <span>Condição</span>
-                <select
-                  value={operator}
-                  onChange={(e) =>
-                    setOperator(e.currentTarget.value as FilterOperator)
-                  }
-                >
-                  {(Object.keys(OPERATOR_LABELS) as FilterOperator[]).map(
-                    (op) => (
-                      <option key={op} value={op}>
-                        {OPERATOR_LABELS[op]}
-                      </option>
-                    ),
+              <label className="filter-panel-metric">
+                <span className="bb-query-label">Métrica</span>
+                <CompactSelect
+                  value={chosen ?? ("" as M)}
+                  options={metrics.map(
+                    (m) => [m.key, `${m.label} · ${m.name}`] as const,
                   )}
-                </select>
+                  onChange={setMetric}
+                />
               </label>
-              <label className="filter-panel-field">
-                <span>Valor</span>
+              <label className="filter-panel-operator">
+                <span className="bb-query-label">Condição</span>
+                <CompactSelect
+                  value={operator}
+                  options={entries(OPERATOR_LABELS)}
+                  onChange={setOperator}
+                />
+              </label>
+              <label className="filter-panel-value">
+                <span className="bb-query-label">Valor</span>
                 <input
                   ref={valueInput}
                   inputMode="decimal"
+                  placeholder="Valor"
+                  autoComplete="off"
                   value={value}
                   onChange={(e) => setValue(e.currentTarget.value)}
                 />
               </label>
               <button
                 type="button"
+                aria-label="Adicionar condição"
                 disabled={!canAdd}
                 onClick={() => {
                   if (!canAdd || chosen === undefined) return;
                   onChange({
-                    conditions: addCondition(
-                      state.conditions,
-                      { metric: chosen, operator, value: parsed },
-                      limit,
-                    ),
+                    conditions: addCondition(state.conditions, {
+                      metric: chosen,
+                      operator,
+                      value: parsed,
+                    }),
                   });
                   setValue("");
                   // The button disables itself; keep focus in the editor for the next condition.
                   valueInput.current?.focus();
                 }}
               >
-                Adicionar
+                +
               </button>
             </div>
           </fieldset>

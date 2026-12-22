@@ -1,7 +1,6 @@
 import { expect, it } from "vitest";
 import {
   addCondition,
-  conditionLimit,
   countActiveFilters,
   describeActiveFilters,
   type FilterPanelState,
@@ -11,12 +10,11 @@ const teams = ["a", "b", "c", "d", "e"].map((id) => ({
   id,
   name: `Equipe ${id}`,
 }));
-const label = (m: string) => (m === "points" ? "PTS" : m);
+const label = (m: string) => ({ points: "PTS", games: "J" })[m] ?? m;
 const base: FilterPanelState<string> = {
   scope: "all",
   teams: { options: teams, selected: null },
   role: "all",
-  minimumGames: 0,
   conditions: [],
 };
 
@@ -30,24 +28,26 @@ it("cada filtro ativo vira uma etiqueta que limpa só aquele item", () => {
     scope: "playoffs",
     teams: { options: teams, selected: ["a", "b"] },
     role: "bench",
-    minimumGames: 3,
-    conditions: [{ metric: "points", operator: ">=", value: 10 }],
+    conditions: [
+      { metric: "games", operator: ">=", value: 3 },
+      { metric: "points", operator: ">=", value: 10 },
+    ],
   };
   expect(countActiveFilters(state)).toBe(5);
   const chips = describeActiveFilters(state, label);
   expect(chips.map((c) => c.label)).toEqual([
     "Eliminatórias",
     "Equipes · 2 de 5",
-    "Saindo do banco",
-    "Mínimo de 3 jogos",
+    "Vindo do banco",
+    "J ≥ 3",
     "PTS ≥ 10",
   ]);
   expect(chips.map((c) => c.clear)).toEqual([
     { scope: "all" },
     { teams: { options: teams, selected: null } },
     { role: "all" },
-    { minimumGames: 0 },
-    { conditions: [] },
+    { conditions: [{ metric: "points", operator: ">=", value: 10 }] },
+    { conditions: [{ metric: "games", operator: ">=", value: 3 }] },
   ]);
   expect(
     describeActiveFilters(
@@ -58,10 +58,9 @@ it("cada filtro ativo vira uma etiqueta que limpa só aquele item", () => {
 });
 
 it("seções ausentes não contam", () => {
-  const { teams: _t, role: _r, minimumGames: _m, ...rest } = base;
+  const { teams: _t, role: _r, ...rest } = base;
   void _t;
   void _r;
-  void _m;
   expect(countActiveFilters({ ...rest, scope: "regular" })).toBe(1);
 });
 
@@ -77,19 +76,4 @@ it("condição repetida troca o valor e a sexta é recusada", () => {
   expect(
     addCondition(five, { metric: "m2", operator: ">=", value: 9 })[1],
   ).toEqual({ metric: "m2", operator: ">=", value: 9 });
-});
-
-it("o mínimo de jogos ocupa uma das 5 condições da URL", () => {
-  const c = (n: number) => ({
-    metric: `m${n}`,
-    operator: ">=" as const,
-    value: n,
-  });
-  const four = [1, 2, 3, 4].map(c);
-  expect(conditionLimit(base)).toBe(5);
-  expect(conditionLimit({ ...base, minimumGames: 3 })).toBe(4);
-  expect(conditionLimit({ ...base, minimumGames: undefined })).toBe(5);
-  // Past the limit the list is unchanged instead of being cut later.
-  expect(addCondition(four, c(5), 4)).toEqual(four);
-  expect(addCondition(four, c(5))).toHaveLength(5);
 });

@@ -15,8 +15,6 @@ export interface FilterPanelState<M extends string> {
   };
   /** Absent sections are hidden. */
   role?: PlayerRole;
-  /** 0 means no minimum. */
-  minimumGames?: number;
   conditions: FilterCondition<M>[];
 }
 export type FilterPanelPatch<M extends string> = Partial<FilterPanelState<M>>;
@@ -30,7 +28,7 @@ export const SCOPE_LABELS: Record<FilterScope, string> = {
 export const ROLE_LABELS: Record<PlayerRole, string> = {
   all: "Todos",
   starter: "Como titular",
-  bench: "Saindo do banco",
+  bench: "Vindo do banco",
 };
 export const OPERATOR_LABELS: Record<FilterOperator, string> = {
   ">=": "≥",
@@ -73,12 +71,6 @@ export function describeActiveFilters<M extends string>(
       label: ROLE_LABELS[s.role],
       clear: { role: "all" },
     });
-  if (s.minimumGames)
-    chips.push({
-      id: "minimum",
-      label: `Mínimo de ${s.minimumGames} ${s.minimumGames === 1 ? "jogo" : "jogos"}`,
-      clear: { minimumGames: 0 },
-    });
   s.conditions.forEach((c, index) =>
     chips.push({
       id: `condition-${index}`,
@@ -95,24 +87,16 @@ export function countActiveFilters<M extends string>(
   return describeActiveFilters(s, String).length;
 }
 
-/** The minimum of games is stored as one of the 5 URL conditions. */
-export function conditionLimit(
-  s: Pick<FilterPanelState<string>, "minimumGames">,
-) {
-  return MAX_CONDITIONS - (s.minimumGames ? 1 : 0);
-}
-
 /** Same metric and operator replace the value; past the limit the list is unchanged. */
 export function addCondition<M extends string>(
   list: FilterCondition<M>[],
   c: FilterCondition<M>,
-  limit = MAX_CONDITIONS,
 ): FilterCondition<M>[] {
   const index = list.findIndex(
     (f) => f.metric === c.metric && f.operator === c.operator,
   );
   if (index >= 0) return list.map((f, i) => (i === index ? c : f));
-  return list.length >= limit ? list : [...list, c];
+  return list.length >= MAX_CONDITIONS ? list : [...list, c];
 }
 
 /** Default state of every section the screen shows. */
@@ -124,6 +108,5 @@ export function clearedFilters<M extends string>(
     conditions: [],
     ...(s.teams ? { teams: { ...s.teams, selected: null } } : {}),
     ...(s.role ? { role: "all" as const } : {}),
-    ...(s.minimumGames !== undefined ? { minimumGames: 0 } : {}),
   };
 }

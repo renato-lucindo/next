@@ -12,6 +12,9 @@
   --bb-table-sub-size: 0.75rem;
   /* Metric padding drops in the same proportion as the type (10px → 7.5px). */
   --bb-metric-pad-x: 0.46875rem;
+  /* Rows follow the type (requested on 22/12/2026): 35px → 27px. */
+  --bb-row-pad-y: 0.0625rem;
+  --bb-head-height: 1.75rem;
 }
 @media (max-width: 600px) {
   :root {
@@ -21,6 +24,8 @@
     /* Phones: tighter gutters so Atleta, J/T, PTS, PPJ and PP% fit at 390px. */
     --bb-metric-pad-x: 0.375rem;
     --bb-position-pad-x: 0.25rem;
+    /* A little taller to touch; athlete + team rows go from 64px to 35px. */
+    --bb-row-pad-y: 0.125rem;
   }
 }
 :is(.public-site.statistics-public, .player-page)
@@ -47,7 +52,7 @@
 }
 :is(.public-site.statistics-public, .player-page)
   table:not(.player-records table)
-  :is(.player-jersey, .player-team-mobile, .player-team-mobile a) {
+  :is(.player-jersey, .player-team-mobile) {
   font-size: var(--bb-table-sub-size) !important;
 }
 :is(.public-site.statistics-public, .player-page)
@@ -80,11 +85,84 @@
 }
 :is(.public-site.statistics-public, .player-page)
   table:not(.player-records table)
-  .player-team-mobile
-  a {
-  display: inline-block;
-  max-inline-size: 100%;
+  .player-team-mobile {
   overflow: hidden;
   text-overflow: ellipsis;
-  vertical-align: top;
+}
+/* Row height. The game lists (.profile-games-table) are cards, not rows. */
+:is(.public-site.statistics-public, .player-page)
+  table:is(.statistics-table, .player-stats-table, .player-summary)
+  :is(tbody th, tbody td, tfoot th, tfoot td) {
+  height: auto !important;
+  padding-block: var(--bb-row-pad-y) !important;
+  /* Whole pixels: fractional rows misplace the borders of sticky cells. */
+  line-height: 1rem !important;
+}
+:is(.public-site.statistics-public, .player-page)
+  table:is(.statistics-table, .player-stats-table, .player-summary)
+  thead
+  th {
+  height: var(--bb-head-height) !important;
+  padding-block: 0 !important;
+}
+:is(.public-site.statistics-public, .player-page)
+  table:is(.statistics-table, .player-stats-table, .player-summary)
+  thead
+  button {
+  min-height: 1.5rem !important;
+  padding-block: 0 !important;
+}
+/* Athlete profile: championship over team, with a single link per row. */
+.player-page .player-stats-table :is(tbody td, tbody th) small {
+  font-size: var(--bb-table-sub-size);
+  margin-top: 0;
+  line-height: 1rem;
+}
+.player-page
+  table.player-stats-table:not(.player-records table)
+  tbody
+  :is(td, th)
+  small
+  a {
+  line-height: 1rem !important;
+}
+@media (max-width: 600px) {
+  /* Athlete over team: the name link covers both lines, so it is easier to
+     touch than the former two stacked links. */
+  .public-site.statistics-public .statistics-player .player {
+    position: relative;
+    row-gap: 0;
+    line-height: 1rem;
+  }
+  .public-site.statistics-public
+    .statistics-table
+    .statistics-player
+    .player:has(.player-team-mobile)
+    .player-name {
+    line-height: 1rem !important;
+  }
+  .public-site.statistics-public
+    .statistics-player
+    .player:has(.player-team-mobile)
+    .player-name::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .public-site.statistics-public .statistics-player .reference-compare {
+    position: relative;
+    z-index: 1;
+  }
+  .public-site.statistics-public
+    .statistics-player
+    .player:has(.player-team-mobile)
+    :is(.player-line, .player-jersey) {
+    line-height: 1rem !important;
+  }
+  .public-site.statistics-public
+    .statistics-player
+    .player
+    .player-team-mobile {
+    line-height: 0.875rem !important;
+  }
 }

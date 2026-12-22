@@ -1,3 +1,4 @@
+import { showTeamColumn } from "./fixtures/filter-panel";
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import {
@@ -112,6 +113,8 @@ test("detalhes de atletas, equipes e jogos retornam à consulta compartilhável"
     .getByRole("link", { name: "Jogadores", exact: true })
     .click();
   await expect(table).toBeVisible();
+  // Phones link to the team from the optional Equipe column.
+  if (page.viewportSize()!.width <= 600) await showTeamColumn(page);
   const source = page.url();
   await table.locator('a[href^="/equipe.html"]').first().click();
   await expect(

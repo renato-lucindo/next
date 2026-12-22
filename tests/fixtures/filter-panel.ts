@@ -31,7 +31,7 @@ export async function addFilterCondition(
     .getByRole("combobox", { name: "Condição" })
     .selectOption(operator);
   await panel.getByRole("textbox", { name: "Valor" }).fill(value);
-  await panel.getByRole("button", { name: "Adicionar" }).click();
+  await panel.getByRole("button", { name: "Adicionar condição" }).click();
 }
 export async function chooseScope(
   page: Page,
@@ -42,7 +42,7 @@ export async function chooseScope(
 }
 export async function chooseRole(
   page: Page,
-  label: "Todos" | "Como titular" | "Saindo do banco",
+  label: "Todos" | "Como titular" | "Vindo do banco",
 ) {
   const panel = await openFilters(page);
   await panel.getByRole("combobox", { name: "Jogos" }).selectOption({ label });
@@ -54,4 +54,11 @@ export async function openTeams(page: Page) {
   if ((await field.getAttribute("aria-expanded")) !== "true")
     await field.click();
   return panel;
+}
+/** Turns on the optional Equipe column, hidden by default on phones. */
+export async function showTeamColumn(page: Page) {
+  const picker = page.getByRole("button", { name: /^Colunas/ });
+  await picker.click();
+  await page.getByRole("checkbox", { name: "Equipe", exact: true }).check();
+  await picker.click();
 }

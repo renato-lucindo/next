@@ -5,6 +5,7 @@ import {
   closeFilters,
   openFilters,
   openTeams,
+  showTeamColumn,
 } from "./fixtures/filter-panel";
 import { statisticsBrowserFixture } from "./fixtures/statistics-browser";
 import { regulationBrowserFixture } from "./fixtures/regulation-browser";
@@ -212,6 +213,12 @@ test("nome estatístico liga à identidade estável no perfil público", async (
   await expect(
     table.locator(`a[href^="/atleta.html"][href*="#${person.id}?"]`).first(),
   ).toBeVisible();
+  // On phones the team under the athlete is plain text (rows follow the type
+  // since 22/12/2026); the Equipe column still links to the team.
+  if (page.viewportSize()!.width <= 600) {
+    await expect(table.locator(".player-team-mobile").first()).toBeVisible();
+    await showTeamColumn(page);
+  }
   const team = f.source.games[0].snapshot.game.home;
   await expect(
     table
@@ -309,7 +316,10 @@ test("condição incompleta não é adicionada e o foco segue no editor", async 
   await page.goto(f.url);
   // Filters moved into the shared "Filtrar" panel (requested on 21/12/2026).
   const panel = await openFilters(page);
-  const add = panel.getByRole("button", { name: "Adicionar", exact: true });
+  const add = panel.getByRole("button", {
+    name: "Adicionar condição",
+    exact: true,
+  });
   await expect(add).toBeDisabled();
   await panel.getByRole("textbox", { name: "Valor" }).fill("3");
   await add.click();
@@ -608,7 +618,12 @@ test("filtro em edição resiste à confirmação tardia da navegação de busca
     window.dispatchEvent(new HashChangeEvent("hashchange")),
   );
   await expect(value).toHaveValue("3");
-  await panel.getByRole("button", { name: "Adicionar", exact: true }).click();
+  await panel
+    .getByRole("button", {
+      name: "Adicionar condição",
+      exact: true,
+    })
+    .click();
   await expect(
     page.getByText("Nenhuma participação atende à consulta.", { exact: true }),
   ).toBeVisible();
@@ -635,6 +650,7 @@ for (const width of [320, 390, 639, 640, 1366, 1920]) {
       )
       .evaluateAll((es) =>
         es.map((e) => ({
+          search: e.matches("input"),
           height: e.getBoundingClientRect().height,
           font: getComputedStyle(e).fontSize,
         })),
@@ -642,7 +658,9 @@ for (const width of [320, 390, 639, 640, 1366, 1920]) {
     // Teams and minimum games now live inside the "Filtrar" panel (21/12/2026).
     expect(controls.length).toBeGreaterThanOrEqual(4);
     for (const control of controls) {
-      expect(Math.abs(control.height - 44)).toBeLessThan(1);
+      // Search keeps 44px; controls follow the table type (22/12/2026).
+      const expected = control.search ? 44 : width <= 600 ? 36 : 32;
+      expect(Math.abs(control.height - expected)).toBeLessThan(1);
     }
     for (const field of await page.locator(".filters input").all())
       await expect(field).toHaveCSS("font-size", "16px");

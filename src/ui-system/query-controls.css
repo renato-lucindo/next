@@ -87,7 +87,8 @@
   min-width: 0;
 }
 
-/* Query controls share the same44px reference height and16px type. */
+/* Search fields keep the 44px reference height and 16px type; the controls
+   beside the tables are sized in compact-controls.css. */
 .public-site.statistics-public
   :is(
     .filters,
@@ -96,50 +97,13 @@
     .table-toolbar,
     .team-profile-mode-toolbar
   )
-  :is(
-    input:not([type="checkbox"]):not([type="radio"]),
-    select,
-    #team-filter-toggle,
-    .column-picker > button,
-    .filter-panel > button
-  ) {
+  :is(.bb-query-search > input, .bb-query-field > select) {
   box-sizing: border-box;
   height: 2.75rem !important;
   min-height: 2.75rem !important;
   font-size: 1rem !important;
   line-height: 1.25;
   margin-block: 0;
-}
-.public-site.statistics-public
-  :is(
-    .filters,
-    .team-list-filters,
-    .team-profile-toolbar,
-    .table-toolbar,
-    .team-profile-mode-toolbar
-  )
-  .segmented {
-  box-sizing: border-box;
-  min-height: 2.75rem;
-  padding: 0.1875rem;
-  align-items: stretch;
-}
-.public-site.statistics-public
-  :is(
-    .filters,
-    .team-list-filters,
-    .team-profile-toolbar,
-    .table-toolbar,
-    .team-profile-mode-toolbar
-  )
-  .segmented
-  button {
-  box-sizing: border-box;
-  min-height: 2.375rem;
-  height: auto;
-  font-size: 1rem;
-  line-height: 1.25;
-  padding-block: 0.375rem;
 }
 .public-site.statistics-public .bb-query-search {
   align-self: stretch;

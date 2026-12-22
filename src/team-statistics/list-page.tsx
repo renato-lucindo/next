@@ -7,6 +7,7 @@ import { PublicHeader, PublicFooter } from "../public-ui/shell";
 import { usePublicPosition } from "../public-ui/position";
 import { usePublicStandings } from "../regulation/public-page";
 import { ActiveFilters, FilterPanel } from "../ui-system/filter-panel";
+import { CompactSelect } from "../ui-system/compact-select";
 import type {
   FilterPanelPatch,
   FilterPanelState,
@@ -260,18 +261,14 @@ export function TeamsListPublicPage() {
                     {filterPanel}
                     <label className="bb-query-field">
                       <span className="bb-query-label">Modo</span>
-                      <select
+                      <CompactSelect
                         value={q.mode}
-                        onChange={(e) =>
-                          change({
-                            mode: e.currentTarget
-                              .value as TeamsListQuery["mode"],
-                          })
-                        }
-                      >
-                        <option value="total">Total</option>
-                        <option value="per-game">Por jogo</option>
-                      </select>
+                        options={[
+                          ["total", "Total"],
+                          ["per-game", "Por jogo"],
+                        ]}
+                        onChange={(mode) => change({ mode })}
+                      />
                     </label>
                   </div>
                 ) : (
@@ -293,19 +290,14 @@ export function TeamsListPublicPage() {
                 {data?.hasBoxscore && (
                   <label className="bb-query-field">
                     <span className="bb-query-label">Dados</span>
-                    <select
+                    <CompactSelect
                       value={q.dataset}
-                      onChange={(e) =>
-                        change({
-                          dataset: e.target.value as TeamsListQuery["dataset"],
-                        })
-                      }
-                    >
-                      <option value="all">Todos os resultados</option>
-                      <option value="boxscore">
-                        Boxscores com estatísticas
-                      </option>
-                    </select>
+                      options={[
+                        ["all", "Todos os resultados"],
+                        ["boxscore", "Boxscores com estatísticas"],
+                      ]}
+                      onChange={(dataset) => change({ dataset })}
+                    />
                   </label>
                 )}
                 {data?.hasBoxscore && (

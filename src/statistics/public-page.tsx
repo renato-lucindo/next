@@ -21,6 +21,7 @@ import { TooltipProvider } from "./reference/tooltip";
 import {
   ScoresheetStatisticsTable,
   StatisticsLegend,
+  conditionMetric,
   referenceMetric,
 } from "./reference/scoresheet-statistics-table";
 import { ResourceState } from "./reference/resource-state";
@@ -294,9 +295,6 @@ export function StatisticsPageView() {
     draft.role !== "all" ||
     draft.dataset !== "all"
   );
-  const isMinimum = (f: StatisticsQuery["filters"][number]) =>
-    f.metric === "games" && f.operator === ">=";
-  const minimumGames = draft.filters.find(isMinimum)?.value ?? 0;
   const panelState: FilterPanelState<StatisticsMetric> = {
     scope: draft.scope,
     ...(data
@@ -314,14 +312,11 @@ export function StatisticsPageView() {
     ...(data?.hasKnownStarters || draft.role !== "all"
       ? { role: draft.role }
       : {}),
-    minimumGames,
-    conditions: draft.filters.filter((f) => !isMinimum(f)),
+    conditions: draft.filters,
   };
-  // J/T is not a condition: "Mínimo de jogos" already filters by games.
   const conditionMetrics = (scoresheetOnly ? scoreKeys : metricKeys)
-    .filter((k) => k !== "games")
     .filter((k) => draft.mode !== "per-30" || k !== "minutes")
-    .map((key) => ({ key, ...referenceMetric(key) }));
+    .map((key) => ({ key, ...conditionMetric(key) }));
   const hasMinutes =
     draft.mode === "per-30" ||
     !!data?.rows.some((r) => r.metrics.minutes.status === "available");
@@ -335,21 +330,7 @@ export function StatisticsPageView() {
           ? null
           : patch.teams.selected;
     if (patch.role) next.role = patch.role;
-    if (patch.minimumGames !== undefined || patch.conditions) {
-      const minimum = patch.minimumGames ?? minimumGames;
-      next.filters = [
-        ...(minimum
-          ? [
-              {
-                metric: "games" as const,
-                operator: ">=" as const,
-                value: minimum,
-              },
-            ]
-          : []),
-        ...(patch.conditions ?? panelState.conditions),
-      ].slice(0, 5);
-    }
+    if (patch.conditions) next.filters = patch.conditions;
     quickChange(next);
   }
   const compareNames = (data?.comparisonSummaries ?? []).map((summary) => ({
@@ -434,7 +415,8 @@ export function StatisticsPageView() {
                             ? `${data.total} ${data.total === 1 ? "registro por equipe" : "registros por equipe"} · Página ${data.page} de ${data.totalPages}`
                             : ""}
                       </p>
-                      {hasQueryFilters && (
+                      {/* Panel filters are cleared by their chips. */}
+                      {(draft.search.trim() || draft.dataset !== "all") && (
                         <button
                           className="clear-button toolbar-clear"
                           type="button"
@@ -515,7 +497,7 @@ export function StatisticsPageView() {
                     </div>
                     <ActiveFilters
                       state={panelState}
-                      metricLabel={(key) => referenceMetric(key).label}
+                      metricLabel={(key) => conditionMetric(key).label}
                       onChange={applyFilters}
                     />
                     <p className="scroll-hint">

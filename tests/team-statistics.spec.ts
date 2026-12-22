@@ -251,7 +251,6 @@ test("ranking de equipes filtra por condição e limpa tudo pelo painel", async 
   await expect(panel.getByRole("button", { name: /^Equipes/ })).toBeVisible();
   await expect(panel.getByRole("group", { name: /^Condições/ })).toBeVisible();
   await expect(panel.getByRole("combobox", { name: "Jogos" })).toHaveCount(0);
-  await expect(panel.getByLabel("Mínimo de jogos")).toHaveCount(0);
   await addFilterCondition(page, /^PTS ·/, ">", "9999");
   await expect(page).toHaveURL(/filters=points/);
   await expect(table.getByRole("row")).toHaveCount(0);

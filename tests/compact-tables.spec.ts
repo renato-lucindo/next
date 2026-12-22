@@ -15,10 +15,10 @@ const sizes = (table: Locator) =>
     return {
       td: px(t.querySelector("tbody td:last-child")),
       th: px(t.querySelector("thead th:last-child")),
-      sub: px(t.querySelector(".player-team-mobile a, .player-jersey")),
+      sub: px(t.querySelector(".player-team-mobile, .player-jersey")),
     };
   });
-async function expectCompact(page: Page, table: Locator) {
+async function expectCompact(page: Page, table: Locator, twoLines = false) {
   await expect(table.locator("tbody tr").first()).toBeVisible();
   const mobile = page.viewportSize()!.width <= 600;
   const s = await sizes(table);
@@ -26,6 +26,16 @@ async function expectCompact(page: Page, table: Locator) {
   expect(s.td).toBe(size);
   expect(s.th).toBe(size);
   if (s.sub !== null) expect(s.sub).toBe(size);
+  // Linhas acompanham a fonte (22/12/2026): uma linha de texto até 30px; duas
+  // (atleta e equipe, no celular) até 38px.
+  const heights = await table.evaluate((t) => ({
+    head: t.querySelector("thead")!.getBoundingClientRect().height,
+    rows: [...t.querySelectorAll("tbody tr")].map(
+      (r) => r.getBoundingClientRect().height,
+    ),
+  }));
+  expect(heights.head).toBeLessThanOrEqual(31);
+  expect(Math.max(...heights.rows)).toBeLessThanOrEqual(twoLines ? 38 : 30);
 }
 
 test("tabelas de atletas, equipes e jogadores da equipe usam a fonte compacta", async ({
@@ -37,7 +47,7 @@ test("tabelas de atletas, equipes e jogadores da equipe usam a fonte compacta", 
     name: "Estatísticas dos atletas",
     exact: true,
   });
-  await expectCompact(page, table);
+  await expectCompact(page, table, page.viewportSize()!.width <= 600);
   // Text outside the tables keeps its size.
   await expect(
     page.getByRole("searchbox", { name: "Buscar atleta ou equipe" }),
@@ -85,5 +95,6 @@ test("página da equipe e perfil do atleta usam a fonte compacta", async ({
       name: "Estatísticas por campeonato",
       exact: true,
     }),
+    true,
   );
 });
