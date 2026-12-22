@@ -70,6 +70,8 @@ function fields(s: GameOccurrenceState): Fields {
 type Props = {
   game: GameSnapshot;
   enabled: boolean;
+  /** Game operators may only register or remove a W.O. */
+  walkoverOnly?: boolean;
   guard: { current: () => boolean };
   onLockedChange: (locked: boolean) => void;
   onSessionLost: () => void;
@@ -346,12 +348,18 @@ export function GameOccurrencePanel(props: Props) {
         Situação e decisões do jogo
       </h4>
       <>
-        <p>
-          Registre adiamento, interrupção, cancelamento, W.O. ou decisão
-          administrativa e confira o efeito na classificação. A decisão preserva
-          agenda, súmula e fontes. Adiamento e interrupção permitem continuar o
-          trabalho existente.
-        </p>
+        {props.walkoverOnly ? (
+          <p>
+            Registre aqui o W.O. deste jogo. A decisão preserva agenda e súmula.
+          </p>
+        ) : (
+          <p>
+            Registre adiamento, interrupção, cancelamento, W.O. ou decisão
+            administrativa e confira o efeito na classificação. A decisão
+            preserva agenda, súmula e fontes. Adiamento e interrupção permitem
+            continuar o trabalho existente.
+          </p>
+        )}
         {error && (
           <p role="alert" tabIndex={-1} ref={alert} className="access-error">
             {error}
@@ -407,22 +415,28 @@ export function GameOccurrencePanel(props: Props) {
                   onChange={(e) => change("kind", e.target.value as Kind)}
                 >
                   <option value="">Selecione</option>
-                  {Object.entries(labels).map(([key, label]) => (
-                    <option
-                      key={key}
-                      value={key}
-                      disabled={key === "remove" && !view.head}
-                    >
-                      {label}
-                    </option>
-                  ))}
+                  {Object.entries(labels)
+                    .filter(
+                      ([key]) =>
+                        !props.walkoverOnly || key === "wo" || key === "remove",
+                    )
+                    .map(([key, label]) => (
+                      <option
+                        key={key}
+                        value={key}
+                        disabled={key === "remove" && !view.head}
+                      >
+                        {label}
+                      </option>
+                    ))}
                 </select>
               </label>
               {draft.kind === "wo" && (
                 <>
                   <p>
                     Vencedor e penalidade usam a regra explícita da aba
-                    Regulamento.
+                    Regulamento. Depois de salvar, abra a súmula para relacionar
+                    a equipe presente e publicar.
                   </p>
                   {winner()}
                 </>

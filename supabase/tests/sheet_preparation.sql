@@ -41,6 +41,10 @@ select pg_temp.sd_assert(public.get_game_sheet_preparation(pg_temp.sd_id(7))#>>'
 select pg_temp.sd_assert(public.get_game_sheet_preparation(pg_temp.sd_id(7))#>>array['sides','home','lastJerseys',pg_temp.sd_id(101)::text]='77','earlier retroactive game reuses jersey');
 select pg_temp.sd_assert(public.get_game_sheet_preparation(pg_temp.sd_id(11))#>>'{sides,home,previous,gameId}'=pg_temp.sd_id(10)::text,'closer later game preferred over distant older game');
 select pg_temp.sd_assert(public.get_game_sheet_preparation(pg_temp.sd_id(11))#>>array['sides','home','lastJerseys',pg_temp.sd_id(101)::text]='88','closer later game jersey preferred');
+select pg_temp.sd_assert(jsonb_array_length(public.get_game_sheet_preparation(pg_temp.sd_id(9))#>'{sides,home,recent}')=2,'every saved sheet of the team in the dispute');
+select pg_temp.sd_assert(public.get_game_sheet_preparation(pg_temp.sd_id(9))#>'{sides,home,recent,0}'=public.get_game_sheet_preparation(pg_temp.sd_id(9))#>'{sides,home,previous}','closest saved sheet comes first');
+select pg_temp.sd_assert(public.get_game_sheet_preparation(pg_temp.sd_id(9))#>>'{sides,home,recent,1,players,0,jersey}'='88','each sheet keeps its own jersey');
+select pg_temp.sd_assert(public.get_game_sheet_preparation(pg_temp.sd_id(9))#>>'{sides,home,recent,1,captainPersonId}' is null,'each sheet keeps its own captain');
 select pg_temp.sd_assert(public.get_game_sheet(pg_temp.sd_id(9)) is null,'read does not create a sheet');
 select pg_temp.sd_error(format('select public.get_game_sheet_preparation(%L)',pg_temp.sd_id(999)),'PT404');
 select set_config('request.jwt.claim.sub',pg_temp.sd_id(99)::text,true);

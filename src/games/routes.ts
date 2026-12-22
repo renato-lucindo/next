@@ -219,7 +219,7 @@ export async function gamesRoute(request: Request, env: Env, url: URL) {
     return new Response(bytes, {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename="${sheetFileName(r.value)}"`,
+        "Content-Disposition": `inline; filename="${sheetFileName(r.value)}"`,
         "Cache-Control": "no-store",
         "X-Content-Type-Options": "nosniff",
       },

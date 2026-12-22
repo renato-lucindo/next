@@ -9,6 +9,18 @@ Atualizado em 22/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-3
 - Recusas com mensagem própria: camisa em uso, atleta já no elenco, registro federativo de outro atleta e campeonato de teste. Migration `20261222040438_roster_error_messages` aplicada em `nizmasjddyrhmevvfviz` (funções conferidas por hash contra o arquivo; `anon` sem execução).
 - [PR #113](https://github.com/renato-lucindo/next/pull/113): CI de `c861ab5` verde. O merge publica o `admin`; `preview` preservado.
 
+## Preparação de jogos mais rápida — 22/12/2026
+
+- **W.O. só na janela do jogo:** a preparação da súmula não oferece mais W.O.; o bloco aparece apenas quando a decisão foi registrada em **Dados do jogo → Publicação e situação**. O `game_operator` passa a ver essa aba somente com W.O. e retirada (o banco já permitia). A equipe ausente sai da súmula ao abrir.
+- **Adicionar atleta na preparação:** botão **Adicionar atleta** e opção no fim da busca da vaga (`src/people/quick-athlete.tsx`). Um envio cadastra (ou reaproveita) a pessoa, inscreve no elenco e relaciona no jogo. Camisa de colega fora do jogo vale só na súmula. A ficha pública não é publicada por aqui.
+- **Sugestão pela escalação mais usada** (padrão) ou pelo **Último jogo**, por equipe, na barra de preenchimento (`src/games/preparation.ts`). Conta relacionados, titulares, camisa, capitão e comissão nas súmulas salvas da disputa; empate fica com o jogo mais próximo. Trocar é reversível em **Desfazer**.
+- Migration `sheet_preparation_recent`: `get_game_sheet_preparation` devolve `recent` (até 40 súmulas). O campo é opcional no cliente; aplicar depois da publicação do admin, porque o contrato anterior é estrito.
+
+## Visualização da súmula em nova aba — 22/12/2026
+
+- Branch `claude/project-thread-0743g3`: no admin, **Baixar súmula (PDF)** passou a **Visualizar súmula (PDF)**. O PDF abre em nova aba no visualizador do navegador (`Content-Disposition: inline` em `GET /api/games/:id/sheet.pdf`), como no site da FECABA; baixar ou imprimir fica no próprio visualizador. Falhas nessa aba (sessão encerrada, jogo sem súmula) aparecem como texto legível, não como JSON.
+- Sem migration. Publicação do `admin` pelo merge na `main`; `preview` não é publicado nesta unidade.
+
 ## Perfil `game_operator` (operador de jogos) e ativação de acesso — 21/12/2026
 
 - Branch `feat/operador-jogos-permissoes`: diagnóstico do acesso bloqueado de `raffs0311@gmail.com` (`admin_access` singleton e convite com `redirect_to=http://localhost:3000` sem definição de senha) e implementação do perfil dedicado `game_operator` no banco, Worker/DO e interface do admin.

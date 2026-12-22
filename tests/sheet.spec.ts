@@ -356,6 +356,39 @@ test("relaciona pessoas reais, lança por teclado e retoma rascunho sem publicar
     .screenshot({ path: ".preview-artifacts/sumula-relacionados-desktop.png" });
 });
 
+test("visualiza a súmula salva em nova aba, sem baixar o arquivo", async ({
+  page,
+  context,
+}) => {
+  await fixture(page);
+  await context.route(`**/api/games/${tid(80)}/sheet.pdf`, (route) =>
+    route.fulfill({ contentType: "text/plain", body: "PDF aberto" }),
+  );
+  await open(page);
+  const view = page.getByRole("button", {
+    name: "Visualizar súmula (PDF)",
+    exact: true,
+  });
+  await expect(view).toHaveCount(0);
+  await relate(page);
+  await page
+    .getByRole("button", { name: "Salvar rascunho", exact: true })
+    .click();
+  await expect(view).toBeEnabled();
+  await page.screenshot({ path: ".preview-artifacts/sumula-visualizar.png" });
+  const opened = context.waitForEvent("page");
+  await view.click();
+  const tab = await opened;
+  await expect(tab).toHaveURL(new RegExp(`/api/games/${tid(80)}/sheet\\.pdf$`));
+  await expect(tab.getByText("PDF aberto")).toBeVisible();
+  await expect(page.locator(".game-sheet")).toBeVisible();
+  await page.getByLabel("Camisa ou alvo", { exact: true }).fill("12");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("2");
+  await page.keyboard.press("Enter");
+  await expect(view).toBeDisabled();
+});
+
 test("ordena camisas, exige escolha dos titulares e condiciona assistente ao técnico próprio", async ({
   page,
 }) => {
@@ -1580,10 +1613,25 @@ test("W.O.: relaciona só a equipe presente e publica a decisão sem placar", as
       ),
     });
   });
+  state.head = {
+    id: tid(500),
+    disputeId: tid(3),
+    gameId: tid(80),
+    version: 1,
+    gameVersion: 1,
+    publicationVersion: 0,
+    regulationVersion: 0,
+    contextFingerprint: state.contextFingerprint,
+    effect: { kind: "wo", winnerRegistrationId: home.id },
+    reason: "Equipe visitante não se apresentou",
+    actorId: tid(9),
+    savedAt: "2026-10-23T22:30:00Z",
+  };
   await open(page);
-  await page
-    .getByRole("combobox", { name: "Equipe ausente", exact: true })
-    .selectOption("away");
+  await expect(page.getByText(/Jogo decidido por W\.O\./u)).toBeVisible();
+  await expect(
+    page.getByRole("combobox", { name: "Equipe ausente", exact: true }),
+  ).toHaveCount(0);
   await expect(
     page.getByText(
       "Equipe ausente (W.O.): não há atletas nem comissão a relacionar.",
@@ -1599,7 +1647,6 @@ test("W.O.: relaciona só a equipe presente e publica a decisão sem placar", as
   await page
     .getByRole("button", { name: "Salvar e publicar", exact: true })
     .click();
-  await expect(page.getByText(/Jogo decidido por W\.O\./u)).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Salvar e republicar", exact: true }),
   ).toBeVisible();
@@ -1610,11 +1657,7 @@ test("W.O.: relaciona só a equipe presente e publica a decisão sem placar", as
   expect(doc.participants.length).toBeGreaterThan(0);
   expect(doc.participants.every((p) => p.side === "home")).toBe(true);
   expect(doc.events).toEqual([]);
-  expect(sent).toHaveLength(1);
-  expect(sent[0]).toMatchObject({
-    effect: { kind: "wo", winnerRegistrationId: home.id },
-    expectedRegulationVersion: 0,
-  });
+  expect(sent).toHaveLength(0);
   expect(visibilitySent).toHaveLength(1);
   expect(visibilitySent[0]).toMatchObject({
     gameId: tid(80),
