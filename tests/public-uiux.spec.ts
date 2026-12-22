@@ -85,7 +85,8 @@ for (const width of [1366, 1920])
         .locator("tbody .rank")
         .first()
         .evaluate((el) => getComputedStyle(el).textAlign),
-    ).toBe("right");
+      // Posição centralizada sob "Pos" (solicitado em 22/12/2026).
+    ).toBe("center");
     expect(
       await teamTable.evaluate(
         (el) =>
