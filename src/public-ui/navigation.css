@@ -1043,29 +1043,27 @@ body:has(:is(.team-list-page, .public-main[data-standings])) {
     grid-template-columns: repeat(4, auto);
   }
 }
-/* Computador: marca, busca e abas na mesma linha. */
+/* Computador: marca, busca e abas na mesma linha. Com texto ampliado, a busca
+   mantém o mínimo e as abas descem para outra linha. */
 @media (min-width: 1051px) {
   .public-bar.site-header {
     --bar-gutter: 1.5rem;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    column-gap: 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    padding-inline: max(var(--bar-gutter), (100% - 100rem) / 2);
   }
   .public-bar.site-header > .header-inner.wrap {
     min-height: 3.25rem;
-    margin-inline-end: 0;
+    margin-inline: 0;
     padding-block: 0.25rem;
   }
   .public-bar.site-header > .public-search-row {
+    flex: 1 1 14rem;
     max-width: 40rem;
-  }
-  .public-bar.site-header:has(> .public-context) > .public-search-row {
-    margin-inline-end: 0;
+    margin-inline: 0;
   }
   .public-bar.site-header > .public-context.wrap {
-    grid-column: 3;
-    margin-inline-start: 0;
-  }
-  .public-bar .dispute-navigation {
-    flex-wrap: nowrap;
+    margin-inline: auto 0;
   }
 }
