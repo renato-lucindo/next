@@ -632,7 +632,7 @@ export function GamesWorkspace(props: Props) {
       ? actualTimeError(editor.actualTimes)
       : "";
   const visibleTabs = editorTabs.filter(
-      (t) => t.id !== "status" || (isAdmin && savedGame),
+      (t) => t.id !== "status" || (savedGame && !operatorReadOnly),
     ),
     officialCount = editor
       ? officialRoles.filter((r) => editor.officialNames[r].trim()).length
@@ -1566,7 +1566,7 @@ export function GamesWorkspace(props: Props) {
                 }}
               />
             </div>
-            {isAdmin && savedGame && statusVisited && (
+            {savedGame && !operatorReadOnly && statusVisited && (
               <div
                 role="tabpanel"
                 id={`${tabsId}-status`}
@@ -1587,7 +1587,7 @@ export function GamesWorkspace(props: Props) {
                     publicação ou a situação.
                   </p>
                 )}
-                {flexible && (
+                {isAdmin && flexible && (
                   <GameVisibilityPanel
                     key={`visibility-${savedGame.id}`}
                     game={savedGame}
@@ -1608,6 +1608,7 @@ export function GamesWorkspace(props: Props) {
                 <GameOccurrencePanel
                   key={`occurrence-${savedGame.id}`}
                   game={savedGame}
+                  walkoverOnly={!isAdmin}
                   enabled={
                     props.enabled && !busy && !dirty && !uncertain && !conflict
                   }

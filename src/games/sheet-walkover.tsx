@@ -68,6 +68,7 @@ export function useSheetWalkover(args: ControllerArgs) {
     [busy, setBusy] = useState(false),
     [acting, setActing] = useState(false),
     [error, setError] = useState(""),
+    [unread, setUnread] = useState(false),
     [status, setStatus] = useState("");
   const alive = useRef(true);
   const path = `/api/games/${args.game.id}/occurrence`;
@@ -130,6 +131,7 @@ export function useSheetWalkover(args: ControllerArgs) {
       if (!alive.current) return;
       setState(s);
       setVisibility(v);
+      setUnread(false);
       if (initial) {
         const side = walkoverAbsent(s, args.game);
         if (side) args.onAbsentChange(side);
@@ -138,7 +140,8 @@ export function useSheetWalkover(args: ControllerArgs) {
       // An unavailable decision must not block preparing the sheet.
       if (alive.current) {
         if (isSessionFailure(e)) args.onSessionLost();
-        else if (!initial) fail(e);
+        else if (initial) setUnread(true);
+        else fail(e);
       }
     } finally {
       if (alive.current) setBusy(false);
@@ -283,6 +286,7 @@ export function useSheetWalkover(args: ControllerArgs) {
     stale,
     isDraft,
     published,
+    unread,
     load,
     publish,
     undo,
@@ -293,13 +297,14 @@ export type SheetWalkoverController = ReturnType<typeof useSheetWalkover>;
 
 type BannerProps = {
   game: GameSnapshot;
-  absent: Side | null;
   disabled: boolean;
   controller: SheetWalkoverController;
-  /** Absent side chosen in the sheet, before the W.O. is published. */
-  onSelect: (side: Side | null) => void;
 };
 
+/**
+ * Shown only when the game has a W.O. registered in its own window (Dados do
+ * jogo, Publicação e situação). A normal game has no W.O. content here.
+ */
 export function SheetWalkover(props: BannerProps) {
   const {
     state,
@@ -307,13 +312,29 @@ export function SheetWalkover(props: BannerProps) {
     error,
     status,
     registered,
-    otherDecision,
     stale,
     isDraft,
+    unread,
     load,
     undo,
   } = props.controller;
-  const locked = props.disabled || busy || !state;
+  if (!registered) {
+    if (unread)
+      return (
+        <p className="sheet-situation-unread">
+          Não foi possível conferir a situação deste jogo.{" "}
+          <button
+            type="button"
+            className="sheet-text-action"
+            disabled={props.disabled || busy}
+            onClick={() => void load(true)}
+          >
+            Tentar novamente
+          </button>
+        </p>
+      );
+    return status ? <p role="status">{status}</p> : null;
+  }
   return (
     <section
       className="sheet-walkover"
@@ -331,80 +352,32 @@ export function SheetWalkover(props: BannerProps) {
         </p>
       )}
       {status && <p role="status">{status}</p>}
-      {!state && !busy && (
-        <button
-          type="button"
-          className="secondary"
-          disabled={props.disabled}
-          onClick={() => void load(true)}
-        >
-          Carregar opção de W.O.
-        </button>
+      <p>
+        Jogo decidido por W.O.: a equipe {letter(registered)} (
+        {(registered === "home" ? props.game.home : props.game.away).name}) não
+        se apresentou. Relacione somente a equipe presente. O resultado segue a
+        regra de W.O. da competição e não entra nas estatísticas dos atletas.
+      </p>
+      {stale && (
+        <p role="alert" className="access-error">
+          Os dados do jogo mudaram depois do W.O. Clique em Salvar e publicar
+          abaixo para atualizar o resultado na classificação.
+        </p>
       )}
-      {registered ? (
-        <>
-          <p>
-            Jogo decidido por W.O.: a equipe {letter(registered)} (
-            {(registered === "home" ? props.game.home : props.game.away).name})
-            não se apresentou. O resultado segue a regra de W.O. da competição e
-            não entra nas estatísticas dos atletas.
-          </p>
-          {stale && (
-            <p role="alert" className="access-error">
-              Os dados do jogo mudaram depois do W.O. Clique em Salvar e
-              publicar abaixo para atualizar o resultado na classificação.
-            </p>
-          )}
-          {isDraft && (
-            <p role="status">
-              Este jogo está como rascunho privado. Clique em Salvar e publicar
-              abaixo para torná-lo público na classificação.
-            </p>
-          )}
-          <button
-            type="button"
-            className="secondary"
-            disabled={locked}
-            onClick={() => void undo()}
-          >
-            Desfazer W.O.
-          </button>
-        </>
-      ) : (
-        <>
-          <label>
-            Equipe ausente
-            <select
-              value={props.absent ?? ""}
-              disabled={locked || otherDecision}
-              onChange={(e) =>
-                props.onSelect(
-                  e.target.value === "home" || e.target.value === "away"
-                    ? e.target.value
-                    : null,
-                )
-              }
-            >
-              <option value="">Nenhuma: o jogo foi disputado</option>
-              <option value="home">Equipe A · {props.game.home.name}</option>
-              <option value="away">Equipe B · {props.game.away.name}</option>
-            </select>
-          </label>
-          {otherDecision && (
-            <p>
-              Este jogo já tem outra decisão registrada em Dados do jogo,
-              Publicação e situação.
-            </p>
-          )}
-          {props.absent && (
-            <p>
-              Relacione somente a equipe presente. Não há ações a lançar: use
-              Salvar e publicar abaixo para registrar o W.O. na classificação,
-              sem entrar nas estatísticas dos atletas.
-            </p>
-          )}
-        </>
+      {isDraft && (
+        <p role="status">
+          Este jogo está como rascunho privado. Clique em Salvar e publicar
+          abaixo para torná-lo público na classificação.
+        </p>
       )}
+      <button
+        type="button"
+        className="secondary"
+        disabled={props.disabled || busy || !state}
+        onClick={() => void undo()}
+      >
+        Desfazer W.O.
+      </button>
     </section>
   );
 }

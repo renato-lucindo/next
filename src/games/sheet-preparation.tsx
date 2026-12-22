@@ -7,7 +7,14 @@ import type {
 } from "./preparation-contract";
 import type { PersistedSheet, SheetSnapshot } from "./sheet-contract";
 import type { GameSnapshot } from "./contract";
-import { shirtOrder } from "./preparation";
+import {
+  applySuggestion,
+  matchingSources,
+  savedPreparations,
+  shirtOrder,
+  suggestedJerseys,
+} from "./preparation";
+import { QuickAthleteDialog } from "../people/quick-athlete";
 import type { Side } from "../domain/scoresheet";
 
 const formatBrDate = (date: string) =>
@@ -94,6 +101,7 @@ function AthletePicker({
   candidates,
   disabled,
   onSelect,
+  onCreate,
 }: {
   label: string;
   value: string;
@@ -101,11 +109,14 @@ function AthletePicker({
   candidates: PreparationCandidate[];
   disabled: boolean;
   onSelect: (id: string) => void;
+  /** Opens the one-step enrollment with the text typed so far. */
+  onCreate: (name: string) => void;
 }) {
   const [query, setQuery] = useState<string | null>(null),
     [active, setActive] = useState(0),
     listId = useId(),
-    listboxRef = useRef<HTMLDivElement>(null);
+    listboxRef = useRef<HTMLDivElement>(null),
+    creating = useRef(false);
   const folded = (s: string) =>
     s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
   const matches = candidates.filter((c) =>
@@ -124,6 +135,14 @@ function AthletePicker({
     setQuery(null);
     setActive(0);
   };
+  const typed = (query ?? "").trim();
+  const create = () => {
+    // The dialog gives the focus back here; that must not reopen the list.
+    creating.current = true;
+    setQuery(null);
+    setActive(0);
+    onCreate(/\d/u.test(typed) ? "" : typed);
+  };
   const showRegistration = query === null && !!registration;
   return (
     <div className="sheet-athlete-picker">
@@ -135,7 +154,7 @@ function AthletePicker({
           aria-expanded={query !== null}
           aria-controls={listId}
           aria-activedescendant={
-            query !== null && matches[active]
+            query !== null && active <= matches.length
               ? `${listId}-${active}`
               : undefined
           }
@@ -147,6 +166,10 @@ function AthletePicker({
           placeholder="Buscar por nome ou registro"
           autoComplete="off"
           onFocus={() => {
+            if (creating.current) {
+              creating.current = false;
+              return;
+            }
             setQuery("");
             setActive(0);
           }}
@@ -174,7 +197,7 @@ function AthletePicker({
                 Math.max(
                   0,
                   Math.min(
-                    matches.length - 1,
+                    matches.length,
                     i + (e.key === "ArrowDown" ? 1 : -1),
                   ),
                 ),
@@ -183,6 +206,7 @@ function AthletePicker({
             if (e.key === "Enter" && query !== null) {
               e.preventDefault();
               if (matches[active]) pick(matches[active].id);
+              else create();
             }
           }}
         />
@@ -232,8 +256,23 @@ function AthletePicker({
               </button>
             ))
           ) : (
-            <p className="sheet-athlete-empty">Nenhum atleta disponível.</p>
+            <p className="sheet-athlete-empty">
+              Nenhum atleta disponível no elenco.
+            </p>
           )}
+          <button
+            type="button"
+            role="option"
+            className="sheet-athlete-option sheet-athlete-create"
+            aria-selected={active === matches.length}
+            id={`${listId}-${matches.length}`}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={create}
+          >
+            {typed && !/\d/u.test(typed)
+              ? `+ Adicionar “${typed}”`
+              : "+ Adicionar outro atleta"}
+          </button>
         </div>
       )}
     </div>
@@ -248,6 +287,11 @@ type Props = {
   onChange: (d: PersistedSheet) => boolean;
   onError: (message: string) => void;
   onManage: (side: Side) => void;
+  gender: "masculino" | "feminino";
+  onStatus: (message: string) => void;
+  onSessionLost: () => void;
+  /** Reads rosters and staff again, after an athlete is enrolled from here. */
+  onReload: () => Promise<PreparationContext>;
   /** Team absent in a game decided by W.O.: it gets no players or staff. */
   absent?: Side | null;
 };
@@ -260,8 +304,18 @@ export function SheetPreparation({
   onChange,
   onError,
   onManage,
+  gender,
+  onStatus,
+  onSessionLost,
+  onReload,
   absent = null,
 }: Props) {
+  const [adding, setAdding] = useState<{
+    side: Side;
+    /** Athlete whose place is taken; undefined fills an empty place. */
+    replaces?: string;
+    name: string;
+  } | null>(null);
   const selectedPeople = new Set(
     d.participants.flatMap((p) => {
       const person =
@@ -272,8 +326,102 @@ export function SheetPreparation({
       return person ? [person] : [];
     }),
   );
+  function place(
+    side: Side,
+    rosterEntryId: string,
+    jersey: string,
+    replaces?: string,
+  ) {
+    const entry = {
+        rosterEntryId,
+        side,
+        jersey,
+        starter: false,
+        played: false,
+      },
+      staff = d.staff[side];
+    return onChange({
+      ...d,
+      participants: replaces
+        ? d.participants.map((p) => (p.rosterEntryId === replaces ? entry : p))
+        : [...d.participants, entry],
+      staff: {
+        ...d.staff,
+        [side]: {
+          ...staff,
+          captainRosterEntryId:
+            replaces && staff.captainRosterEntryId === replaces
+              ? null
+              : staff.captainRosterEntryId,
+        },
+      },
+    });
+  }
+  const addingRows = adding
+      ? d.participants.filter(
+          (p) => p.side === adding.side && p.rosterEntryId !== adding.replaces,
+        )
+      : [],
+    addingTeam = adding?.side === "away" ? game.away : game.home;
   return (
     <div className="sheet-desktop-teams">
+      {adding && (
+        <QuickAthleteDialog
+          registration={{
+            id: addingTeam.id,
+            name: addingTeam.name,
+            disputeId: game.disputeId,
+          }}
+          gender={gender}
+          roster={context.sides[adding.side].roster}
+          related={selectedPeople}
+          usedJerseys={new Set(addingRows.map((p) => p.jersey))}
+          relates={addingRows.length < 12}
+          initialName={adding.name}
+          onClose={() => setAdding(null)}
+          onSessionLost={onSessionLost}
+          onAdded={async (athlete) => {
+            const latest = await onReload();
+            const { side, replaces } = adding;
+            if (
+              !latest.sides[side].roster.some(
+                (r) => r.id === athlete.rosterEntryId,
+              )
+            )
+              throw Error(
+                "O atleta foi inscrito, mas ainda não aparece no elenco. Tente novamente.",
+              );
+            const relates = addingRows.length < 12;
+            if (
+              relates &&
+              !place(
+                side,
+                athlete.rosterEntryId,
+                athlete.jersey ??
+                  suggestedJerseys(latest.sides[side], "frequent").get(
+                    athlete.rosterEntryId,
+                  ) ??
+                  "",
+                replaces,
+              )
+            )
+              throw Error(
+                "O atleta foi inscrito, mas não pôde ser relacionado neste jogo.",
+              );
+            setAdding(null);
+            onStatus(
+              `${athlete.name} ${relates ? "adicionado ao jogo" : "adicionado ao elenco"}. ${athlete.notice}`.trim(),
+            );
+            requestAnimationFrame(() =>
+              window.document
+                .querySelector<HTMLInputElement>(
+                  `[data-roster-entry="${athlete.rosterEntryId}"] input`,
+                )
+                ?.focus(),
+            );
+          }}
+        />
+      )}
       {(["home", "away"] as const).map((side) => {
         const letter = side === "home" ? "A" : "B",
           c = context.sides[side],
@@ -332,13 +480,35 @@ export function SheetPreparation({
               </p>
             </section>
           );
+        const saved = savedPreparations(c),
+          matching = matchingSources(d, c, side),
+          equalSources = matching.length === 2,
+          jerseys = suggestedJerseys(
+            c,
+            matching.includes("last") && !equalSources ? "last" : "frequent",
+          );
+        // Refilling would drop who already has actions or was confirmed.
+        const canRefill =
+          saved.length > 0 &&
+          !equalSources &&
+          !snapshot?.confirmed &&
+          !d.events.some((e) => e.side === side);
         const isLaterSuggestion =
           !!c.previous?.date && !!game.date && c.previous.date > game.date;
-        const sourceLabel = snapshot
-          ? "Preparação salva deste jogo."
-          : c.previous
-            ? `${isLaterSuggestion ? "Sugestão da súmula salva mais próxima" : "Sugestão da última súmula salva"}${c.previous.date ? " · " + formatBrDate(c.previous.date) : ""}, versão ${c.previous.version}.`
-            : "Primeiro jogo: elenco preenchido por camisa.";
+        const lastLabel = c.previous
+          ? `${isLaterSuggestion ? "Sugestão da súmula salva mais próxima" : "Sugestão da última súmula salva"}${c.previous.date ? " · " + formatBrDate(c.previous.date) : ""}, versão ${c.previous.version}.`
+          : "";
+        const sourceLabel = !saved.length
+          ? snapshot
+            ? "Preparação salva deste jogo."
+            : "Primeiro jogo: elenco preenchido por camisa."
+          : !matching.length
+            ? snapshot
+              ? "Preparação salva deste jogo."
+              : "Preenchimento ajustado para este jogo."
+            : matching.includes("frequent") && saved.length > 1
+              ? `Sugestão da escalação mais usada em ${saved.length} jogos${equalSources ? ", igual à do último" : ""}.`
+              : lastLabel;
         return (
           <section
             className="sheet-team-card"
@@ -349,7 +519,36 @@ export function SheetPreparation({
               Equipe {letter} · {reg.name}
             </h4>
             <div className="sheet-source">
-              <p className="sheet-source-origin">{sourceLabel}</p>
+              <div className="sheet-source-heading">
+                <p className="sheet-source-origin">{sourceLabel}</p>
+                {canRefill && (
+                  <div
+                    className="sheet-source-choice"
+                    role="group"
+                    aria-label={`Preencher equipe ${letter} com`}
+                  >
+                    {(
+                      [
+                        ["frequent", "Mais usada"],
+                        ["last", "Último jogo"],
+                      ] as const
+                    ).map(([source, label]) => (
+                      <button
+                        key={source}
+                        type="button"
+                        aria-pressed={matching.includes(source)}
+                        disabled={disabled}
+                        onClick={() =>
+                          !matching.includes(source) &&
+                          onChange(applySuggestion(d, c, side, source))
+                        }
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
               <div className="sheet-source-metrics">
                 <span>{rows.length}/12 relacionados</span>
                 <span
@@ -416,13 +615,13 @@ export function SheetPreparation({
                     .filter((r) => !selectedPeople.has(r.personId))
                     .map((r) => ({
                       ...r,
-                      jersey: c.lastJerseys[r.id] ?? r.jersey,
+                      jersey: jerseys.get(r.id) ?? null,
                     }))
                     .sort(shirtOrder);
                   const jerseyConflict =
                     !!row && (!row.jersey || duplicateSet.has(row.jersey));
                   return (
-                    <tr key={id ?? `empty-${i}`}>
+                    <tr key={id ?? `empty-${i}`} data-roster-entry={id}>
                       <td>
                         {row && (
                           <JerseyField
@@ -459,40 +658,16 @@ export function SheetPreparation({
                           }
                           onSelect={(selected) => {
                             if (selected === id) return;
-                            const candidate = c.roster.find(
-                              (r) => r.id === selected,
-                            );
-                            if (!candidate) return;
-                            const nextEntry = {
-                              rosterEntryId: selected,
+                            place(
                               side,
-                              jersey:
-                                c.lastJerseys[selected] ??
-                                candidate.jersey ??
-                                "",
-                              starter: false,
-                              played: false,
-                            };
-                            const nextParticipants = id
-                              ? d.participants.map((p) =>
-                                  p.rosterEntryId === id ? nextEntry : p,
-                                )
-                              : [...d.participants, nextEntry];
-                            onChange({
-                              ...d,
-                              participants: nextParticipants,
-                              staff: {
-                                ...d.staff,
-                                [side]: {
-                                  ...staff,
-                                  captainRosterEntryId:
-                                    staff.captainRosterEntryId === id
-                                      ? null
-                                      : staff.captainRosterEntryId,
-                                },
-                              },
-                            });
+                              selected,
+                              jerseys.get(selected) ?? "",
+                              id,
+                            );
                           }}
+                          onCreate={(name) =>
+                            setAdding({ side, replaces: id, name })
+                          }
                         />
                       </td>
                       <td>
@@ -674,6 +849,13 @@ export function SheetPreparation({
                   .
                 </p>
               )}
+              <button
+                type="button"
+                disabled={disabled || !!snapshot?.confirmed}
+                onClick={() => setAdding({ side, name: "" })}
+              >
+                Adicionar atleta {letter}
+              </button>
               <button
                 id={`sheet-manage-${side}`}
                 type="button"
