@@ -356,6 +356,39 @@ test("relaciona pessoas reais, lança por teclado e retoma rascunho sem publicar
     .screenshot({ path: ".preview-artifacts/sumula-relacionados-desktop.png" });
 });
 
+test("visualiza a súmula salva em nova aba, sem baixar o arquivo", async ({
+  page,
+  context,
+}) => {
+  await fixture(page);
+  await context.route(`**/api/games/${tid(80)}/sheet.pdf`, (route) =>
+    route.fulfill({ contentType: "text/plain", body: "PDF aberto" }),
+  );
+  await open(page);
+  const view = page.getByRole("button", {
+    name: "Visualizar súmula (PDF)",
+    exact: true,
+  });
+  await expect(view).toHaveCount(0);
+  await relate(page);
+  await page
+    .getByRole("button", { name: "Salvar rascunho", exact: true })
+    .click();
+  await expect(view).toBeEnabled();
+  await page.screenshot({ path: ".preview-artifacts/sumula-visualizar.png" });
+  const opened = context.waitForEvent("page");
+  await view.click();
+  const tab = await opened;
+  await expect(tab).toHaveURL(new RegExp(`/api/games/${tid(80)}/sheet\\.pdf$`));
+  await expect(tab.getByText("PDF aberto")).toBeVisible();
+  await expect(page.locator(".game-sheet")).toBeVisible();
+  await page.getByLabel("Camisa ou alvo", { exact: true }).fill("12");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("2");
+  await page.keyboard.press("Enter");
+  await expect(view).toBeDisabled();
+});
+
 test("ordena camisas, exige escolha dos titulares e condiciona assistente ao técnico próprio", async ({
   page,
 }) => {

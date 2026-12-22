@@ -1,6 +1,11 @@
 # Progresso atual
 
-Atualizado em 21/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
+Atualizado em 22/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
+
+## Visualização da súmula em nova aba — 22/12/2026
+
+- Branch `claude/project-thread-0743g3`: no admin, **Baixar súmula (PDF)** passou a **Visualizar súmula (PDF)**. O PDF abre em nova aba no visualizador do navegador (`Content-Disposition: inline` em `GET /api/games/:id/sheet.pdf`), como no site da FECABA; baixar ou imprimir fica no próprio visualizador. Falhas nessa aba (sessão encerrada, jogo sem súmula) aparecem como texto legível, não como JSON.
+- Sem migration. Publicação do `admin` pelo merge na `main`; `preview` não é publicado nesta unidade.
 
 ## Perfil `game_operator` (operador de jogos) e ativação de acesso — 21/12/2026
 

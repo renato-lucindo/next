@@ -222,6 +222,16 @@ export default {
         { error: { code: known.code, message: known.message } },
         known.status,
       );
+      // The scoresheet PDF opens in its own tab, where a failure is read by a
+      // person and not by the app.
+      if (
+        request.headers.get("Sec-Fetch-Dest") === "document" &&
+        new URL(request.url).pathname.endsWith("/sheet.pdf")
+      )
+        response = new Response(known.message, {
+          status: known.status,
+          headers: { "Content-Type": "text/plain; charset=utf-8" },
+        });
       if (
         (known.status === 401 ||
           (known.status === 403 && known.code !== "action_forbidden")) &&
