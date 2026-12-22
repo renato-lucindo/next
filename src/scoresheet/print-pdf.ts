@@ -261,6 +261,8 @@ function header(
 const LEFT = M,
   LEFT_W = 282;
 const ROW = 12.4;
+/** Free width between the foul boxes and the running score. */
+const OVERFLOW = 7.4;
 const THICK = 1.3;
 
 /** Two parallel horizontal lines: how FIBA rules out unused boxes. */
@@ -451,10 +453,13 @@ function teamBlock(
       bold: true,
       align: "center",
     });
-    if (p.played) {
+    // A substitute who never entered may still have a D for fighting.
+    if (p.played || p.fouls.length) {
       const cx = xs.e + cols.e / 2;
-      c.line(cx - 2.6, mid - 2.6, cx + 2.6, mid + 2.6, 0.9, BLUE);
-      c.line(cx + 2.6, mid - 2.6, cx - 2.6, mid + 2.6, 0.9, BLUE);
+      if (p.played) {
+        c.line(cx - 2.6, mid - 2.6, cx + 2.6, mid + 2.6, 0.9, BLUE);
+        c.line(cx + 2.6, mid - 2.6, cx - 2.6, mid + 2.6, 0.9, BLUE);
+      }
       // Starting five: the scorer circles the x in red.
       if (p.starter) c.circle(cx, mid, 4.6, RED);
       foulCells(c, p.fouls, 5, xs.fouls, y, foulW);
@@ -513,7 +518,7 @@ function teamBlock(
     const stops: [number, number][] = [];
     for (let r = 0; r < lines; r++) {
       const p = t.players[r];
-      const half = p?.played ? p.halfFouls : 0;
+      const half = p?.halfFouls ?? 0;
       const x = xs.fouls + foulW * half,
         y = gy + ROW * (r + 1);
       stops.push([x, y], [x, y + ROW]);
@@ -538,8 +543,13 @@ function foulCells(
 ) {
   marks.forEach((m, i) => {
     if (i >= boxes) {
-      // Full row: written right after the last box (e.g. GD, DF).
-      c.text(m.code, x + w * boxes + 1.2, y + ROW / 2, 5, {
+      // Full row: written right after the last box (e.g. GD, DF), shrunk to
+      // the margin before the running score when needed (D2F).
+      const size = Math.min(
+        5,
+        (OVERFLOW / c.f.bold.widthOfTextAtSize(m.code, 5)) * 5,
+      );
+      c.text(m.code, x + w * boxes + 1.2, y + ROW / 2, size, {
         bold: true,
         color: color(m.ink),
       });

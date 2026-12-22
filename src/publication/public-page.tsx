@@ -629,6 +629,7 @@ export function PublicGameView({ result: r }: { result: PublicResult }) {
                             D: "Falta desqualificante",
                             B: "Falta de banco",
                             C: "Falta do técnico",
+                            F: "Desqualificante por briga",
                           }[foul.kind];
                           const penalty = foul.compensated
                             ? "Penalidade compensada"
@@ -643,9 +644,9 @@ export function PublicGameView({ result: r }: { result: PublicResult }) {
                               <GameHint
                                 className="event-tip"
                                 text={`${name} · ${penalty}`}
-                                aria-label={`${e.code} ${periodShort(e.period)}: ${name}. ${penalty}`}
+                                aria-label={`${e.code.replace(/^F/u, "D")} ${periodShort(e.period)}: ${name}. ${penalty}`}
                               >
-                                {foul.kind}
+                                {foul.kind === "F" ? "D" : foul.kind}
                                 {foul.compensated ? (
                                   <sub>C</sub>
                                 ) : foul.freeThrows ? (

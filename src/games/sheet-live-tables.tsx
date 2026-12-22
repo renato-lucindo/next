@@ -16,6 +16,11 @@ function firstHalfClass(
     next === undefined || next > 2 ? "sheet-half-end" : "",
   ].join(" ");
 }
+const benchCauses = {
+  assistant: "vinculada à desqualificação do assistente",
+  excluded: "vinculada à desqualificação de atleta com 5 faltas",
+  fight: "vinculada à briga",
+};
 type Projection = ReturnType<typeof projectSheet>;
 export function SheetPartials({
   document: d,
@@ -182,7 +187,9 @@ export function SheetLiveTables({
                 {players.map((r) => {
                   const identity = d.participants[r.rosterEntryId - 1],
                     playerName = name(identity.rosterEntryId),
-                    hasActions = r.fouls.length > 0 || r.points > 0;
+                    // A fight does not prove that the athlete entered the game.
+                    hasActions = r.fouls.some((f) => !f.fight) || r.points > 0,
+                    last = r.fouls.at(-1);
                   return (
                     <tr key={identity.rosterEntryId}>
                       <td>{r.jersey}</td>
@@ -233,12 +240,15 @@ export function SheetLiveTables({
                         {identity.played ? r.points : "—"}
                       </td>
                       {Array.from({ length: 5 }, (_, i) => {
-                        const f = r.fouls[i];
+                        // Fighting: every space left after the D gets an F.
+                        const f =
+                          r.fouls[i] ??
+                          (last?.fight ? { ...last, code: "F" } : undefined);
                         return (
                           <td
                             key={i}
                             data-period={f?.period}
-                            className={`sheet-foul-cell ${f ? "sheet-ink-" + f.color : ""} ${firstHalfClass(f?.period, r.fouls[i - 1]?.period, i < 4 ? r.fouls[i + 1]?.period : undefined)}`}
+                            className={`sheet-foul-cell ${f ? "sheet-ink-" + f.color : ""} ${firstHalfClass(f?.period, (r.fouls[i - 1] ?? (last?.fight && i > 0 ? last : undefined))?.period, i < 4 ? (r.fouls[i + 1] ?? (last?.fight ? last : undefined))?.period : undefined)}`}
                             title={
                               f
                                 ? `${i + 1}ª falta · ${periodLabel(f.period)} · ${f.code}`
@@ -259,7 +269,9 @@ export function SheetLiveTables({
                           ? ""
                           : r.status === "excluded"
                             ? "5ª"
-                            : r.status}
+                            : r.fouls.length > 5 && last
+                              ? `${last.code}${last.fight ? "F" : ""}`
+                              : r.status}
                       </td>
                     </tr>
                   );
@@ -313,6 +325,13 @@ export function SheetLiveTables({
                         const marks = [...(state?.marks ?? [])].sort(
                           (a, b) => a.period - b.period,
                         );
+                        const fight = marks.find((m) => m.fight);
+                        for (let n = marks.length; fight && n < 3; n++)
+                          marks.push({
+                            ...fight,
+                            id: `${fight.id}-${n}`,
+                            code: "F",
+                          });
                         const role =
                           id === coachId
                             ? "Técnico"
@@ -348,7 +367,7 @@ export function SheetLiveTables({
                               <span
                                 key={mark.id + mark.code}
                                 className={`sheet-foul-mark ${`sheet-ink-${periodColor(mark.period)}`} ${firstHalfClass(mark.period, marks[index - 1]?.period, marks[index + 1]?.period)}`}
-                                title={`${periodLabel(mark.period)}${mark.consequence ? " · B2 vinculada à desqualificação do assistente" : ""}`}
+                                title={`${periodLabel(mark.period)}${mark.consequence ? ` · ${mark.code} ${benchCauses[mark.consequence]}` : ""}`}
                               >
                                 {mark.code.replace(/C$/u, "c")}
                               </span>

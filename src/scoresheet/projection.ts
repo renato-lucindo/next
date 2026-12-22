@@ -1,5 +1,7 @@
 import {
   aggregate,
+  fightMark,
+  isFight,
   periodColor,
   type Sheet,
   type Entry,
@@ -44,6 +46,11 @@ export function projectSheet(sheet: Sheet) {
       annotation: `${code}${count !== null && count !== undefined ? " (" + count + ")" : ""}${status === "excluded" ? " · excluído por 5 faltas" : ""}`,
     };
   });
+  const written = (e: Entry) =>
+    (isFight(e.code) ? fightMark(e.code, e.target, false) : e.code).replace(
+      /C$/u,
+      "c",
+    );
   const players = totals.players.map((p) => {
     const own = sheet.events
         .filter((e) => e.side === p.side && e.target === p.jersey)
@@ -52,19 +59,17 @@ export function projectSheet(sheet: Sheet) {
     for (const e of own)
       if (/^[123]$/u.test(e.code))
         pointsByQuarter[Math.min(3, e.period - 1)] += Number(e.code);
-    return {
-      ...p,
-      pointsByQuarter,
-      fouls: own
-        .filter((e) => e.target !== "TO" && !/^[123]$/u.test(e.code))
-        .map((e) => ({
-          id: e.id,
-          code: e.code.replace(/C$/u, "c"),
-          period: e.period,
-          firstHalf: e.period <= 2,
-          color: periodColor(e.period),
-        })),
-    };
+    const fouls = own
+      .filter((e) => e.target !== "TO" && !/^[123]$/u.test(e.code))
+      .map((e) => ({
+        id: e.id,
+        code: written(e),
+        period: e.period,
+        firstHalf: e.period <= 2,
+        color: periodColor(e.period),
+        fight: isFight(e.code),
+      }));
+    return { ...p, pointsByQuarter, fouls };
   });
   return { totals, players, actions };
 }

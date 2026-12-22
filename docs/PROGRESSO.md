@@ -2,6 +2,13 @@
 
 Atualizado em 22/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
 
+## Faltas de briga (F, F2, FC) na súmula — 22/12/2026
+
+- Códigos novos no lançamento (súmulas v2): **F** (saiu do banco), **F2** (participou) e **FC** (participou, compensada). O B2 do técnico é derivado pelo motor, um por equipe e quarto, com BC automático quando as duas equipes brigam no mesmo quarto ou pela caixa **Penalidade do técnico compensada** em **Editar ação**. Conta para GD e aciona a sucessão.
+- D comum passou a ser aceita após a 5ª falta, com B2 ligado. O B2 da D do assistente também passa a contar para GD (nenhuma súmula gravada tinha D de assistente em 22/12).
+- PDF: casas com F, DF/D2F depois da última casa, B2 ligado do técnico, GD após a falta que completou o limite e D de reserva que não entrou.
+- Migration `sheet_fighting_fouls` (`compute_sheet_facts_v2` e `public_game_period_detail`), com teste de paridade SQL × TypeScript em `src/games/sheet-fighting-database.test.ts`. A página pública anterior não reconhece os códigos: publicar o `preview` antes do primeiro jogo com F.
+
 ## Cadastro, edição e inscrição de atletas — 22/12/2026
 
 - Revisão do fluxo em **Equipes e elencos** (`src/people/workspace.tsx`). Camisa recusada depois de a pessoa ser salva: o formulário continua aberto para corrigir a camisa e reenviar só a inscrição, com a publicação escolhida preservada (antes travava em **Repetir o mesmo envio**).

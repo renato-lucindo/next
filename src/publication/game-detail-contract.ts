@@ -58,7 +58,7 @@ export const gameDetailSchema = z
             side: z.enum(["home", "away"]),
             jersey: z.string().regex(/^(00|0|[1-9][0-9]?)$/u),
             period: z.number().int().min(1).max(12),
-            code: z.string().regex(/^[PTUD][123C]?$/u),
+            code: z.string().regex(/^(?:[PTUD][123C]?|F[2C]?)$/u),
           })
           .strict(),
       )
@@ -119,11 +119,21 @@ export function gameDetailMatches(g: {
         p.technical + p.unsportsmanlike > p.fouls
       )
         return false;
-      if (p.played !== true && (p.points > 0 || p.fouls > 0)) return false;
+      // After the fifth foul the athlete can only be disqualified on the bench:
+      // one more foul (D), without taking part in the period.
+      const benchD =
+        previous.status === "excluded" &&
+        p.status === "D" &&
+        p.played === false &&
+        p.points === 0 &&
+        p.fouls === 1;
+      if (p.played !== true && (p.points > 0 || p.fouls > 0) && !benchD)
+        return false;
       if (!whole.played && p.played !== false) return false;
       if (i === 0 && whole.starter && p.played !== true) return false;
       if (
         previous.status !== "eligible" &&
+        !benchD &&
         (p.status !== previous.status || p.played !== false)
       )
         return false;

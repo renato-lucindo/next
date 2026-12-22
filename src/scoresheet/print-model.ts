@@ -1,4 +1,14 @@
-import { parseFoul, type Side } from "../domain/scoresheet";
+import {
+  aggregate,
+  fightIncidents,
+  fightKey,
+  fightMark,
+  isFight,
+  parseFoul,
+  type BenchPenalty,
+  type Side,
+} from "../domain/scoresheet";
+import { toEngineSheet } from "../games/sheet-contract";
 import type { SheetPrint } from "../games/sheet-print-contract";
 
 export type Ink = "red" | "blue";
@@ -135,9 +145,9 @@ export function classifyFoul(
   target: string,
   rules: PrintRules,
 ): Classified | null {
-  // Art. 39 (fighting): "F" disqualifies a person who left the bench area.
-  // The scoresheet shows a D and fills the remaining spaces with F.
-  if (code.trim().toUpperCase() === "F")
+  // Art. 39 (fighting): F left the bench area, F2 took part, FC compensated.
+  // The scoresheet shows D, D2 or DC and fills the remaining spaces with F.
+  if (isFight(code))
     return JERSEY.test(target) || target === "C" || target === "AT"
       ? { kind: "F", counts: false }
       : null;
@@ -210,6 +220,17 @@ export function buildPrintModel(
     sheet.participants.map((p) => [p.rosterEntryId, p.person]),
   );
   const events = [...doc.events].sort((a, b) => a.period - b.period);
+  const incidents = fightIncidents(events);
+  // B2/BC charged to the coach for a D of the assistant, of a player with
+  // five fouls or of whoever left the bench in a fight.
+  const bench: Record<Side, BenchPenalty[]> = { home: [], away: [] };
+  if (doc.formatVersion === 2 && doc.participants.length) {
+    const { teams } = aggregate(toEngineSheet(doc));
+    for (const side of sides) bench[side] = teams[side].benchPenalties ?? [];
+  }
+  const benchCauses = new Set(
+    [...bench.home, ...bench.away].map((p) => p.eventId),
+  );
 
   /**
    * Marks of one row of boxes (FIBA 4.5.4): a GD goes in the space after the
@@ -231,31 +252,39 @@ export function buildPrintModel(
   ) => {
     const seq: Slot[] = [];
     const kinds: Classified[] = [];
-    for (const e of own) {
+    for (const [i, e] of own.entries()) {
       const k = foul(e.code, e.target);
       if (!k) continue;
       if (k.kind === "F") {
-        const prev = seq[seq.length - 1];
-        // A D in the same period followed by F: actively involved in the
-        // fight. Art. 39 fouls do not count as team fouls.
-        if (prev && /^D/u.test(prev.code) && prev.period === e.period) {
-          prev.fight = true;
-          prev.team = false;
-        } else
-          seq.push({
-            code: "D",
-            ink: ink(e.period),
-            period: e.period,
-            fight: true,
-          });
-        continue;
+        // Art. 39 fouls do not count as team fouls.
+        seq.push({
+          code: fightMark(
+            e.code,
+            e.target,
+            incidents.get(fightKey(e))?.cancelled ?? false,
+          ),
+          ink: ink(e.period),
+          period: e.period,
+          fight: true,
+        });
+        kinds.push({ kind: "D", counts: false });
+      } else {
+        kinds.push(k);
+        // Neither does the D of a player already excluded with five fouls.
+        seq.push({
+          ...mark(e),
+          period: e.period,
+          team: !benchCauses.has(e.id),
+        });
       }
-      kinds.push(k);
-      seq.push({ ...mark(e), period: e.period, team: true });
+      // The coaches' row may hold more than one person: GD follows the last
+      // foul of whoever reached the limit.
+      const next = own[i + 1];
+      if (next && next.actorId === e.actorId) continue;
+      if (disqualified(kinds))
+        seq.push({ code: "GD", ink: ink(e.period), period: e.period });
+      kinds.length = 0;
     }
-    const last = seq[seq.length - 1];
-    if (last && disqualified(kinds))
-      seq.push({ code: "GD", ink: last.ink, period: last.period });
     const out: Slot[] = [];
     for (const m of seq) {
       if (out.length > boxes) break;
@@ -314,18 +343,29 @@ export function buildPrintModel(
           played: p.played,
           fouls: row.marks,
           halfFouls: row.half,
-          foulCount: row.count,
+          foulCount: p.played ? row.count : 0,
           points,
         };
       })
       .sort((a, b) => jerseyOrder(a.jersey, b.jersey));
     const staffRow = (name: string, targets: string[]): PrintStaffRow => {
-      const own = events.filter(
-        (e) =>
-          e.side === side &&
-          targets.includes(e.target) &&
-          foul(e.code, e.target) !== null,
-      );
+      const own = events.flatMap((e) => {
+        if (e.side !== side) return [];
+        const row =
+          targets.includes(e.target) && foul(e.code, e.target) ? [e] : [];
+        if (targets.includes("C"))
+          for (const p of bench[side])
+            if (p.eventId === e.id)
+              row.push({
+                id: e.id,
+                side,
+                period: e.period,
+                target: "C",
+                code: p.code,
+                actorId: p.actorId,
+              });
+        return row;
+      });
       const row = rowMarks(own, 3, (k) => {
         const c = k.filter((x) => x.kind === "C").length,
           b = k.filter((x) => x.kind === "B").length;

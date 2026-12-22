@@ -59,12 +59,14 @@ export function deriveManualFacts(
     const {
       activeCoachId: _active,
       staffPeople: _people,
+      benchPenalties: _penalties,
       ...facts
     } = total.teams[side];
     const { minimumDisqualifications: _minimum, ...teamStatistics } =
       collective[side];
     void _active;
     void _people;
+    void _penalties;
     void _minimum;
     return { ...facts, teamStatistics };
   };

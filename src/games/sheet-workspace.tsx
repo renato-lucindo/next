@@ -6,7 +6,12 @@ import { publicationStateSchema } from "../publication/data-contract";
 import { publicResultSchema } from "../publication/pdf-contract";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { api, ApiFailure, isSessionFailure } from "../competition/api";
-import { aggregate, periodLabel, type Side } from "../domain/scoresheet";
+import {
+  aggregate,
+  isFight,
+  periodLabel,
+  type Side,
+} from "../domain/scoresheet";
 import { deleteAction } from "../scoresheet/actions";
 import { authorAction } from "./sheet-event-author";
 import { identifyPlayerEvents, preparationJerseyError } from "./sheet-identity";
@@ -103,6 +108,7 @@ export function GameSheetWorkspace(props: Props) {
     [target, setTarget] = useState(""),
     [code, setCode] = useState(""),
     [successor, setSuccessor] = useState(""),
+    [penaltyCancelled, setPenaltyCancelled] = useState(false),
     [editing, setEditing] = useState<string | null>(null),
     [deleting, setDeleting] = useState<string | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -510,6 +516,18 @@ export function GameSheetWorkspace(props: Props) {
     setTarget(event.target === "TO" ? "TD" : event.target);
     setCode(event.code);
     setSuccessor(event.successorId ?? "");
+    // The flag belongs to the whole incident: read it from any of its actions.
+    setPenaltyCancelled(
+      !!event.penaltyCancelled ||
+        (isFight(event.code) &&
+          !!d?.events.some(
+            (e) =>
+              e.penaltyCancelled &&
+              isFight(e.code) &&
+              e.side === event.side &&
+              e.period === event.period,
+          )),
+    );
   }
   function finishEditing() {
     setEditing(null);
@@ -537,23 +555,51 @@ export function GameSheetWorkspace(props: Props) {
       target: value,
       code: code.trim().toUpperCase(),
     };
+    const fight = isFight(patch.code);
+    // Leaving the bench in a fight does not mean having entered the game.
+    const entered = (p: PersistedSheet["participants"][number]) =>
+      !fight && p.side === side && p.jersey === value;
     try {
       let next: PersistedSheet;
       if (editing) {
-        const revised = authorAction(d, patch, editing, successor || null);
+        const revised = authorAction(
+          d,
+          {
+            ...patch,
+            ...(penaltyCancelled && linkedPenalty
+              ? { penaltyCancelled: true as const }
+              : {}),
+          },
+          editing,
+          successor || null,
+        );
         next = {
           ...d,
-          events: d.events.map((e) => (e.id === editing ? revised : e)),
+          events: d.events.map((e) => {
+            if (e.id === editing) return revised;
+            if (
+              !fight ||
+              !isFight(e.code) ||
+              e.side !== side ||
+              e.period !== period
+            )
+              return e;
+            const rest = { ...e };
+            delete rest.penaltyCancelled;
+            return penaltyCancelled
+              ? { ...rest, penaltyCancelled: true as const }
+              : rest;
+          }),
           participants: d.participants.map((p) => ({
             ...p,
-            played: p.played || (p.side === side && p.jersey === value),
+            played: p.played || entered(p),
           })),
         };
       } else
         next = {
           ...d,
           participants: d.participants.map((p) =>
-            p.side === side && p.jersey === value ? { ...p, played: true } : p,
+            entered(p) ? { ...p, played: true } : p,
           ),
           events: [
             ...d.events,
@@ -729,6 +775,20 @@ export function GameSheetWorkspace(props: Props) {
     projection = useMemo(
       () => (engine ? projectSheet(engine) : null),
       [engine],
+    );
+  // Actions that charge a B2 to the coach (fight, assistant or excluded player).
+  const linkedPenalty =
+    d?.formatVersion === 2 &&
+    (isFight(code) ||
+      (/^D/iu.test(code.trim()) &&
+        (target.trim().toUpperCase() === "AT" ||
+          !!projection?.totals.teams[side].benchPenalties?.some(
+            (penalty) => penalty.eventId === editing,
+          ))));
+  const bothTeamsFought =
+    isFight(code) &&
+    !!d?.events.some(
+      (e) => e.side !== side && e.period === period && isFight(e.code),
     );
   const walkover = useSheetWalkover({
     game: props.game,
@@ -1219,7 +1279,8 @@ export function GameSheetWorkspace(props: Props) {
                       <code>C</code> · Técnico
                     </th>
                     <td>
-                      Faltas: <code>B</code>, <code>C</code> ou <code>D</code>.
+                      Faltas: <code>B</code>, <code>C</code>, <code>D</code> ou{" "}
+                      <code>F</code>.
                     </td>
                   </tr>
                   {d.formatVersion === 2 ? (
@@ -1228,7 +1289,7 @@ export function GameSheetWorkspace(props: Props) {
                         <code>AT</code> · Assistente
                       </th>
                       <td>
-                        Falta: <code>D</code>.
+                        Faltas: <code>D</code> ou <code>F</code>.
                       </td>
                     </tr>
                   ) : (
@@ -1262,6 +1323,16 @@ export function GameSheetWorkspace(props: Props) {
                   Exemplos: <code>P2</code> (pessoal com 2 lances livres) ·{" "}
                   <code>Tc</code> (técnica compensada).
                 </p>
+                {d.formatVersion === 2 && (
+                  <p>
+                    Briga, para quem estava no banco: <code>F</code> (só saiu do
+                    banco) · <code>F2</code> (participou) · <code>Fc</code>{" "}
+                    (participou, compensada). O <code>B2</code> do técnico e as
+                    casas com <code>F</code> são preenchidos automaticamente.
+                    Quem brigou em quadra recebe <code>D2</code> ou{" "}
+                    <code>Dc</code>.
+                  </p>
+                )}
               </div>
               <table>
                 <thead>
@@ -1388,6 +1459,21 @@ export function GameSheetWorkspace(props: Props) {
                         onChange={(event) => setCode(event.target.value)}
                       />
                     </label>
+                    {linkedPenalty && (
+                      <label className="sheet-penalty-choice">
+                        <input
+                          type="checkbox"
+                          checked={penaltyCancelled || bothTeamsFought}
+                          disabled={bothTeamsFought}
+                          onChange={(event) =>
+                            setPenaltyCancelled(event.target.checked)
+                          }
+                        />
+                        {bothTeamsFought
+                          ? "Penalidade do técnico compensada: as duas equipes têm briga neste quarto"
+                          : "Penalidade do técnico compensada (Bc no lugar de B2)"}
+                      </label>
+                    )}
                   </fieldset>
                   {d.formatVersion === 2 &&
                     (successor ||

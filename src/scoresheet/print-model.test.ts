@@ -264,10 +264,9 @@ describe("printable scoresheet model", () => {
         ["home", 4, "4", "T1"],
         ["home", 3, "7", "P"],
         ["home", 3, "7", "F"],
-        ["away", 3, "5", "D2"],
-        ["away", 3, "5", "F"],
-        ["away", 3, "C", "B2"],
-        ["away", 3, "C", "F"],
+        ["away", 4, "5", "F2"],
+        ["away", 4, "C", "B1"],
+        ["away", 4, "C", "F"],
       ]),
     );
     const codes = (marks: { code: string }[]) => marks.map((x) => x.code);
@@ -283,7 +282,7 @@ describe("printable scoresheet model", () => {
       "F",
       "F",
     ]);
-    expect(codes(m.teams.away.coach.fouls)).toEqual(["B2", "D", "F"]);
+    expect(codes(m.teams.away.coach.fouls)).toEqual(["B1", "D2", "F"]);
     // Fighting disqualifications are not team fouls.
     expect(m.teams.home.teamFouls).toEqual([2, 2, 1, 1]);
     expect(m.teams.away.teamFouls).toEqual([0, 0, 0, 0]);
@@ -301,6 +300,89 @@ describe("printable scoresheet model", () => {
       "P",
       "DF",
     ]);
+  });
+
+  describe("linked bench penalties", () => {
+    const identified = (events: Ev[], periods = 4) => {
+      const data = input(events, periods);
+      const doc = data.sheet.document;
+      doc.formatVersion = 2;
+      doc.staff.home.coachStaffEntryId = id(60);
+      doc.staff.home.assistantStaffEntryId = id(61);
+      data.sheet.staff.home.coach = {
+        id: id(62),
+        name: "Técnico Mandante",
+        nickname: null,
+      };
+      data.sheet.staff.home.assistant = {
+        id: id(63),
+        name: "Assistente Mandante",
+        nickname: null,
+      };
+      for (const e of doc.events)
+        if (e.target === "C" || e.target === "AT")
+          e.actorId =
+            e.side === "away" ? id(50) : e.target === "C" ? id(60) : id(61);
+      return buildPrintModel(data);
+    };
+    const codes = (marks: { code: string }[]) => marks.map((x) => x.code);
+    const five: Ev[] = Array.from({ length: 5 }, () => ["home", 2, "4", "P"]);
+
+    it("charges a single B2 for the whole fight, also for who never entered", () => {
+      const m = identified([
+        ...five,
+        ["home", 4, "4", "F2"],
+        ["home", 4, "7", "F"],
+        ["home", 4, "9", "F"],
+      ]);
+      const [ana, bia, carla] = m.teams.home.players;
+      expect(codes(ana.fouls)).toEqual(["P", "P", "P", "P", "P", "D2F"]);
+      expect(codes(bia.fouls)).toEqual(["D", "F", "F", "F", "F"]);
+      expect(carla).toMatchObject({ played: false, foulCount: 0 });
+      expect(codes(carla.fouls)).toEqual(["D", "F", "F", "F", "F"]);
+      expect(codes(m.teams.home.coach.fouls)).toEqual(["B2"]);
+      expect(m.teams.home.teamFouls).toEqual([0, 5, 0, 0]);
+    });
+
+    it("cancels the B2 when both teams fight in the same quarter", () => {
+      const m = identified([
+        ["home", 4, "7", "F"],
+        ["away", 4, "10", "F"],
+      ]);
+      expect(codes(m.teams.home.coach.fouls)).toEqual(["BC"]);
+      expect(codes(m.teams.away.coach.fouls)).toEqual(["BC"]);
+    });
+
+    it("prints GD when the fight brings the third technical", () => {
+      const m = identified([
+        ["home", 1, "C", "B1"],
+        ["home", 2, "C", "B1"],
+        ["home", 3, "7", "F"],
+      ]);
+      expect(codes(m.teams.home.coach.fouls)).toEqual(["B1", "B1", "B2", "GD"]);
+    });
+
+    it("prints the B2 of the assistant's D and of an excluded player's D", () => {
+      const m = identified([
+        ...five,
+        ["home", 3, "4", "D"],
+        ["home", 4, "AT", "D2"],
+      ]);
+      expect(codes(m.teams.home.coach.fouls)).toEqual(["B2", "B2"]);
+      expect(codes(m.teams.home.assistant.fouls)).toEqual(["D2"]);
+      expect(codes(m.teams.home.players[0].fouls).at(-1)).toBe("D");
+      expect(m.teams.home.teamFouls).toEqual([0, 5, 0, 0]);
+    });
+
+    it("replaces the B2 by a single D2 when the coach is disqualified too", () => {
+      const m = identified([
+        ["home", 3, "7", "F2"],
+        ["home", 3, "C", "F"],
+        ["home", 3, "AT", "F"],
+      ]);
+      expect(codes(m.teams.home.coach.fouls)).toEqual(["D2", "F", "F"]);
+      expect(codes(m.teams.home.assistant.fouls)).toEqual(["D", "F", "F"]);
+    });
   });
 
   it("closes scoreless periods, also before the first basket", () => {
