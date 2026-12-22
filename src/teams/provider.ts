@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { forbidden, providerJson, unavailable } from "../access/provider";
+import {
+  forbidden,
+  providerJson,
+  unavailable,
+  rejectClosedDispute,
+} from "../access/provider";
 import { invalidSession } from "../access/vault";
 import { HttpError } from "../server/http";
 import type { Database } from "../server/database.types";
@@ -129,6 +134,7 @@ export class SupabaseTeams {
     } catch {
       throw unavailable();
     }
+    await rejectClosedDispute(response);
     if (response.ok) {
       const body = await providerJson(response, maxBytes);
       if (body === null && removal) throw unavailable();

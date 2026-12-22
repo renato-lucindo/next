@@ -157,7 +157,7 @@ test("regra ausente bloqueia e guarda mantém edição em320px", async ({
   ).toHaveValue("Rascunho preservado");
   await expect(
     page.getByText(
-      "O regulamento ainda não define a permissão de transferência.",
+      "O campeonato ainda não define se permite transferências. Defina em Formato e classificação, nas opções avançadas.",
       { exact: true },
     ),
   ).toBeVisible();
@@ -173,6 +173,50 @@ test("regra ausente bloqueia e guarda mantém edição em320px", async ({
     path: `.preview-artifacts/transfer-${info.project.name}-320.png`,
     fullPage: true,
   });
+});
+
+test("vínculo encerrado volta à mesma equipe sem permissão de transferência", async ({
+  page,
+}) => {
+  const f = await transferBrowserFixture(page);
+  const own = f.context.memberships.find(
+    (m) => m.personId === tid(10) && m.registrationId === tid(5),
+  )!;
+  f.context.regulation.transfers = null;
+  own.endedAt = own.startedAt;
+  own.version++;
+  await page.goto(
+    `http://127.0.0.1:5174/foundation.html#campeonato/${tid(1)}/${tid(3)}/equipes`,
+  );
+  await page
+    .getByRole("button", { name: "Expandir Lobos", exact: true })
+    .click();
+  await page.getByLabel("Mostrar vínculos encerrados", { exact: true }).check();
+  await page
+    .getByRole("button", { name: "Retornar Ana Silva", exact: true })
+    .click();
+  await expect(
+    page.getByText("O retorno a Lobos está liberado.", { exact: false }),
+  ).toBeVisible();
+  const destination = page.getByLabel("Inscrição de destino", { exact: true }),
+    review = page.getByRole("button", {
+      name: "Conferir transferência",
+      exact: true,
+    });
+  await destination.selectOption(tid(6));
+  await expect(review).toBeDisabled();
+  await destination.selectOption(tid(5));
+  await expect(review).toBeEnabled();
+  await expect(
+    page.getByLabel("Camisa no destino", { exact: true }),
+  ).toBeEnabled();
+  await page
+    .getByLabel("Motivo da transferência ou retorno", { exact: true })
+    .fill("Encerrado por engano");
+  await review.click();
+  await expect(
+    page.getByText("Retorno com novo vínculo:", { exact: false }),
+  ).toBeVisible();
 });
 
 test("retorno cria terceiro período sem reativar a primeira linha", async ({

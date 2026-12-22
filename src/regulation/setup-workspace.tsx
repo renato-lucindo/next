@@ -681,6 +681,7 @@ export function CompetitionSetupWorkspace(props: Props) {
                               (r) => r.id,
                             ),
                             occurrenceRules: d.occurrenceRules,
+                            ...(d.transfers ? { transfers: d.transfers } : {}),
                             groupPhases: [],
                             knockoutPhases: [],
                             series: [],

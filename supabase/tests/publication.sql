@@ -73,7 +73,11 @@ select pg_temp.pu_assert(public.save_game_sheet(jsonb_build_object('requestId',p
 select pg_temp.pu_assert(public.get_public_game(pg_temp.pu_id(8))->'facts'->'players'->10->'played'='false','editing confirmed source does not publish draft');
 do $$ begin
  if to_regprocedure('public.get_public_game_sheet_print(uuid)') is not null then
-  perform pg_temp.pu_assert(public.get_public_game_sheet_print(pg_temp.pu_id(8)) is null,'unpublished sheet edits never printed publicly');
+  if to_regprocedure('private.published_sheet_snapshot(uuid)') is null then
+   perform pg_temp.pu_assert(public.get_public_game_sheet_print(pg_temp.pu_id(8)) is null,'unpublished sheet edits never printed publicly');
+  else
+   perform pg_temp.pu_assert(public.get_public_game_sheet_print(pg_temp.pu_id(8))#>'{sheet,version}'='2' and public.get_public_game_sheet_print(pg_temp.pu_id(8))#>'{sheet,document,participants,10,played}'='false','the published sheet stays printable without the unpublished edits');
+  end if;
  end if;
 end $$;
 select pg_temp.pu_error('select * from private.game_publication_versions','42501');

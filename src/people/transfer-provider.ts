@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { forbidden, providerJson, unavailable } from "../access/provider";
+import {
+  forbidden,
+  providerJson,
+  unavailable,
+  rejectClosedDispute,
+} from "../access/provider";
 import { invalidSession } from "../access/vault";
 import { HttpError } from "../server/http";
 import type { Database } from "../server/database.types";
@@ -15,7 +20,7 @@ type Functions = Database["public"]["Functions"];
 type Rpc = "get_transfer_context" | "transfer_roster_entry";
 const messages = {
   transfer_not_allowed:
-    "O regulamento precisa permitir transferências antes de abrir este vínculo.",
+    "Permita transferências em Formato e classificação antes de abrir este vínculo.",
   transfer_jersey_conflict:
     "A camisa já está em uso no destino. Escolha outra camisa.",
   transfer_context_conflict:
@@ -142,6 +147,7 @@ export class SupabaseTransfers {
     } catch {
       throw unavailable();
     }
+    await rejectClosedDispute(response);
     if (response.ok) {
       const body = await providerJson(response, 2097152);
       if (body === null)

@@ -86,8 +86,7 @@ export const transferContextSchema = z
         version: revision,
         transfers: z.enum(["allowed", "forbidden"]).nullable(),
       })
-      .strict()
-      .refine((r) => r.version !== 0 || r.transfers === null),
+      .strict(),
     contextFingerprint: fingerprint,
     effectiveAt: stamp,
     registrations: z.array(registration).max(1000),

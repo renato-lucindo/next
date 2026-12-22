@@ -4,10 +4,12 @@ create temporary table statistics_before as select public.get_public_statistics_
 select pg_temp.pu_assert((select snapshot is not null and snapshot->'minimumSeconds'='600' and jsonb_array_length(snapshot->'games')=2 from statistics_before),'current confirmed source');
 select pg_temp.pu_assert((select bool_and((g.value->>'phase') is not distinct from m.phase) from statistics_before b cross join lateral jsonb_array_elements(b.snapshot->'games') g join public.published_statistics_games m on m.game_id=(g.value#>>'{snapshot,id}')::uuid),'statistics source uses frozen published phases');
 select pg_temp.pu_assert(not(public.get_public_statistics_source(pg_temp.pu_id(3))::text~'"(sex|birthDate|birth_date|reason|actorId|createdBy|storagePath)"'),'public privacy');
--- Live edits are not new statistical publications.
+-- Live edits are not new statistical publications: the athlete keeps the published
+-- name, and only the current name of the team is shown.
 update public.persons set name='Private current name' where id=pg_temp.pu_id(201);
 update public.teams set name='Private current team' where id=pg_temp.pu_id(4);
-select pg_temp.pu_assert((select snapshot=public.get_public_statistics_source(pg_temp.pu_id(3)) from statistics_before),'live identity/team does not republish');
+update statistics_before set snapshot=replace(snapshot::text,'"Global team"','"Private current team"')::jsonb;
+select pg_temp.pu_assert((select snapshot::text like '%"Private current team"%' and snapshot=public.get_public_statistics_source(pg_temp.pu_id(3)) from statistics_before),'live identity does not republish and team name is current');
 update public.admin_access set enabled=true where user_id=pg_temp.pu_id(98);
 create function pg_temp.statistics_command() returns jsonb language sql as $$select jsonb_build_object('requestId',pg_temp.pu_id(9000),'gameId',pg_temp.pu_id(8),'gameVersion',(select version from public.games where id=pg_temp.pu_id(8)),'basePublicationVersion',2,'source',(pg_temp.pu_command()->'source')||jsonb_build_object('baseSheetVersion',(select version from public.game_sheets where game_id=pg_temp.pu_id(8)),'document',jsonb_set((select document from public.game_sheets where game_id=pg_temp.pu_id(8)),'{events,0,code}','"2"')),'reason','Nova conferência das ações registradas.','fallback',false)$$;
 -- Freeze command BEFORE mutation; retry cannot regenerate expected versions.

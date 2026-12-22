@@ -234,6 +234,31 @@ export function SetupOptions({
         </details>
       )}
       <details>
+        <summary>Transferências de atletas</summary>
+        <label className="setup-field">
+          Transferências entre equipes
+          <select
+            aria-label="Transferências entre equipes"
+            value={d.transfers ?? ""}
+            disabled={disabled}
+            onChange={(e) =>
+              change((v) => {
+                if (e.target.value === "") delete v.transfers;
+                else v.transfers = e.target.value as "allowed" | "forbidden";
+              })
+            }
+          >
+            <option value="">Não definido</option>
+            <option value="allowed">Permitidas</option>
+            <option value="forbidden">Proibidas</option>
+          </select>
+        </label>
+        <p className="setup-hint">
+          Sem definição, o atleta não pode trocar de equipe neste campeonato. O
+          retorno à mesma equipe é sempre permitido.
+        </p>
+      </details>
+      <details>
         <summary>
           Associação dos jogos{" "}
           <span className="setup-count">

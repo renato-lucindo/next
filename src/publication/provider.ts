@@ -8,6 +8,7 @@ import {
   forbiddenFromResponse,
   providerJson,
   unavailable,
+  rejectClosedDispute,
 } from "../access/provider";
 import { invalidSession } from "../access/vault";
 import { HttpError } from "../server/http";
@@ -295,6 +296,7 @@ export class SupabasePublications {
     } catch {
       throw unavailable();
     }
+    await rejectClosedDispute(response);
     if (response.ok) {
       const body = await providerJson(response, 1048576);
       if (

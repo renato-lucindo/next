@@ -2,6 +2,15 @@
 
 Atualizado em 22/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
 
+## Caminho do admin até o site: 10 correções — 22/12/2026
+
+- **Vínculo encerrado:** pode ser reaberto na mesma equipe sem regra de transferência. A permissão de transferência passa a ficar em **Formato e classificação → Opções avançadas → Transferências de atletas**, e o painel lista todas as equipes inscritas como destino.
+- **W.O.:** o campeonato com W.O. pode ser concluído (a regra vem da configuração atual), e editar data, local ou mando do jogo mantém o W.O. ou a decisão administrativa.
+- **Equipe renomeada:** nome e sigla novos chegam à busca, às listas e às estatísticas; o nome antigo continua encontrando a equipe, e a página dela não quebra.
+- **PDF:** a folha do admin sai completa em campeonato privado, e a folha pública já publicada continua disponível enquanto há correção em rascunho.
+- **Outros:** campeonato concluído ou cancelado mostra a mensagem certa; mudar a fase de jogo publicado atualiza as estatísticas; a sugestão de colocações em **Conquistas** usa a configuração atual do campeonato.
+- Migration `20261222180000_admin_public_flow_fixes`, com testes em `src/regulation/admin-public-flow-database.test.ts`. Aplicar depois da publicação do `admin`.
+
 ## Facilidade de uso para o operador — 22/12/2026
 
 - **Lançamento:** o erro aparece ao lado do campo, sem tirar o cursor, e indica o código aceito (`src/games/sheet-entry-help.ts`). As recusas de lances livres, empate e prorrogação informam a equipe e os números.

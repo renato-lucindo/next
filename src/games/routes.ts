@@ -12,7 +12,6 @@ import { saveGameVisibilitySchema } from "./visibility-contract";
 import type { SheetPrint } from "./sheet-print-contract";
 import { buildPrintModel } from "../scoresheet/print-model";
 import { renderScoresheetPdf } from "../scoresheet/print-pdf";
-import { SupabasePublications } from "../publication/provider";
 export async function gamesRoute(request: Request, env: Env, url: URL) {
   const name = await sessionName(request, env.SESSION_ENCRYPTION_KEY);
   if (!name)
@@ -195,10 +194,15 @@ export async function gamesRoute(request: Request, env: Env, url: URL) {
     // partial: only finished periods are closed; final score, winner and end
     // time stay blank. A result published from a PDF, or from an older
     // version of the sheet, does not make the current sheet final.
-    const published = await new SupabasePublications({
-      url: env.SUPABASE_URL,
-      key: env.SUPABASE_PUBLISHABLE_KEY,
-    }).getPublic(id.data);
+    // Read as the panel: private championships and draft games count too.
+    const publication = await session.getPublicationState(id.data, 0);
+    if (!publication.ok)
+      throw new HttpError(
+        publication.status,
+        publication.code,
+        publication.message,
+      );
+    const published = publication.value.published;
     const final =
       published?.source.kind === "sheet" &&
       published.source.version === r.value.sheet.version;

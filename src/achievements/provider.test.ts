@@ -1,5 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { SupabaseAchievements } from "./provider";
+import type { SupabaseCompetitionSetups } from "../regulation/setup-provider";
 import { achievementBackendFixture } from "../../tests/fixtures/achievement-backend";
 const config = { url: "https://db.example.test", key: "fixture-publishable" };
 it("workspace/candidatos são contextualizados e UUIDs normalizados", async () => {
@@ -209,4 +210,62 @@ it("resposta malformada/grande, fonte de outra disputa e falha de transporte sã
         source: null,
       }),
     ).rejects.toMatchObject({ status: 503 });
+});
+it("com a configuração do campeonato, grupos e sugestão vêm dela e não do regulamento antigo", async () => {
+  const f = achievementBackendFixture(),
+    definition = f.source.regulation.definition,
+    empty = { ...definition, groupPhases: [], series: [] },
+    setup = {
+      version: 0,
+      savedAt: null,
+      contextFingerprint: f.source.regulation.contextFingerprint,
+      definition,
+    },
+    send = async (url: string) =>
+      Response.json(
+        url.endsWith("get_achievement_workspace")
+          ? { ...f.workspace, sourceOptions: { groups: [], series: [] } }
+          : {
+              ...f.source,
+              regulation: { ...f.source.regulation, definition: empty },
+            },
+      ),
+    reader = (value: object) =>
+      ({ get: async () => value }) as unknown as Pick<
+        SupabaseCompetitionSetups,
+        "get"
+      >,
+    db = new SupabaseAchievements(config, send, reader(setup)),
+    command = {
+      disputeId: f.source.disputeId,
+      expectedContextFingerprint: f.fp,
+      source: f.request.source,
+    };
+  expect(
+    (await db.getWorkspace("fixture-jwt", f.source.disputeId)).sourceOptions,
+  ).toEqual({
+    groups: [
+      {
+        phaseId: f.id(10),
+        groupId: f.id(11),
+        phaseName: "Fase regular",
+        name: "Grupo único",
+      },
+    ],
+    series: [],
+  });
+  expect((await db.preview("fixture-jwt", command)).suggestion).toMatchObject({
+    ready: true,
+    placements: [
+      { position: 1, registrationIds: [f.id(1)] },
+      { position: 2, registrationIds: [f.id(2)] },
+    ],
+  });
+  await expect(
+    new SupabaseAchievements(
+      config,
+      send,
+      reader({ ...setup, contextFingerprint: "b".repeat(64) }),
+    ).preview("fixture-jwt", command),
+  ).rejects.toMatchObject({ status: 409 });
 });
