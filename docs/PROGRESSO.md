@@ -2,6 +2,11 @@
 
 Atualizado em 22/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
 
+## Capitão com 5 faltas como técnico — 22/12/2026
+
+- O capitão com 5 faltas não joga mais, porém continua ou assume como técnico (FIBA 2024, arts. 7.9 e 40.2). Antes a súmula v2 exigia outro sucessor. D e GD seguem impedindo.
+- Migration `20261222125104_sheet_excluded_captain_coach` aplicada (`compute_sheet_facts_v2`), com paridade SQL × TypeScript. Nenhuma súmula gravada tinha esse caso.
+
 ## Faltas de briga (F, F2, FC) na súmula — 22/12/2026
 
 - Códigos novos no lançamento (súmulas v2): **F** (saiu do banco), **F2** (participou) e **FC** (participou, compensada). O B2 do técnico é derivado pelo motor, um por equipe e quarto, com BC automático quando as duas equipes brigam no mesmo quarto ou pela caixa **Penalidade do técnico compensada** em **Editar ação**. Conta para GD e aciona a sucessão.
