@@ -55,7 +55,7 @@ export const crossingsInputSchema = z
       c.addIssue({
         code: "custom",
         message:
-          "Confira referências existentes, posições, versões, inscrições e atribuições únicas desta disputa.",
+          "Confira referências existentes, posições, versões, inscrições e atribuições únicas deste campeonato.",
       });
     if (
       registrations.size !== s.registrationIds.length ||

@@ -257,7 +257,6 @@ export function AccessScreen() {
         className={`access-header${authenticated && compact ? " compact-header" : ""}`}
       >
         <span>Base do Basquete</span>
-        <span className="access-preview">Ambiente de avaliação</span>
         {authenticated && compact && (
           <button
             className="secondary"

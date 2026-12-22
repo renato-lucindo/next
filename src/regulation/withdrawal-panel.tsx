@@ -361,9 +361,9 @@ export function RegistrationWithdrawalPanel(p: Props) {
         <>
           <h4>Desistência ou retorno — {p.registration.name}</h4>
           <p>
-            A decisão vale somente para esta inscrição nesta disputa. Não altera
-            a equipe global, súmulas ou estatísticas de origem, nem atribui W.O.
-            automaticamente a jogos futuros.
+            A decisão vale somente para esta inscrição neste campeonato. Não
+            altera a equipe global, súmulas ou estatísticas de origem, nem
+            atribui W.O. automaticamente a jogos futuros.
           </p>
           {error && (
             <p role="alert" tabIndex={-1} ref={alert} className="access-error">

@@ -18,7 +18,7 @@ async function openReview(page: import("@playwright/test").Page) {
     page.getByRole("heading", { name: "Revisão do PDF", exact: true }),
   ).toBeVisible();
 }
-test("axe seleção e revisão de PDF no contexto da disputa", async ({
+test("axe seleção e revisão de PDF no contexto do campeonato", async ({
   page,
 }, info) => {
   await pdfFixture(page);
@@ -408,7 +408,7 @@ test("associação explícita conserva UUID e inversão limpa escolhas incompat�
     ),
   ).toBe(true);
 });
-test("reauth preserva revisão e guarda mudança de disputa;320px não corta controles", async ({
+test("reauth preserva revisão e guarda mudança de campeonato;320px não corta controles", async ({
   page,
 }, info) => {
   const f = await pdfFixture(page);
@@ -436,10 +436,12 @@ test("reauth preserva revisão e guarda mudança de disputa;320px não corta con
     .getByLabel("Observações da revisão", { exact: true })
     .fill("Não descartar");
   page.once("dialog", (d) => d.dismiss());
-  await page.getByLabel("Disputa atual", { exact: true }).selectOption(tid(30));
-  await expect(page.getByLabel("Disputa atual", { exact: true })).toHaveValue(
-    tid(3),
-  );
+  await page
+    .getByLabel("Campeonato atual", { exact: true })
+    .selectOption(tid(30));
+  await expect(
+    page.getByLabel("Campeonato atual", { exact: true }),
+  ).toHaveValue(tid(3));
   await page.setViewportSize({ width: 320, height: 780 });
   await expect
     .poll(() =>

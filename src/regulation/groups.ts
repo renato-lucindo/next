@@ -38,7 +38,7 @@ export const groupPhaseInputSchema = z
       c.addIssue({
         code: "custom",
         message:
-          "Confira grupos únicos, inscrições e atribuições sem repetição e fatos publicados desta disputa.",
+          "Confira grupos únicos, inscrições e atribuições sem repetição e fatos publicados deste campeonato.",
       });
   });
 /** Missing publication means pending, not a 0–0 fact. Existence/context of scheduled IDs is a future writer FK guard. */

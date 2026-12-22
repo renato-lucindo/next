@@ -45,9 +45,9 @@ const messages = {
   achievement_review_required:
     "A fonte mudou desde a revisão. Confira e salve o rascunho antes de confirmar.",
   invalid_achievement_recipient:
-    "Escolha um atleta com histórico nesta disputa.",
+    "Escolha um atleta com histórico neste campeonato.",
   invalid_achievement_registration:
-    "A inscrição escolhida não pertence a esta disputa.",
+    "A inscrição escolhida não pertence a este campeonato.",
   invalid_achievement_source:
     "Escolha um grupo ou confronto existente no regulamento atual.",
   empty_achievement_confirmation:
@@ -57,7 +57,7 @@ const bad = () =>
   new HttpError(
     400,
     "invalid_input",
-    "Confira a disputa, as colocações, os destinatários e a confirmação da premiação.",
+    "Confira o campeonato, as colocações, os destinatários e a confirmação da premiação.",
   );
 const large = () =>
   new HttpError(
@@ -291,7 +291,11 @@ export class SupabaseAchievements {
     if (response.status === 401) throw invalidSession();
     if (response.status === 403) throw forbidden();
     if (response.status === 404)
-      throw new HttpError(404, "context_not_found", "Disputa não encontrada.");
+      throw new HttpError(
+        404,
+        "context_not_found",
+        "Campeonato não encontrado.",
+      );
     if (response.status === 413) throw large();
     throw unavailable();
   }

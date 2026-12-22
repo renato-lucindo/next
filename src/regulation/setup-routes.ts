@@ -19,7 +19,7 @@ export async function competitionSetupRoute(
   const match = /^\/api\/competition-setups\/([^/]+)$/u.exec(url.pathname),
     id = z.uuid().safeParse(match?.[1]);
   if (!id.success || url.search)
-    throw new HttpError(400, "invalid_input", "Disputa inválida.");
+    throw new HttpError(400, "invalid_input", "Campeonato inválido.");
   const session = env.SESSIONS.getByName(name);
   if (request.method === "GET") {
     const r = await session.getCompetitionSetup(id.data.toLowerCase());
@@ -32,7 +32,7 @@ export async function competitionSetupRoute(
       maxBytes: 1048576,
     });
     if (c.disputeId !== id.data.toLowerCase())
-      throw new HttpError(400, "invalid_input", "Disputa inválida.");
+      throw new HttpError(400, "invalid_input", "Campeonato inválido.");
     const r = await session.saveCompetitionSetup(c);
     if (!r.ok) throw new HttpError(r.status, r.code, r.message);
     return jsonResponse(r.value);

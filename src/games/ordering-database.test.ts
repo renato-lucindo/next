@@ -79,9 +79,24 @@ it("ordena toda a disputa antes da pagina, com numeros naturais, ausentes ao fim
   expect((await list("state", "asc")).items.map((g) => g.id)).toEqual(
     (await list("matchup", "desc")).items.map((g) => g.id),
   );
+  // A saved sheet without a result is a draft; a finished game is not.
   await db.exec(
-    "reset role;update public.games set state='finished' where id=pg_temp.g_id(1030);set local role authenticated;",
+    `reset role;insert into public.game_sheets(game_id,document,staff_snapshot) values
+     (pg_temp.g_id(1007),'{}','{}'),(pg_temp.g_id(1030),'{}','{}');
+     update public.games set state='finished' where id=pg_temp.g_id(1030);set local role authenticated;`,
   );
+  const drafts = gameListingSchema.parse(
+    (
+      await db.query<{ r: unknown }>(
+        "select public.list_admin_games_with_scores(pg_temp.g_id(92),'',0,'state','asc') r",
+      )
+    ).rows[0].r,
+  ).items;
+  expect(drafts.slice(0, 3).map((g) => [g.number, g.draft])).toEqual([
+    ["7", true],
+    ["30", false],
+    [expect.anything(), false],
+  ]);
   expect((await list("state", "asc")).items[0].number).toBe("30");
   expect((await list("state", "desc")).items[0].state).toBe("scheduled");
   const filtered = async (

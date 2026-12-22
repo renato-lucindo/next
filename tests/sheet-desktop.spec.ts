@@ -96,7 +96,7 @@ test.describe("desktop scoresheet MVP", () => {
     );
     await add(5, "6");
     await expect(page.getByRole("alert")).toContainText(
-      "Pedido de tempo inválido",
+      "de 1 a 5 na prorrogação",
     );
     await page.getByRole("button", { name: "Salvar rascunho" }).click();
     expect(
@@ -139,7 +139,7 @@ test.describe("desktop scoresheet MVP", () => {
       .getByRole("heading", { name: "Liga de teste" })
       .boundingBox();
     const dispute = await page
-      .getByRole("combobox", { name: "Disputa atual" })
+      .getByRole("combobox", { name: "Campeonato atual" })
       .boundingBox();
     expect(championship!.x + championship!.width).toBeLessThan(dispute!.x);
     const back = await page

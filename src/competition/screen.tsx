@@ -158,7 +158,7 @@ export function CompetitionWorkspace({
         : disputes[0];
       if (!target) {
         setError(
-          "A disputa selecionada não está mais disponível. Atualize a lista.",
+          "O campeonato selecionado não está mais disponível. Atualize a lista.",
         );
         return;
       }
@@ -203,7 +203,7 @@ export function CompetitionWorkspace({
       className={`competition-workspace${compact ? " compact-pilot" : ""}`}
       aria-busy={opening}
     >
-      {opening && <p role="status">Abrindo disputa…</p>}
+      {opening && <p role="status">Abrindo campeonato…</p>}
       {error && (
         <p ref={errorRef} tabIndex={-1} role="alert" className="access-error">
           {error}
@@ -228,9 +228,9 @@ export function CompetitionWorkspace({
                 {competition.name}
               </h2>
               <label className="competition-destination bb-query-field">
-                <span className="bb-query-label">Disputa atual</span>
+                <span className="bb-query-label">Campeonato atual</span>
                 <select
-                  aria-label="Disputa atual"
+                  aria-label="Campeonato atual"
                   value={selected}
                   onChange={(event) => {
                     if (!mayLeave()) return;

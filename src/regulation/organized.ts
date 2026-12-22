@@ -66,7 +66,7 @@ export const organizedInputSchema = z
       c.addIssue({
         code: "custom",
         message:
-          "Confira referências e atribuições únicas dos jogos nesta disputa.",
+          "Confira referências e atribuições únicas dos jogos neste campeonato.",
       });
     // Validate the same reference catalog without converting any award into a played fact.
     const structural = crossingsInputSchema.safeParse({

@@ -43,7 +43,7 @@ const messages = {
   idempotency_conflict:
     "Este envio já foi usado com outros dados. Recarregue para continuar.",
   wo_rule_required:
-    "Configure a regra de W.O. no regulamento antes de registrar essa decisão.",
+    "Este campeonato ainda não tem regra de W.O. O administrador precisa definir em Formato e classificação.",
   invalid_withdrawal_games:
     "Confira a relação completa dos resultados anteriores desta inscrição.",
   invalid_occurrence_winner:

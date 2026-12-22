@@ -34,13 +34,13 @@ const activityFormat = new Intl.DateTimeFormat("pt-BR", {
 const visibilityOptions = [
   {
     value: "public",
-    label: "Pública",
+    label: "Público",
     icon: "globe",
     description: "Disponível no catálogo e na busca.",
   },
   {
     value: "private",
-    label: "Privada",
+    label: "Privado",
     icon: "lock",
     description: "Indisponível ao público, inclusive por link direto.",
   },
@@ -121,7 +121,7 @@ function VisibilityControl({
     };
   }, []);
   if (state.isTest)
-    return <span className="dispute-visibility-static">Teste · Privada</span>;
+    return <span className="dispute-visibility-static">Teste · Privado</span>;
   return (
     <div className="dispute-actions-menu">
       <button
@@ -285,7 +285,7 @@ export function DisputeCatalog({
               setError(
                 failure instanceof ApiFailure
                   ? failure.message
-                  : "Não foi possível carregar as disputas.",
+                  : "Não foi possível carregar os campeonatos.",
               );
           }
         })
@@ -380,7 +380,7 @@ export function DisputeCatalog({
     <div className="dispute-catalog" data-active={enabled || undefined}>
       <div className="dispute-list-heading">
         <h2 ref={heading} tabIndex={-1}>
-          Disputas
+          Campeonatos
         </h2>
         {isAdmin && (
           <button
@@ -527,8 +527,8 @@ export function DisputeCatalog({
             }
           >
             <option value="">Todas as visibilidades</option>
-            <option value="public">Pública</option>
-            <option value="private">Privada</option>
+            <option value="public">Público</option>
+            <option value="private">Privado</option>
             <option value="test">Teste</option>
           </select>
         </label>
@@ -542,7 +542,7 @@ export function DisputeCatalog({
         <span role="status">
           {loading
             ? "Carregando…"
-            : page.total + " disputa" + (page.total === 1 ? "" : "s")}
+            : page.total + " campeonato" + (page.total === 1 ? "" : "s")}
         </span>
       </div>
       {error ? (
@@ -556,11 +556,11 @@ export function DisputeCatalog({
         <div
           className="dispute-list-scroll"
           role="region"
-          aria-label="Lista de disputas"
+          aria-label="Lista de campeonatos"
           tabIndex={0}
           aria-busy={loading}
         >
-          <table className="dispute-list-table" aria-label="Disputas">
+          <table className="dispute-list-table" aria-label="Campeonatos">
             <thead>
               <tr>
                 {columns.map(([key, label]) => (
@@ -683,8 +683,8 @@ export function DisputeCatalog({
                             administrationSaved(
                               updated,
                               updated.visibility === "public"
-                                ? "Disputa tornada pública."
-                                : "Disputa tornada privada.",
+                                ? "Campeonato tornado público."
+                                : "Campeonato tornado privado.",
                             )
                           }
                           onFailure={(failure) => {
@@ -709,8 +709,8 @@ export function DisputeCatalog({
                           {a.isTest
                             ? "Teste"
                             : a.visibility === "public"
-                              ? "Pública"
-                              : "Privada"}
+                              ? "Público"
+                              : "Privado"}
                         </span>
                       )}
                     </td>
@@ -734,8 +734,8 @@ export function DisputeCatalog({
           {!loading && !page.items.length && (
             <p className="dispute-list-empty">
               {filtered
-                ? "Nenhuma disputa encontrada com esses filtros."
-                : "Ainda não há disputas cadastradas."}
+                ? "Nenhum campeonato encontrado com esses filtros."
+                : "Ainda não há campeonatos cadastrados."}
             </p>
           )}
         </div>

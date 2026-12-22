@@ -257,10 +257,25 @@ test("usa atleta já cadastrado e, com 12 relacionados, só inclui no elenco", a
   ).toBeVisible();
 });
 
-test("operador registra W.O. na janela do jogo, sem as demais decisões", async ({
+test("operador registra o W.O. em uma única tela, do jogo à publicação", async ({
   page,
 }) => {
-  await desktopSheetFixture(page);
+  const f = await desktopSheetFixture(page);
+  const home = f.context.sides.home,
+    away = f.context.sides.away;
+  const state = {
+    disputeId: tid(3),
+    gameId: tid(80),
+    gameVersion: 1,
+    publicationVersion: 0,
+    regulationVersion: 0,
+    contextFingerprint: "c".repeat(64),
+    head: null as null | Record<string, unknown>,
+    history: [] as object[],
+    hasMore: false,
+  };
+  const sent: Record<string, unknown>[] = [];
+  let missingRule = true;
   await page.route("**/api/session", (r) =>
     r.fulfill({ json: { authenticated: true, role: "game_operator" } }),
   );
@@ -274,21 +289,56 @@ test("operador registra W.O. na janela do jogo, sem as demais decisões", async 
       },
     }),
   );
-  await page.route("**/api/games/*/occurrence", (r) =>
-    r.fulfill({
+  await page.route("**/api/games/*/occurrence", (r) => {
+    if (r.request().method() === "GET") return r.fulfill({ json: state });
+    if (missingRule) {
+      missingRule = false;
+      return r.fulfill({
+        status: 400,
+        json: {
+          error: {
+            code: "wo_rule_required",
+            message:
+              "Este campeonato ainda não tem regra de W.O. O administrador precisa definir em Formato e classificação.",
+          },
+        },
+      });
+    }
+    const c = r.request().postDataJSON() as Record<string, unknown>;
+    sent.push(c);
+    const version = Number(c.expectedVersion) + 1,
+      savedAt = "2026-10-26T19:00:00Z";
+    const { effect, reason } = c;
+    const id = c.occurrenceId;
+    state.head = {
+      id,
+      disputeId: tid(3),
+      gameId: tid(80),
+      version,
+      gameVersion: 1,
+      publicationVersion: 0,
+      regulationVersion: 0,
+      contextFingerprint: state.contextFingerprint,
+      effect,
+      reason,
+      actorId: tid(9),
+      savedAt,
+    };
+    state.history = [
+      { id, version, reason, actorId: tid(9), savedAt, active: !!effect },
+    ];
+    return r.fulfill({
       json: {
+        commandId: c.commandId,
         disputeId: tid(3),
         gameId: tid(80),
-        gameVersion: 1,
-        publicationVersion: 0,
-        regulationVersion: 0,
-        contextFingerprint: "c".repeat(64),
-        head: null,
-        history: [],
-        hasMore: false,
+        occurrenceId: id,
+        version,
+        savedAt,
+        contextFingerprint: state.contextFingerprint,
       },
-    }),
-  );
+    });
+  });
   await page.goto(
     `http://127.0.0.1:5174/foundation.html#campeonato/${tid(1)}/${tid(3)}/jogos`,
   );
@@ -297,8 +347,45 @@ test("operador registra W.O. na janela do jogo, sem as demais decisões", async 
     .click();
   await page.getByRole("tab", { name: "Publicação e situação" }).click();
   await expect(
-    page
-      .getByRole("combobox", { name: "Tipo da ocorrência", exact: true })
-      .getByRole("option"),
-  ).toHaveText(["Selecione", "W.O.", "Retirar ocorrência"]);
+    page.getByRole("combobox", { name: "Tipo da ocorrência", exact: true }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Registrar W.O." }).click();
+  await expect(
+    page.getByRole("heading", { name: "Registrar W.O." }),
+  ).toBeVisible();
+  await expect(team(page, "A")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Salvar e publicar" }),
+  ).toBeHidden();
+  const absent = page.getByLabel("Equipe que não compareceu");
+  // Trocar a escolha recompõe a equipe presente.
+  await absent.selectOption("home");
+  await expect(team(page, "B").getByText("11/12 relacionados")).toBeVisible();
+  await absent.selectOption("away");
+  await expect(team(page, "A").getByText("11/12 relacionados")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /^Editar elenco/u }),
+  ).toHaveCount(0);
+  await page.screenshot({ path: ".preview-artifacts/wo-uma-tela.png" });
+  await scan(page, test.info(), "registrar-wo");
+  await page.getByRole("button", { name: "Salvar e publicar" }).click();
+  await expect(
+    page.getByRole("region", { name: "Publicar W.O." }).getByRole("alert"),
+  ).toContainText("ainda não tem regra de W.O.");
+  await expect(absent).toHaveValue("away");
+  await page.getByRole("button", { name: "Salvar e publicar" }).click();
+  await expect(page.getByText(/Jogo decidido por W\.O\./u)).toBeVisible();
+  expect(sent).toHaveLength(1);
+  expect(sent[0].effect).toEqual({
+    kind: "wo",
+    winnerRegistrationId: home.registrationId,
+  });
+  const saved = f.snapshot()!.document.participants;
+  expect(saved.length).toBe(11);
+  expect(saved.every((p) => p.side === "home")).toBe(true);
+  expect(away.roster.length).toBe(11);
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Desfazer W.O." }).click();
+  await expect(absent).toHaveValue("");
+  expect(sent[1].effect).toBeNull();
 });

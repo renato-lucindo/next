@@ -286,7 +286,8 @@ type Props = {
   disabled: boolean;
   onChange: (d: PersistedSheet) => boolean;
   onError: (message: string) => void;
-  onManage: (side: Side) => void;
+  /** Absent for profiles that cannot edit the team roster. */
+  onManage?: (side: Side) => void;
   gender: "masculino" | "feminino";
   onStatus: (message: string) => void;
   onSessionLost: () => void;
@@ -856,14 +857,16 @@ export function SheetPreparation({
               >
                 Adicionar atleta {letter}
               </button>
-              <button
-                id={`sheet-manage-${side}`}
-                type="button"
-                disabled={disabled}
-                onClick={() => onManage(side)}
-              >
-                Editar elenco {letter} aqui
-              </button>
+              {onManage && (
+                <button
+                  id={`sheet-manage-${side}`}
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => onManage(side)}
+                >
+                  Editar elenco {letter} aqui
+                </button>
+              )}
             </div>
           </section>
         );

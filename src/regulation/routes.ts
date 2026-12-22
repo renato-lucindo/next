@@ -17,7 +17,7 @@ export async function publicStandingsRoute(
   const m = /^\/api\/public\/standings\/([^/]+)$/u.exec(url.pathname);
   const id = z.uuid().safeParse(m?.[1]);
   if (!id.success || url.search)
-    throw new HttpError(400, "invalid_input", "Disputa inválida.");
+    throw new HttpError(400, "invalid_input", "Campeonato inválido.");
   return jsonResponse(
     await new SupabasePublicStandings(
       {

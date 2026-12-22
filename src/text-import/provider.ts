@@ -25,11 +25,11 @@ const messages = {
   jersey_taken: rejections.jersey_taken,
   already_in_roster: "Este atleta já está neste elenco.",
   federation_registration_taken: rejections.federation_registration_taken,
-  dispute_closed: "Reabra a disputa antes de alterar a importação.",
+  dispute_closed: "Reabra o campeonato antes de alterar a importação.",
   test_global_read_only:
-    "Em uma disputa de teste, selecione pessoas e equipes já cadastradas.",
+    "Em um campeonato de teste, selecione pessoas e equipes já cadastradas.",
   transfer_required:
-    "Este atleta já tem histórico na disputa. Use a operação de transferência ou retorno no elenco para abrir outro vínculo.",
+    "Este atleta já tem histórico no campeonato. Use a operação de transferência ou retorno no elenco para abrir outro vínculo.",
   identity_confirmation_required:
     "Já existe pessoa com este nome. Escolha o cadastro ou confirme outra identidade.",
   version_conflict:

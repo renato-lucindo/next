@@ -338,7 +338,7 @@ export function TeamsWorkspace({
           );
           if (reg.disputeId !== disputeId)
             throw new Error(
-              "A resposta não corresponde à disputa selecionada.",
+              "A resposta não corresponde ao campeonato selecionado.",
             );
           setEditor(null);
           setUncertain(false);
@@ -363,7 +363,9 @@ export function TeamsWorkspace({
           registrationSnapshotSchema,
         );
         if (reg.disputeId !== disputeId)
-          throw new Error("A resposta não corresponde à disputa selecionada.");
+          throw new Error(
+            "A resposta não corresponde ao campeonato selecionado.",
+          );
         setEditor(null);
         setUncertain(false);
         setConflict(false);
@@ -673,8 +675,8 @@ export function TeamsWorkspace({
               {editor.kind === "team" ? (
                 <p>
                   {editor.afterCreate
-                    ? "Cria a equipe global e já faz a inscrição nesta disputa."
-                    : "O cadastro global identifica a equipe em todas as disputas. Alterar este nome não altera os nomes públicos das inscrições."}
+                    ? "Cria a equipe global e já faz a inscrição neste campeonato."
+                    : "O cadastro global identifica a equipe em todos os campeonatos. Alterar este nome não altera os nomes públicos das inscrições."}
                 </p>
               ) : (
                 <p>
@@ -820,25 +822,27 @@ export function TeamsWorkspace({
                 >
                   {r.name}
                 </button>
-                <div className="competition-actions registration-actions">
-                  <button
-                    id={`remove-registration-${r.id}`}
-                    className="secondary"
-                    aria-label={`Excluir inscrição ${r.name}`}
-                    disabled={!enabled || busy || withdrawalLocked}
-                    onClick={() => {
-                      if (!mayLeave()) return;
-                      setEditor(null);
-                      setFinding(false);
-                      setError("");
-                      setStatus("");
-                      setMembersEpoch((v) => v + 1);
-                      setRemoving({ id: r.id, name: r.name });
-                    }}
-                  >
-                    Excluir
-                  </button>
-                </div>
+                {isAdmin && (
+                  <div className="competition-actions registration-actions">
+                    <button
+                      id={`remove-registration-${r.id}`}
+                      className="secondary"
+                      aria-label={`Excluir inscrição ${r.name}`}
+                      disabled={!enabled || busy || withdrawalLocked}
+                      onClick={() => {
+                        if (!mayLeave()) return;
+                        setEditor(null);
+                        setFinding(false);
+                        setError("");
+                        setStatus("");
+                        setMembersEpoch((v) => v + 1);
+                        setRemoving({ id: r.id, name: r.name });
+                      }}
+                    >
+                      Excluir
+                    </button>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -846,7 +850,7 @@ export function TeamsWorkspace({
             <p>
               {query
                 ? "Nenhuma inscrição encontrada."
-                : "Nenhuma inscrição nesta disputa."}
+                : "Nenhuma inscrição neste campeonato."}
             </p>
           )}
           <Pagination

@@ -61,7 +61,7 @@ test("Jogos ordena no servidor, carrega ao rolar e preserva contexto na edição
   });
   await page.goto(route("/jogos"));
   const table = page.getByRole("table", {
-    name: "Jogos da disputa",
+    name: "Jogos do campeonato",
     exact: true,
   });
   await page
@@ -153,14 +153,14 @@ test("Jogos ordena no servidor, carrega ao rolar e preserva contexto na edição
   await expect(rows.first().locator("td").first()).toHaveText("34");
   await state.selectOption("finished");
   await expect(
-    page.getByText("Nenhum jogo encontrado nesta disputa."),
+    page.getByText("Nenhum jogo encontrado neste campeonato."),
   ).toBeVisible();
   await state.selectOption("scheduled");
   await date.fill("2026-11-19");
   await expect(rows).toHaveCount(1);
   await date.fill("2026-11-20");
   await expect(
-    page.getByText("Nenhum jogo encontrado nesta disputa."),
+    page.getByText("Nenhum jogo encontrado neste campeonato."),
   ).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -210,7 +210,7 @@ test("Equipes mostra painel escolhido e retorno acessivel", async ({
     ),
   ).toBe(true);
 });
-test("Adicionar disputa mantém categoria proporcional em desktop e reflow no celular", async ({
+test("Adicionar campeonato mantém categoria proporcional em desktop e reflow no celular", async ({
   page,
 }, info) => {
   await gamesFixture(page);
@@ -229,7 +229,7 @@ test("Adicionar disputa mantém categoria proporcional em desktop e reflow no ce
   const add = page.getByRole("button", { name: "Adicionar", exact: true });
   await add.click();
   const dialog = page.getByRole("dialog", {
-    name: "Adicionar disputa",
+    name: "Adicionar campeonato",
     exact: true,
   });
   const category = dialog.getByRole("group", {
@@ -237,12 +237,12 @@ test("Adicionar disputa mantém categoria proporcional em desktop e reflow no ce
     exact: true,
   });
   const kind = category.getByRole("combobox", {
-    name: "Categoria da disputa nova",
+    name: "Categoria do campeonato novo",
     exact: true,
   });
   await kind.selectOption("base");
   const age = category.getByRole("combobox", {
-    name: "Faixa Etária da disputa nova",
+    name: "Faixa Etária do campeonato novo",
     exact: true,
   });
   await expect(age).toBeVisible();
@@ -300,7 +300,7 @@ test("Ordenar mantém as linhas e a ordem anterior enquanto atualiza ou se falha
   });
   await page.goto(route("/jogos"));
   const table = page.getByRole("table", {
-    name: "Jogos da disputa",
+    name: "Jogos do campeonato",
     exact: true,
   });
   await expect(table.locator("tbody tr")).toHaveCount(1);
@@ -336,7 +336,7 @@ test("Ordenar mantém as linhas e a ordem anterior enquanto atualiza ou se falha
   await expect(table.locator("tbody tr")).toHaveCount(1);
   await expect(table.locator("th[aria-sort]")).toHaveText(/Data/);
   await expect(
-    page.getByText("Nenhum jogo encontrado nesta disputa.", { exact: true }),
+    page.getByText("Nenhum jogo encontrado neste campeonato.", { exact: true }),
   ).toHaveCount(0);
   fail = false;
   await page

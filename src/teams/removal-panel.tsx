@@ -226,7 +226,7 @@ export function RegistrationRemovalPanel(p: Props) {
           {view.state === "available" ? (
             <p>
               Esta inscrição está sem histórico ou dependências. Confirme para
-              excluí-la desta disputa.
+              excluí-la deste campeonato.
             </p>
           ) : (
             <>

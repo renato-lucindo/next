@@ -301,7 +301,9 @@ describe("keyboard transcription", () => {
   it("requires final reconciliation but permits partial draft entry", () => {
     const sheet = { ...base, events: [entry("home", "1")] };
     expect(() => validateSheet(sheet)).not.toThrow();
-    expect(() => validateSheet(sheet, true)).toThrow("LL convertidos");
+    expect(() => validateSheet(sheet, true)).toThrow(
+      /Equipe [AB]: LL convertidos \(\d+\) excedem LL cobrados/,
+    );
     expect(() =>
       validateSheet(
         { ...sheet, events: [...sheet.events, entry("away", "B1", 1, "B")] },

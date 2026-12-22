@@ -187,7 +187,7 @@ export function AchievementPanel(p: Props) {
   }
   function accept(v: AchievementWorkspace, preserve = false) {
     if (v.disputeId !== p.disputeId)
-      throw Error("Área de outra disputa recusada.");
+      throw Error("Área de outro campeonato recusada.");
     const next = editable(v);
     setView(v);
     setBaseline(JSON.stringify(next));
@@ -257,7 +257,7 @@ export function AchievementPanel(p: Props) {
         !names.has(id)
       )
         throw Error(
-          "Confira posições de 1 a 1000 para inscrições desta disputa.",
+          "Confira posições de 1 a 1000 para inscrições deste campeonato.",
         );
       groups.set(position, [...(groups.get(position) ?? []), id]);
     }
@@ -439,7 +439,7 @@ export function AchievementPanel(p: Props) {
         achievementCandidateListingSchema,
       );
       if (value.disputeId !== p.disputeId)
-        throw Error("Atletas de outra disputa recusados.");
+        throw Error("Atletas de outro campeonato recusados.");
       if (alive.current) {
         setCandidates((old) => ({
           ...old,
@@ -533,7 +533,7 @@ export function AchievementPanel(p: Props) {
         publicAchievementsSchema,
       );
       if (v.disputeId !== p.disputeId)
-        throw Error("Premiação de outra disputa recusada.");
+        throw Error("Premiação de outro campeonato recusada.");
       if (alive.current) setPublished(v);
     } catch (e) {
       if (alive.current) fail(e);
@@ -564,7 +564,7 @@ export function AchievementPanel(p: Props) {
         Colocações e honrarias
       </h2>
       <p>
-        Confira as colocações e os atletas premiados nesta disputa. Salvar
+        Confira as colocações e os atletas premiados neste campeonato. Salvar
         mantém o rascunho privado; a confirmação publica somente estas
         premiações.
       </p>

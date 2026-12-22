@@ -124,7 +124,7 @@ test("saved preparation returns through game data and list without losing the sa
     page.getByRole("status").filter({ hasText: "Rascunho da súmula salvo" }),
   ).toBeVisible();
   const data = page.getByRole("button", {
-    name: "Dados do jogo",
+    name: "Editar jogo",
     exact: true,
   });
   await expect(data).toBeInViewport();

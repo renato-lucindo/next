@@ -14,12 +14,14 @@ import {
 } from "../domain/scoresheet";
 import { deleteAction } from "../scoresheet/actions";
 import { authorAction } from "./sheet-event-author";
+import { entryCodeProblem, entryTargetProblem } from "./sheet-entry-help";
 import { identifyPlayerEvents, preparationJerseyError } from "./sheet-identity";
 import { SheetPreparation } from "./sheet-preparation";
 import { SheetLiveTables, SheetPartials } from "./sheet-live-tables";
 import { SheetActionHistory } from "./sheet-action-history";
 import {
   SheetWalkover,
+  WalkoverChoice,
   WalkoverPublicationPanel,
   useSheetWalkover,
 } from "./sheet-walkover";
@@ -31,7 +33,7 @@ import {
   preparationContextSchema,
   type PreparationContext,
 } from "./preparation-contract";
-import { suggestPreparation } from "./preparation";
+import { applySuggestion, suggestPreparation } from "./preparation";
 import { assertStartingFive } from "../scoresheet/lineup";
 import { MembersWorkspace } from "../people/workspace";
 import { gameSnapshotSchema, type GameSnapshot } from "./contract";
@@ -56,6 +58,8 @@ type Props = {
   game: GameSnapshot;
   role?: AccessRole;
   editAccess?: GameEditAccess | null;
+  /** Opened by Registrar W.O.: choose the absent team, list the other, publish. */
+  walkover?: boolean;
   gender: "masculino" | "feminino";
   enabled: boolean;
   guard: { current: () => boolean };
@@ -69,6 +73,15 @@ type History = {
   past: PersistedSheet[];
   future: PersistedSheet[];
 };
+type AutosaveOutcome = "saved" | "refused" | "conflict" | "unconfirmed";
+/** Actions recorded between automatic draft saves. */
+const AUTOSAVE_EVERY = 10;
+const saveTime = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: "America/Sao_Paulo",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
 const isTimeoutTarget = (value: string) => /^(TD|TO)$/iu.test(value.trim());
 const sides = ["home", "away"] as const;
 const sideName = (s: Side) => (s === "home" ? "A" : "B");
@@ -112,6 +125,20 @@ export function GameSheetWorkspace(props: Props) {
     [editing, setEditing] = useState<string | null>(null),
     [deleting, setDeleting] = useState<string | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
+  /** Refused entry: shown beside its field, which keeps the cursor. */
+  const [entryError, setEntryError] = useState<{
+    field: "target" | "code";
+    message: string;
+  } | null>(null);
+  const entryErrorId = useId();
+  const [autosaving, setAutosaving] = useState(false),
+    [autosaveNote, setAutosaveNote] = useState(""),
+    [autosaveFailed, setAutosaveFailed] = useState(false);
+  const versionRef = useRef(0),
+    unsavedActions = useRef(0),
+    autosaveTask = useRef<Promise<AutosaveOutcome> | null>(null),
+    /** Automatic save sent without confirmation: repeated as is before any other. */
+    autosavePending = useRef<SaveSheet | null>(null);
   const pending = useRef<SaveSheet | null>(null),
     initialized = useRef(false),
     auxGuard = useRef(() => true),
@@ -121,6 +148,7 @@ export function GameSheetWorkspace(props: Props) {
     targetRef = useRef<HTMLInputElement>(null),
     codeRef = useRef<HTMLInputElement>(null),
     periodRef = useRef<HTMLSelectElement>(null),
+    editTargetRef = useRef<HTMLInputElement>(null),
     editCodeRef = useRef<HTMLInputElement>(null),
     focusAfterDelete = useRef(false),
     editingRestore = useRef<{
@@ -307,6 +335,12 @@ export function GameSheetWorkspace(props: Props) {
     setHistory({ present: document, past: [], future: [] });
     setBaseline(JSON.stringify(document));
     setVersion(s?.version ?? 0);
+    versionRef.current = s?.version ?? 0;
+    unsavedActions.current = 0;
+    autosavePending.current = null;
+    setAutosaveNote("");
+    setAutosaveFailed(false);
+    setEntryError(null);
     setGameVersion(s?.gameVersion ?? gv);
     setSnapshot(s);
     suggested.current = !!s;
@@ -440,7 +474,10 @@ export function GameSheetWorkspace(props: Props) {
   ]);
   function mutate(
     next: PersistedSheet,
-    options?: { allowDuplicateJerseys?: boolean },
+    options?: {
+      allowDuplicateJerseys?: boolean;
+      onError?: (failure: unknown) => void;
+    },
   ) {
     if (locked || !history) return false;
     try {
@@ -468,11 +505,13 @@ export function GameSheetWorkspace(props: Props) {
         past: [...history.past.slice(-49), history.present],
         future: [],
       });
+      if (document.events !== history.present.events) unsavedActions.current++;
       setStatus("");
       setError("");
+      setEntryError(null);
       return true;
     } catch (e) {
-      report(e);
+      (options?.onError ?? report)(e);
       return false;
     }
   }
@@ -488,6 +527,30 @@ export function GameSheetWorkspace(props: Props) {
         ),
       });
   }
+  function refuseEntry(field: "target" | "code", failure: unknown) {
+    if (isSessionFailure(failure)) return report(failure);
+    setError("");
+    setEntryError({
+      field,
+      message:
+        typeof failure === "string"
+          ? failure
+          : failure instanceof Error
+            ? failure.message
+            : "Não foi possível concluir.",
+    });
+    const input = (
+      field === "target"
+        ? editing
+          ? editTargetRef
+          : targetRef
+        : editing
+          ? editCodeRef
+          : codeRef
+    ).current;
+    input?.focus();
+    input?.select();
+  }
   function checkedTarget() {
     const value = isTimeoutTarget(target) ? "TO" : target.trim().toUpperCase();
     if (
@@ -497,10 +560,9 @@ export function GameSheetWorkspace(props: Props) {
       ) &&
         !d.participants.some((p) => p.side === side && p.jersey === value))
     ) {
-      setError(
-        d?.formatVersion === 2
-          ? "Escolha uma camisa, C para técnico, AT para assistente ou TD para tempo debitado."
-          : "Escolha uma camisa, B para banco, C para técnico ou TD para tempo debitado.",
+      refuseEntry(
+        "target",
+        entryTargetProblem(target, sideName(side), d?.formatVersion),
       );
       return null;
     }
@@ -510,6 +572,7 @@ export function GameSheetWorkspace(props: Props) {
   function beginEditing(event: PersistedSheet["events"][number]) {
     editingRestore.current = { side, period, target, code };
     setError("");
+    setEntryError(null);
     setEditing(event.id);
     setSide(event.side);
     setPeriod(event.period);
@@ -544,11 +607,17 @@ export function GameSheetWorkspace(props: Props) {
   function cancelEditing() {
     finishEditing();
     setError("");
+    setEntryError(null);
   }
   function addAction() {
     if (!d || locked) return;
     const value = checkedTarget();
     if (value === null) return;
+    const codeProblem = entryCodeProblem(value, code, period, d.formatVersion);
+    if (codeProblem) {
+      refuseEntry("code", codeProblem);
+      return;
+    }
     const patch = {
       side,
       period,
@@ -606,7 +675,7 @@ export function GameSheetWorkspace(props: Props) {
             authorAction(d, patch, null, successor || undefined),
           ],
         };
-      if (mutate(next)) {
+      if (mutate(next, { onError: (e) => refuseEntry("code", e) })) {
         if (editing) {
           finishEditing();
           setStatus("Ação editada no rascunho");
@@ -617,7 +686,7 @@ export function GameSheetWorkspace(props: Props) {
         }
       }
     } catch (e) {
-      report(e);
+      refuseEntry("code", e);
     }
   }
   function preparationProblem(doc: PersistedSheet): string | null {
@@ -638,6 +707,30 @@ export function GameSheetWorkspace(props: Props) {
   function changeAbsent(side: Side | null) {
     setAbsent(side);
     if (side) setPreparationOpen(true);
+  }
+  /** W.O. screen: the present team is suggested as in any preparation. */
+  function chooseAbsent(next: Side | null) {
+    if (locked || !history || !d) return;
+    const present = next === "home" ? "away" : "home";
+    if (
+      next &&
+      context &&
+      !snapshot?.confirmed &&
+      !d.events.length &&
+      !d.participants.some((p) => p.side === present)
+    )
+      setHistory({
+        present: applySuggestion(
+          d,
+          context.sides[present],
+          present,
+          "frequent",
+        ),
+        past: [],
+        future: [],
+      });
+    setError("");
+    changeAbsent(next);
   }
   useEffect(() => {
     // The absent team takes no part in the sheet: no players, no staff. A
@@ -695,11 +788,17 @@ export function GameSheetWorkspace(props: Props) {
       setError("Informe o motivo da revisão da súmula (10 a 500 caracteres).");
       return false;
     }
+    if (autosaveTask.current || autosavePending.current) {
+      setBusy(true);
+      const settled = await settleAutosave();
+      setBusy(false);
+      if (!settled) return false;
+    }
     const command = pending.current ?? {
       requestId: crypto.randomUUID(),
       gameId: props.game.id,
       gameVersion,
-      baseVersion: version,
+      baseVersion: versionRef.current,
       document: d,
       confirm: false as const,
       reason,
@@ -748,10 +847,103 @@ export function GameSheetWorkspace(props: Props) {
       setBusy(false);
     }
   }
+  /** Sends a draft in the background: typing continues and nothing is locked. */
+  async function sendAutosave(command: SaveSheet): Promise<AutosaveOutcome> {
+    autosavePending.current = command;
+    setAutosaving(true);
+    try {
+      const result = await api(
+        `/api/games/${props.game.id}/sheet`,
+        sheetSaveResultSchema,
+        command,
+      );
+      autosavePending.current = null;
+      versionRef.current = result.version;
+      setVersion(result.version);
+      setBaseline(JSON.stringify(command.document));
+      setAutosaveNote(`Rascunho salvo às ${saveTime.format(new Date())}`);
+      setAutosaveFailed(false);
+      props.onSaved();
+      // Only names and dates come from here; a failure does not undo the save.
+      const saved = await api(
+        `/api/games/${props.game.id}/sheet`,
+        sheetSnapshotSchema,
+      ).catch(() => null);
+      if (saved?.gameId === props.game.id && saved.version === result.version)
+        setSnapshot(saved);
+      return "saved";
+    } catch (e) {
+      setAutosaveNote("");
+      setAutosaveFailed(true);
+      if (e instanceof ApiFailure && [400, 409].includes(e.status)) {
+        autosavePending.current = null;
+        if (e.status === 400) return "refused";
+        setConflict(true);
+        report(e);
+        return "conflict";
+      }
+      if (isSessionFailure(e)) report(e);
+      // Without confirmation, the next action tries the same request again.
+      unsavedActions.current = AUTOSAVE_EVERY;
+      return "unconfirmed";
+    } finally {
+      setAutosaving(false);
+    }
+  }
+  function startAutosave(command: SaveSheet) {
+    const task = sendAutosave(command).finally(() => {
+      autosaveTask.current = null;
+    });
+    autosaveTask.current = task;
+    return task;
+  }
+  /** Waits for the automatic save, repeating it if it was not confirmed. */
+  async function settleAutosave(): Promise<boolean> {
+    let outcome = await autosaveTask.current;
+    if (autosavePending.current)
+      outcome = await startAutosave(autosavePending.current);
+    if (outcome === "unconfirmed")
+      setError(
+        "Não foi possível salvar o rascunho. Confira a conexão e tente de novo.",
+      );
+    return outcome !== "unconfirmed" && outcome !== "conflict";
+  }
+  useEffect(() => {
+    if (
+      !d?.events.length ||
+      unsavedActions.current < AUTOSAVE_EVERY ||
+      autosaveTask.current ||
+      pending.current ||
+      !props.enabled ||
+      !dirty ||
+      locked ||
+      absent ||
+      editing ||
+      deleting ||
+      // A correction of a published game is saved only on request.
+      props.game.state === "finished" ||
+      snapshot?.confirmed ||
+      publicationForGame?.alreadyPublished
+    )
+      return;
+    unsavedActions.current = 0;
+    void startAutosave(
+      autosavePending.current ?? {
+        requestId: crypto.randomUUID(),
+        gameId: props.game.id,
+        gameVersion,
+        baseVersion: versionRef.current,
+        document: d,
+        confirm: false,
+        reason: "",
+      },
+    );
+  }, [d, editing, deleting, locked]);
   async function reload() {
     if (!mayLeave()) return;
     setBusy(true);
     setError("");
+    await autosaveTask.current;
     try {
       const g = await api(`/api/games/${props.game.id}`, gameSnapshotSchema);
       if (g.home.id !== props.game.home.id || g.away.id !== props.game.away.id)
@@ -839,6 +1031,18 @@ export function GameSheetWorkspace(props: Props) {
       ? name(id)
       : "Responsável não identificado";
   }
+  const entryErrorProps = (field: "target" | "code") =>
+    entryError?.field === field
+      ? { "aria-invalid": true, "aria-describedby": entryErrorId }
+      : {};
+  const entryErrorText = entryError && (
+    <p id={entryErrorId} role="alert" className="sheet-entry-error">
+      {entryError.message}
+    </p>
+  );
+  /** Registrar W.O. with no team chosen yet: nothing else applies. */
+  const choosingAbsent = !!props.walkover && !walkover.registered;
+  const awaitingAbsent = choosingAbsent && !absent;
   /** The browser's own viewer shows the PDF; saving a copy is optional there. */
   function viewPdf() {
     window.open(`/api/games/${gameId}/sheet.pdf`, "_blank", "noopener");
@@ -874,7 +1078,7 @@ export function GameSheetWorkspace(props: Props) {
               if (mayLeave()) props.onBack();
             }}
           >
-            Dados do jogo
+            Editar jogo
           </button>
         </div>
         <div className="sheet-status-controls">
@@ -885,9 +1089,15 @@ export function GameSheetWorkspace(props: Props) {
                 ? "Envio da súmula não confirmado"
                 : conflict
                   ? "Conflito na súmula"
-                  : dirty
-                    ? "Súmula não salva"
-                    : status}
+                  : autosaving
+                    ? "Salvando rascunho…"
+                    : autosaveFailed && dirty
+                      ? "Súmula não salva. O salvamento automático falhou: use Salvar rascunho."
+                      : dirty
+                        ? ["Súmula não salva", autosaveNote]
+                            .filter(Boolean)
+                            .join(" · ")
+                        : status || autosaveNote}
           </p>
         </div>
         <div className="competition-actions sheet-navigation-links">
@@ -971,7 +1181,9 @@ export function GameSheetWorkspace(props: Props) {
             <>
               <div className="sheet-preparation-header">
                 <h4 className="sheet-section-heading">
-                  Preparar relacionados e comissão
+                  {choosingAbsent
+                    ? "Registrar W.O."
+                    : "Preparar relacionados e comissão"}
                 </h4>
                 {(props.game.number !== null ||
                   props.game.date ||
@@ -994,15 +1206,25 @@ export function GameSheetWorkspace(props: Props) {
                   </p>
                 )}
               </div>
-              <SheetWalkover
-                game={props.game}
-                disabled={!props.enabled || locked || candidatesLoading}
-                controller={walkover}
-              />
+              {choosingAbsent ? (
+                <WalkoverChoice
+                  game={props.game}
+                  absent={absent}
+                  disabled={!props.enabled || locked || candidatesLoading}
+                  controller={walkover}
+                  onChoose={chooseAbsent}
+                />
+              ) : (
+                <SheetWalkover
+                  game={props.game}
+                  disabled={!props.enabled || locked || candidatesLoading}
+                  controller={walkover}
+                />
+              )}
               {candidatesLoading && (
                 <p role="status">Carregando elencos e comissão…</p>
               )}
-              {context && (
+              {context && !awaitingAbsent && (
                 <SheetPreparation
                   document={d}
                   context={context}
@@ -1013,7 +1235,11 @@ export function GameSheetWorkspace(props: Props) {
                     mutate(next, { allowDuplicateJerseys: true })
                   }
                   onError={setError}
-                  onManage={setAuxiliary}
+                  onManage={
+                    (props.role ?? "admin") === "admin"
+                      ? setAuxiliary
+                      : undefined
+                  }
                   gender={props.gender}
                   onStatus={setStatus}
                   onSessionLost={props.onSessionLost}
@@ -1025,7 +1251,10 @@ export function GameSheetWorkspace(props: Props) {
                   absent={absent}
                 />
               )}
-              <div className="competition-actions sheet-preparation-actions">
+              <div
+                className="competition-actions sheet-preparation-actions"
+                hidden={awaitingAbsent}
+              >
                 {!absent && (
                   <button
                     type="button"
@@ -1133,12 +1362,17 @@ export function GameSheetWorkspace(props: Props) {
                       value={target}
                       maxLength={2}
                       autoComplete="off"
-                      onChange={(e) => setTarget(e.target.value)}
+                      {...entryErrorProps("target")}
+                      onChange={(e) => {
+                        setTarget(e.target.value);
+                        setEntryError(null);
+                      }}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                           e.preventDefault();
                           if (checkedTarget() !== null) {
                             setError("");
+                            setEntryError(null);
                             codeRef.current?.focus();
                             codeRef.current?.select();
                           }
@@ -1155,7 +1389,11 @@ export function GameSheetWorkspace(props: Props) {
                       value={code}
                       maxLength={3}
                       autoComplete="off"
-                      onChange={(e) => setCode(e.target.value)}
+                      {...entryErrorProps("code")}
+                      onChange={(e) => {
+                        setCode(e.target.value);
+                        setEntryError(null);
+                      }}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                           e.preventDefault();
@@ -1168,9 +1406,10 @@ export function GameSheetWorkspace(props: Props) {
                     Registrar ação
                   </button>
                 </div>
+                {!editing && entryErrorText}
                 {d.formatVersion === 2 &&
                   /Indique explicitamente outro atleta elegível/u.test(
-                    error,
+                    entryError?.message ?? "",
                   ) && (
                     <label className="sheet-successor-choice">
                       Indique o atleta que assumirá como técnico
@@ -1193,6 +1432,7 @@ export function GameSheetWorkspace(props: Props) {
                     disabled={!history.past.length || !!editing}
                     onClick={() => {
                       const last = history.past.at(-1);
+                      setEntryError(null);
                       if (last)
                         setHistory({
                           present: last,
@@ -1208,6 +1448,7 @@ export function GameSheetWorkspace(props: Props) {
                     disabled={!history.future.length || !!editing}
                     onClick={() => {
                       const last = history.future.at(-1);
+                      setEntryError(null);
                       if (last)
                         setHistory({
                           present: last,
@@ -1431,10 +1672,15 @@ export function GameSheetWorkspace(props: Props) {
                       Camisa ou alvo
                       <input
                         autoFocus
+                        ref={editTargetRef}
                         maxLength={2}
                         autoComplete="off"
                         value={target}
-                        onChange={(event) => setTarget(event.target.value)}
+                        {...entryErrorProps("target")}
+                        onChange={(event) => {
+                          setTarget(event.target.value);
+                          setEntryError(null);
+                        }}
                         onKeyDown={(event) => {
                           if (
                             event.key === "Enter" &&
@@ -1456,7 +1702,11 @@ export function GameSheetWorkspace(props: Props) {
                         maxLength={3}
                         autoComplete="off"
                         value={code}
-                        onChange={(event) => setCode(event.target.value)}
+                        {...entryErrorProps("code")}
+                        onChange={(event) => {
+                          setCode(event.target.value);
+                          setEntryError(null);
+                        }}
                       />
                     </label>
                     {linkedPenalty && (
@@ -1475,10 +1725,11 @@ export function GameSheetWorkspace(props: Props) {
                       </label>
                     )}
                   </fieldset>
+                  {entryErrorText}
                   {d.formatVersion === 2 &&
                     (successor ||
                       /Indique explicitamente outro atleta elegível/u.test(
-                        error,
+                        entryError?.message ?? "",
                       )) && (
                       <label className="sheet-successor-choice">
                         Atleta sucessor, quando capitão e assistente estiverem
@@ -1562,7 +1813,10 @@ export function GameSheetWorkspace(props: Props) {
               </div>
             </AdminDialog>
           </div>
-          <div className={preparationOpen ? undefined : "sheet-layout-pair"}>
+          <div
+            className={preparationOpen ? undefined : "sheet-layout-pair"}
+            hidden={awaitingAbsent}
+          >
             {!preparationOpen && projection && (
               <SheetActionHistory
                 actions={projection.actions}
@@ -1660,6 +1914,8 @@ export function GameSheetWorkspace(props: Props) {
                     busy ||
                     uncertain ||
                     conflict ||
+                    autosaving ||
+                    autosaveFailed ||
                     !!editing ||
                     !!deleting
                   }

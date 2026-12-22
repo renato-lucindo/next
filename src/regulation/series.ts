@@ -52,7 +52,7 @@ export const seriesInputSchema = z
       c.addIssue({
         code: "custom",
         message:
-          "Confira as duas inscrições, os slots explícitos e uma única versão de cada partida desta disputa.",
+          "Confira as duas inscrições, os slots explícitos e uma única versão de cada partida deste campeonato.",
       });
   });
 export type SeriesInput = z.infer<typeof seriesInputSchema>;

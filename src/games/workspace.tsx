@@ -167,7 +167,8 @@ export function GamesWorkspace(props: Props) {
     alert = useRef<HTMLParagraphElement>(null);
   const [savedGame, setSavedGame] = useState<GameSnapshot | null>(null),
     [decisionLocked, setDecisionLocked] = useState(false),
-    [sheetVisible, setSheetVisible] = useState(false);
+    [sheetVisible, setSheetVisible] = useState(false),
+    [walkover, setWalkover] = useState(false);
   const dirty =
     !!editor &&
     JSON.stringify({
@@ -389,7 +390,7 @@ export function GamesWorkspace(props: Props) {
   function accept(snapshot: GameEditorSnapshot) {
     const s = snapshot.game;
     if (s.disputeId !== props.disputeId)
-      throw Error("Este jogo pertence a outra disputa.");
+      throw Error("Este jogo pertence a outro campeonato.");
     const g = document(s);
     setSavedGame(s);
     const names = emptyOfficialNames(),
@@ -454,7 +455,10 @@ export function GamesWorkspace(props: Props) {
       }
       setEditAccess(access);
       accept(snapshot);
-      if (directSheet) setSheetVisible(true);
+      if (directSheet) {
+        setWalkover(false);
+        setSheetVisible(true);
+      }
       setStatus("");
     } catch (e) {
       report(e);
@@ -538,7 +542,7 @@ export function GamesWorkspace(props: Props) {
     );
     if (!parsed.success) {
       setError(
-        "Escolha duas inscrições distintas da disputa. Confira a data antes do horário e os demais campos.",
+        "Escolha duas inscrições distintas do campeonato. Confira a data antes do horário e os demais campos.",
       );
       return;
     }
@@ -930,6 +934,7 @@ export function GamesWorkspace(props: Props) {
           game={savedGame}
           role={props.role}
           editAccess={editAccess}
+          walkover={walkover}
           gender={props.gender}
           enabled={props.enabled}
           guard={sheetGuard}
@@ -980,7 +985,9 @@ export function GamesWorkspace(props: Props) {
                     className="secondary"
                     disabled={busy || uncertain || conflict || dirty}
                     onClick={() => {
-                      if (occurrenceGuard.current()) setSheetVisible(true);
+                      if (!occurrenceGuard.current()) return;
+                      setWalkover(false);
+                      setSheetVisible(true);
                     }}
                   >
                     {operatorReadOnly ? "Ver súmula" : "Preparar súmula"}
@@ -1026,7 +1033,7 @@ export function GamesWorkspace(props: Props) {
           <div className="teams-inline">
             <p className="game-context">
               {props.contextLabel ??
-                "Disputa · " +
+                "Campeonato · " +
                   (props.gender === "feminino" ? "Feminino" : "Masculino")}
             </p>
             <div
@@ -1103,8 +1110,8 @@ export function GamesWorkspace(props: Props) {
               {savedGame?.state === "finished" && !operatorReadOnly && (
                 <p className="game-callout">
                   Jogo encerrado: o confronto e a agenda ficam fixos. Atualize
-                  os horários reais e os oficiais. Corrigir a súmula exige
-                  motivo e republicação para atualizar o resultado público.
+                  os horários reais e os oficiais. Para corrigir a súmula, abra
+                  Preparar súmula e use Salvar e republicar.
                 </p>
               )}
               <fieldset
@@ -1605,18 +1612,54 @@ export function GamesWorkspace(props: Props) {
                     }}
                   />
                 )}
-                <GameOccurrencePanel
-                  key={`occurrence-${savedGame.id}`}
-                  game={savedGame}
-                  walkoverOnly={!isAdmin}
-                  enabled={
-                    props.enabled && !busy && !dirty && !uncertain && !conflict
-                  }
-                  guard={occurrenceGuard}
-                  onLockedChange={setDecisionLocked}
-                  onSessionLost={props.onSessionLost}
-                  onSaved={props.onSaved}
-                />
+                <section
+                  className="regulation game-walkover"
+                  aria-labelledby={`${tabsId}-walkover`}
+                >
+                  <h4 id={`${tabsId}-walkover`}>W.O.</h4>
+                  <p>
+                    Escolha a equipe ausente, confira os relacionados da equipe
+                    presente e publique em uma única tela. Também é por lá que
+                    um W.O. já registrado é desfeito.
+                  </p>
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={
+                      !props.enabled ||
+                      busy ||
+                      dirty ||
+                      uncertain ||
+                      conflict ||
+                      decisionLocked
+                    }
+                    onClick={() => {
+                      if (!occurrenceGuard.current()) return;
+                      setWalkover(true);
+                      setSheetVisible(true);
+                    }}
+                  >
+                    Registrar W.O.
+                  </button>
+                </section>
+                {isAdmin && (
+                  <GameOccurrencePanel
+                    key={`occurrence-${savedGame.id}`}
+                    game={savedGame}
+                    walkoverElsewhere
+                    enabled={
+                      props.enabled &&
+                      !busy &&
+                      !dirty &&
+                      !uncertain &&
+                      !conflict
+                    }
+                    guard={occurrenceGuard}
+                    onLockedChange={setDecisionLocked}
+                    onSessionLost={props.onSessionLost}
+                    onSaved={props.onSaved}
+                  />
+                )}
               </div>
             )}
           </div>
@@ -1634,7 +1677,7 @@ export function GamesWorkspace(props: Props) {
           >
             <table className="admin-data-table">
               <caption className="admin-visually-hidden">
-                Jogos da disputa
+                Jogos do campeonato
               </caption>
               <thead>
                 <tr>
@@ -1712,13 +1755,15 @@ export function GamesWorkspace(props: Props) {
                     <td>{g.venue ?? "A definir"}</td>
                     <td>
                       <span
-                        className={`game-list-state${g.state === "finished" || g.decision ? " is-finished" : ""}`}
+                        className={`game-list-state${g.state === "finished" || g.decision ? " is-finished" : g.draft ? " is-draft" : ""}`}
                       >
                         <Icon
                           name={
                             g.state === "finished" || g.decision
                               ? "check"
-                              : "clock"
+                              : g.draft
+                                ? "edit"
+                                : "clock"
                           }
                         />
                         {g.decision === "wo"
@@ -1727,7 +1772,9 @@ export function GamesWorkspace(props: Props) {
                             ? "Decisão"
                             : g.state === "finished"
                               ? "Resultado registrado"
-                              : "Sem resultado"}
+                              : g.draft
+                                ? "Rascunho"
+                                : "Sem resultado"}
                       </span>
                     </td>
                     <td className="game-list-operations">
@@ -1739,7 +1786,7 @@ export function GamesWorkspace(props: Props) {
                         disabled={busy}
                         onClick={() => void load(g.id)}
                       >
-                        <Icon name="edit" /> Editar
+                        <Icon name="edit" /> Editar jogo
                       </button>
                       <button
                         type="button"
@@ -1761,7 +1808,7 @@ export function GamesWorkspace(props: Props) {
             )}
             {offset > 0 && listRetry}
             {!loading && !listError && !list.items.length && (
-              <p>Nenhum jogo encontrado nesta disputa.</p>
+              <p>Nenhum jogo encontrado neste campeonato.</p>
             )}
             {list.hasMore && !listError && (
               <div

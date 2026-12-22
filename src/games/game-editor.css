@@ -572,6 +572,9 @@
 .game-list-state.is-finished {
   color: var(--bb-success);
 }
+.game-list-state.is-draft {
+  color: var(--bb-blue);
+}
 .game-list-state svg,
 .game-list-action svg,
 .game-list-add svg {

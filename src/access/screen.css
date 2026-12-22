@@ -54,11 +54,6 @@ button:disabled {
 .access-header .secondary:hover {
   background: var(--bb-background);
 }
-.access-preview {
-  color: #42526b;
-  font-size: 0.875rem;
-  font-weight: 400;
-}
 .access-main {
   max-width: 68.75rem;
   margin: 0 auto;

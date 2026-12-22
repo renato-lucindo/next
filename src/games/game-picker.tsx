@@ -322,7 +322,7 @@ export function GamePicker(props: Props) {
               {!options.length && (
                 <p>
                   {registration
-                    ? "Nenhuma inscrição encontrada. Você pode adicionar uma inscrição nesta disputa."
+                    ? "Nenhuma inscrição encontrada. Você pode adicionar uma inscrição neste campeonato."
                     : "Digite um valor para informar."}
                 </p>
               )}
