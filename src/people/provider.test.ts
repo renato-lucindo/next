@@ -76,4 +76,28 @@ describe("adapter de pessoas e vínculos", () => {
       expect(String(error)).not.toContain("private SQL");
     }
   });
+  it.each([
+    ["jersey_taken", 400, "camisa já está em uso"],
+    ["already_in_roster", 400, "já está neste elenco"],
+    ["federation_registration_taken", 400, "já pertence a outro atleta"],
+    ["test_global_read_only", 409, "Campeonatos de teste"],
+  ])("traduz a recusa %s em 400 definitivo", async (code, status, text) => {
+    const db = new SupabasePeople(
+      { url: "https://db.example.test", key: "fixture" },
+      async () => Response.json({ message: code }, { status }),
+    );
+    const failure = await db.getPerson("fixture", id).catch((e: unknown) => e);
+    expect(failure).toMatchObject({ code, status: 400 });
+    expect(String(failure)).toContain(text);
+  });
+  it("mantém a mensagem genérica para recusas não mapeadas", async () => {
+    const db = new SupabasePeople(
+      { url: "https://db.example.test", key: "fixture" },
+      async () => Response.json({ message: "constructor" }, { status: 400 }),
+    );
+    await expect(db.getPerson("fixture", id)).rejects.toMatchObject({
+      code: "invalid_input",
+      status: 400,
+    });
+  });
 });

@@ -2,6 +2,13 @@
 
 Atualizado em 22/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
 
+## Cadastro, edição e inscrição de atletas — 22/12/2026
+
+- Revisão do fluxo em **Equipes e elencos** (`src/people/workspace.tsx`). Camisa recusada depois de a pessoa ser salva: o formulário continua aberto para corrigir a camisa e reenviar só a inscrição, com a publicação escolhida preservada (antes travava em **Repetir o mesmo envio**).
+- **Salvar pessoa** sem mudanças passa a oferecer a publicação que ficou pendente quando a ficha publicada difere do cadastro. Títulos do diálogo corrigidos (**Encerrar vínculo** aparecia como **Adicionar atleta**), e trocar o nome desfaz a confirmação de homônimo.
+- Recusas com mensagem própria: camisa em uso, atleta já no elenco, registro federativo de outro atleta e campeonato de teste. Migration `20261222040438_roster_error_messages` aplicada em `nizmasjddyrhmevvfviz` (funções conferidas por hash contra o arquivo; `anon` sem execução).
+- [PR #113](https://github.com/renato-lucindo/next/pull/113): CI de `c861ab5` verde. O merge publica o `admin`; `preview` preservado.
+
 ## Preparação de jogos mais rápida — 22/12/2026
 
 - **W.O. só na janela do jogo:** a preparação da súmula não oferece mais W.O.; o bloco aparece apenas quando a decisão foi registrada em **Dados do jogo → Publicação e situação**. O `game_operator` passa a ver essa aba somente com W.O. e retirada (o banco já permitia). A equipe ausente sai da súmula ao abrir.

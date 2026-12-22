@@ -24,6 +24,21 @@ import {
   staffSnapshotSchema,
   type SaveStaff,
 } from "./staff-contract";
+export const rejections = {
+  transfer_required:
+    "Este atleta já tem histórico na disputa. Use a operação de transferência ou retorno no elenco para abrir outro vínculo.",
+  already_in_roster:
+    "Este atleta já está neste elenco. Para mudar a camisa, use Editar pessoa na lista.",
+  jersey_taken: "Esta camisa já está em uso neste elenco. Informe outra.",
+  federation_registration_taken:
+    "Este registro federativo já pertence a outro atleta. Confira o número ou busque o cadastro existente.",
+  test_global_read_only:
+    "Campeonatos de teste não alteram o cadastro global de pessoas.",
+} as const;
+const reject = (code: string) =>
+  Object.hasOwn(rejections, code)
+    ? new HttpError(400, code, rejections[code as keyof typeof rejections])
+    : null;
 type Functions = Database["public"]["Functions"];
 type Send = (url: string, init: RequestInit) => Promise<Response>;
 export class SupabasePeople {
@@ -166,13 +181,16 @@ export class SupabasePeople {
             "identity_confirmation_required",
             "idempotency_conflict",
             "version_conflict",
+            "test_global_read_only",
           ]),
         })
         .safeParse(await providerJson(response));
       const code = parsed.success ? parsed.data.message : "version_conflict";
+      // Not a version conflict: reloading would never make this save succeed.
+      if (code === "test_global_read_only") throw reject(code)!;
       const messages = {
         identity_confirmation_required:
-          "Já existe pessoa com este nome. Se for outra pessoa, confirme a nova identidade.",
+          "Já existe pessoa com este nome. Se for a mesma, cancele e escolha o cadastro na busca. Se for outra, confirme a nova identidade.",
         idempotency_conflict:
           "Este envio já foi usado com outros dados. Recarregue para continuar.",
         version_conflict:
@@ -185,12 +203,8 @@ export class SupabasePeople {
       const body = z
         .object({ message: z.string() })
         .safeParse(await providerJson(response));
-      if (body.success && body.data.message === "transfer_required")
-        throw new HttpError(
-          400,
-          "transfer_required",
-          "Este atleta já tem histórico na disputa. Use a operação de transferência ou retorno no elenco para abrir outro vínculo.",
-        );
+      const known = body.success && reject(body.data.message);
+      if (known) throw known;
     } else await response.body?.cancel().catch(() => undefined);
     if (response.status === 401) throw invalidSession();
     if (response.status === 400)
