@@ -614,7 +614,11 @@ export function MembersWorkspace({
           "Não foi possível conferir a confirmação do envio.",
         );
       setPendingProfile(null);
-      setStatus("Perfil publicado.");
+      setStatus(
+        command.expectedPublicationVersion > 0
+          ? "Cadastro salvo e ficha atualizada no site."
+          : "Perfil publicado.",
+      );
     } catch (failure) {
       setPendingProfile({
         command,
@@ -627,20 +631,26 @@ export function MembersWorkspace({
       report(failure);
     }
   }
+  /** A published card follows the saved record, without asking again. */
+  function publishOnSave(
+    source: string,
+    metadata: ReturnType<typeof draftProfile>["metadata"],
+    version: number,
+  ) {
+    reviewedProfile.current = metadata;
+    profileChoice.current = { source, publication: { version, reason: "" } };
+  }
+  /** Returns true when saving must wait for the person's answer. */
   async function openProfileReview(
     person: SavePerson["person"],
     version: number,
+    source: string,
   ) {
     const draft = draftProfile(person);
-    setProfileReview({
-      draft,
-      publicationVersion:
-        version === 0 || (editor?.kind === "person" && !editor.originalAthlete)
-          ? 0
-          : null,
-    });
-    if (!version || (editor?.kind === "person" && !editor.originalAthlete))
-      return;
+    if (!version || (editor?.kind === "person" && !editor.originalAthlete)) {
+      setProfileReview({ draft, publicationVersion: 0 });
+      return true;
+    }
     setBusy(true);
     setError("");
     try {
@@ -661,19 +671,27 @@ export function MembersWorkspace({
         editor.originalProfile?.date === null
       )
         draft.metadata.publicBirthYear = proposal.person.publicBirthYear;
+      if (state.version > 0) {
+        publishOnSave(source, draft.metadata, state.version);
+        return false;
+      }
       setProfileReview({ draft, publicationVersion: state.version });
     } catch (failure) {
-      if (failure instanceof ApiFailure && failure.status === 409) {
-        setProfileReview(null);
+      if (failure instanceof ApiFailure && failure.status === 409)
         setConflict(true);
-      }
+      else if (!isSessionFailure(failure))
+        setProfileReview({ draft, publicationVersion: null });
       report(failure);
     } finally {
       setBusy(false);
     }
+    return true;
   }
-  /** Offers the publication that an earlier save left pending. */
-  async function openPendingReview(person: SavePerson["person"]) {
+  /** Settles a card left behind by an earlier save or by an import. */
+  async function openPendingReview(
+    person: SavePerson["person"],
+    source: string,
+  ) {
     setBusy(true);
     setError("");
     try {
@@ -690,6 +708,10 @@ export function MembersWorkspace({
             JSON.stringify(current.metadata))
       )
         return false;
+      if (state.version > 0) {
+        publishOnSave(source, current.metadata, state.version);
+        return false;
+      }
       setProfileReview({
         draft: { ...current, date: draftProfile(person).date },
         publicationVersion: state.version,
@@ -733,11 +755,14 @@ export function MembersWorkspace({
         source !== JSON.stringify(editor.originalProfile) &&
         profileChoice.current?.source !== source &&
         !uncertain &&
-        !partialSaved
-      ) {
-        await openProfileReview(person, editor.command.expectedVersion);
+        !partialSaved &&
+        (await openProfileReview(
+          person,
+          editor.command.expectedVersion,
+          source,
+        ))
+      )
         return;
-      }
       if (
         editor.target === "none" &&
         editor.originalAthlete &&
@@ -746,7 +771,7 @@ export function MembersWorkspace({
         profileChoice.current?.source !== source &&
         !uncertain &&
         !partialSaved &&
-        (await openPendingReview(person))
+        (await openPendingReview(person, source))
       )
         return;
     }
@@ -1496,21 +1521,16 @@ export function MembersWorkspace({
           publicationVersion={profileReview.publicationVersion}
           busy={busy}
           onClose={() => setProfileReview(null)}
-          onSave={(reason) => {
-            if (reason !== null && profileReview.publicationVersion === null)
-              return;
+          onSave={(publish) => {
+            if (publish && profileReview.publicationVersion === null) return;
             reviewedProfile.current = profileReview.draft.metadata;
             profileChoice.current = {
               source: JSON.stringify(
                 draftProfile(personSchema.parse(editor.command.person)),
               ),
-              publication:
-                reason === null
-                  ? null
-                  : {
-                      version: profileReview.publicationVersion!,
-                      reason,
-                    },
+              publication: publish
+                ? { version: profileReview.publicationVersion!, reason: "" }
+                : null,
             };
             setProfileReview(null);
             void save();
