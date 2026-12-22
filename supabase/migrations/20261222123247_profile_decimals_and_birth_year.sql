@@ -1,0 +1,117 @@
+-- O perfil público aceita altura e peso com casa decimal, como o cadastro já aceita.
+create or replace function private.valid_profile_metadata(p jsonb) returns boolean language plpgsql immutable security invoker set search_path='' as $$
+declare k text;maximum integer;t text;begin
+ if not private.context_keys(p,array['id','name','nickname','publicBirthYear','heightCm','weightKg','position','dominantHand','originCity','originState','biography']) or not private.regulation_uuid(p->'id') then return false;end if;
+ foreach k in array array['name','nickname','position','originCity','originState','biography'] loop
+  if k<>'name' and p->k='null'::jsonb then continue;end if;
+  if jsonb_typeof(p->k) is distinct from 'string' then return false;end if;
+  t:=p->>k;maximum:=case when k='biography' then 4000 when k in ('position','originState') then 80 else 120 end;
+  if private.profile_text_units(t)>maximum or (k='name' and length(btrim(t))=0) then return false;end if;
+ end loop;
+ if p->'publicBirthYear'<>'null'::jsonb and not private.regulation_integer(p->'publicBirthYear',1,9999) then return false;end if;
+ foreach k in array array['heightCm','weightKg'] loop
+  if p->k='null'::jsonb then continue;end if;
+  if not private.pdf_number(p->k,false,false,false) or (p->>k)::numeric<=0 or (p->>k)::numeric>1000 then return false;end if;
+ end loop;
+ return p->'dominantHand'='null'::jsonb or (jsonb_typeof(p->'dominantHand')='string' and p->>'dominantHand' in ('left','right','both'));
+exception when invalid_text_representation or numeric_value_out_of_range then return false;
+end$$;
+
+-- Apagar o ano público de nascimento apaga também o ano parcial guardado em athletes,
+-- que o perfil voltaria a exibir. O ano vindo só da importação (sem ano público antes)
+-- continua guardado quando outros campos são editados.
+CREATE OR REPLACE FUNCTION private.save_person(p_command jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare actor uuid:=auth.uid();actor_role text;cmd uuid;pid uuid;did uuid;expected integer;previous integer;previous_year integer;person jsonb;athlete jsonb;
+ receipt private.person_commands%rowtype; title text;key text;field text;existing_sex text;gender_sex text;coach boolean;result jsonb;root uuid;violated text;
+begin
+ actor_role:=private.require_panel_actor_role(actor);
+ if not private.context_keys(p_command,array['commandId','expectedVersion','disputeId','confirmHomonym','person']) or octet_length(p_command::text)>16384
+ then raise sqlstate 'PT400' using message='invalid_person'; end if;
+ person:=p_command->'person';athlete:=person->'athlete';
+ if not private.context_keys(person,array['id','name','nickname','publicBirthYear','heightCm','weightKg','position','dominantHand','originCity','originState','biography','athlete','coach'])
+ or jsonb_typeof(person->'name') is distinct from 'string' or jsonb_typeof(person->'coach') is distinct from 'boolean'
+ or jsonb_typeof(p_command->'confirmHomonym') is distinct from 'boolean'
+ or jsonb_typeof(p_command->'expectedVersion') is distinct from 'number' or (p_command->>'expectedVersion') !~ '^[0-9]+$'
+ then raise sqlstate 'PT400' using message='invalid_person'; end if;
+ foreach field in array array['nickname','position','dominantHand','originCity','originState','biography'] loop
+  if jsonb_typeof(person->field) not in ('string','null') then raise sqlstate 'PT400' using message='invalid_person'; end if;
+ end loop;
+ foreach field in array array['publicBirthYear','heightCm','weightKg'] loop
+  if jsonb_typeof(person->field) not in ('number','null') then raise sqlstate 'PT400' using message='invalid_person'; end if;
+ end loop;
+ if person->>'publicBirthYear' is not null and (person->>'publicBirthYear') !~ '^[0-9]+$' then raise sqlstate 'PT400' using message='invalid_person'; end if;
+ if athlete<>'null'::jsonb then
+  if not private.context_keys(athlete,array['sex','birthDate','federationRegistration']) or jsonb_typeof(athlete->'sex') is distinct from 'string'
+  or jsonb_typeof(athlete->'birthDate') not in ('string','null') or jsonb_typeof(athlete->'federationRegistration') not in ('string','null')
+  then raise sqlstate 'PT400' using message='invalid_person'; end if;
+  if athlete->>'birthDate' is not null and (athlete->>'birthDate') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then raise sqlstate 'PT400' using message='invalid_person'; end if;
+ end if;
+ coach:=(person->>'coach')::boolean;
+ if athlete='null'::jsonb and not coach then raise sqlstate 'PT400' using message='person_role_required'; end if;
+ cmd:=(p_command->>'commandId')::uuid;pid:=(person->>'id')::uuid;did:=(p_command->>'disputeId')::uuid;expected:=(p_command->>'expectedVersion')::integer;
+ if cmd is null or pid is null or expected not between 0 and 2147483646 then raise sqlstate 'PT400' using message='invalid_person'; end if;
+ if actor_role='game_operator' and (expected<>0 or athlete='null'::jsonb or coach) then raise sqlstate 'PT403' using message='operator_forbidden'; end if;
+ perform pg_advisory_xact_lock(hashtextextended('person-command:'||cmd::text,0));
+ select * into receipt from private.person_commands where command_id=cmd;
+ if found then
+  if receipt.actor_id<>actor then raise sqlstate 'PT403' using message='forbidden'; end if;
+  if receipt.payload<>p_command then raise sqlstate 'PT409' using message='idempotency_conflict'; end if;
+  return receipt.result;
+ end if;
+ if exists(select from private.dispute_administration where dispute_id=did and is_test) then raise sqlstate 'PT409' using message='test_global_read_only';end if;
+ -- All name changes acquire names before identity rows. Never merge on this key.
+ title:=regexp_replace(btrim(person->>'name'),'[[:space:]]+',' ','g');key:=private.person_name_key(title);
+ perform pg_advisory_xact_lock(hashtextextended('person-name:'||key,0));
+ perform pg_advisory_xact_lock(hashtextextended('person:'||pid::text,0));
+ select version,public_birth_year into previous,previous_year from public.persons where id=pid for update;
+ if actor_role='game_operator' and found then raise sqlstate 'PT403' using message='operator_forbidden'; end if;
+ if (found and previous<>expected) or (not found and expected<>0) then raise sqlstate 'PT409' using message='version_conflict'; end if;
+ if previous is null and not (p_command->>'confirmHomonym')::boolean and exists(select 1 from public.persons where name_key=key and id<>pid)
+ then raise sqlstate 'PT409' using message='identity_confirmation_required'; end if;
+ select sex into existing_sex from private.athletes where person_id=pid;
+ if (existing_sex is not null and athlete='null'::jsonb) or (not coach and exists(select 1 from public.coaches where person_id=pid))
+ then raise sqlstate 'PT400' using message='role_removal_not_supported'; end if;
+ if did is not null then
+  select case when d.gender='feminino' then 'female' else 'male' end into gender_sex from public.disputes d where d.id=did;
+  if gender_sex is null then raise sqlstate 'PT400' using message='invalid_context'; end if;
+  if athlete<>'null'::jsonb and ((existing_sex is null and athlete->>'sex'<>gender_sex) or (existing_sex is not null and athlete->>'sex'<>existing_sex))
+  then raise sqlstate 'PT400' using message='sex_context_conflict'; end if;
+ end if;
+ if previous is null then insert into public.persons(id,name) values(pid,title);insert into private.entity_creators(kind,entity_id,actor_id,created_at) values('person',pid,actor,clock_timestamp()) on conflict do nothing;previous:=1;
+ else previous:=previous+1;end if;
+ update public.persons set name=title,nickname=nullif(regexp_replace(btrim(person->>'nickname'),'[[:space:]]+',' ','g'),''),
+ public_birth_year=case when athlete->>'birthDate' is null then (person->>'publicBirthYear')::integer end,height_cm=(person->>'heightCm')::numeric,weight_kg=(person->>'weightKg')::numeric,
+ position=nullif(regexp_replace(btrim(person->>'position'),'[[:space:]]+',' ','g'),''),dominant_hand=person->>'dominantHand',
+ origin_city=nullif(regexp_replace(btrim(person->>'originCity'),'[[:space:]]+',' ','g'),''),origin_state=nullif(regexp_replace(btrim(person->>'originState'),'[[:space:]]+',' ','g'),''),
+ biography=nullif(btrim(person->>'biography'),''),version=previous,saved_at=clock_timestamp() where id=pid;
+ if athlete<>'null'::jsonb then
+  insert into private.athletes(person_id,sex,birth_date,federation_registration) values(pid,athlete->>'sex',(athlete->>'birthDate')::date,nullif(regexp_replace(btrim(athlete->>'federationRegistration'),'[[:space:]]+',' ','g'),''))
+  on conflict(person_id) do update set sex=excluded.sex,birth_date=excluded.birth_date,federation_registration=excluded.federation_registration,
+  birth_year=case when excluded.birth_date is not null or (previous_year is not null and person->>'publicBirthYear' is null) then null else private.athletes.birth_year end;
+ end if;
+ if coach then insert into public.coaches(person_id) values(pid) on conflict do nothing;end if;
+ -- Acquire competition locks only after the athlete/coach writes, matching membership lock order.
+ for root in select distinct roots.championship_id from (
+  select s.championship_id from public.registrations r join public.disputes d on d.id=r.dispute_id join public.seasons s on s.id=d.season_id
+  where exists(select 1 from public.roster_entries x where x.registration_id=r.id and x.person_id=pid)
+     or exists(select 1 from public.staff_entries x where x.registration_id=r.id and x.person_id=pid)
+  union select s.championship_id from public.disputes d join public.seasons s on s.id=d.season_id where d.id=did
+ ) roots order by roots.championship_id loop
+  perform pg_advisory_xact_lock(hashtextextended('competition:'||root::text,0));
+  update public.championships set saved_at=clock_timestamp() where id=root;
+ end loop;
+ result:=jsonb_build_object('id',pid,'version',previous);
+ insert into private.person_commands(command_id,actor_id,payload,result) values(cmd,actor,p_command,result);
+ return result;
+exception when unique_violation then
+ get stacked diagnostics violated=constraint_name;
+ raise sqlstate 'PT400' using message=case violated when 'unique_federation_registration' then 'federation_registration_taken' else 'invalid_person' end;
+when invalid_text_representation or numeric_value_out_of_range or not_null_violation or check_violation or foreign_key_violation or datetime_field_overflow or invalid_datetime_format then
+ raise sqlstate 'PT400' using message='invalid_person';
+end
+$function$;
