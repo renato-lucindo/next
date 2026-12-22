@@ -40,6 +40,7 @@ import {
 } from "./view-state";
 import { ProfileFilters } from "./profile-filters";
 import { useProfilePanelSpace } from "./panel-space";
+import { PageButton } from "../ui-system/page-button";
 
 const readLocation = () => readProfileLocation(window.location.hash);
 const normalize = (value: string) =>
@@ -350,25 +351,25 @@ export function PlayerPublicPage() {
           kind === "stats" ? "Paginação de campeonatos" : "Paginação de jogos"
         }
       >
-        <button
+        <PageButton
+          direction="previous"
+          label="Anterior"
           disabled={p <= 1}
           onClick={() =>
             update(kind === "stats" ? { statsPage: p - 1 } : { page: p - 1 })
           }
-        >
-          Anterior
-        </button>
+        />
         <span>
           Página {p} de {total}
         </span>
-        <button
+        <PageButton
+          direction="next"
+          label="Próxima"
           disabled={p >= total}
           onClick={() =>
             update(kind === "stats" ? { statsPage: p + 1 } : { page: p + 1 })
           }
-        >
-          Próxima
-        </button>
+        />
       </nav>
     ) : null;
   };

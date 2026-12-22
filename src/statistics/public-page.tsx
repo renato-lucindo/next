@@ -40,6 +40,7 @@ import {
   SCORESHEET_PLAYER_COLUMNS,
   type StatisticsQuery,
 } from "./query-contract";
+import { PageButton } from "../ui-system/page-button";
 
 const metricKeys = STATISTICS_COLUMN_KEYS;
 const scoreKeys = SCORESHEET_PLAYER_COLUMNS;
@@ -605,27 +606,25 @@ export function StatisticsPageView() {
                           className="statistics-actions"
                           aria-label="Paginação estatística"
                         >
-                          <button
-                            className="statistics-secondary"
+                          <PageButton
+                            direction="previous"
+                            label="Página anterior"
                             disabled={data.page <= 1}
                             onClick={() =>
                               change({ page: data.page - 1 }, true)
                             }
-                          >
-                            Página anterior
-                          </button>
+                          />
                           <span>
                             {data.page} / {data.totalPages}
                           </span>
-                          <button
-                            className="statistics-secondary"
+                          <PageButton
+                            direction="next"
+                            label="Próxima página"
                             disabled={data.page >= data.totalPages}
                             onClick={() =>
                               change({ page: data.page + 1 }, true)
                             }
-                          >
-                            Próxima página
-                          </button>
+                          />
                         </nav>
                         <StatisticsLegend columns={data.columns} />
                         {!!draft.compare.length && (

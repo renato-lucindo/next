@@ -20,6 +20,7 @@ import {
 import { TooltipProvider } from "../statistics/reference/tooltip";
 import { StatisticsSortHeader } from "../statistics/reference/sort-header";
 import { ScrollableTable } from "../statistics/reference/scrollable-table";
+import { PageButton } from "../ui-system/page-button";
 type Detail = Extract<TeamDetailPage, { kind: "confirmed-team-detail-v1" }>;
 export const teamNumber = new Intl.NumberFormat("pt-BR", {
   maximumFractionDigits: 1,
@@ -43,25 +44,21 @@ export function TeamPager({
 }) {
   return (
     <div className="statistics-actions">
-      <button
-        type="button"
+      <PageButton
+        direction="previous"
+        label={`Página anterior de ${kind}`}
         disabled={page === 1}
-        aria-label={`Página anterior de ${kind}`}
         onClick={() => onChange(page - 1)}
-      >
-        Anterior
-      </button>
+      />
       <span>
         Página {page} de {totalPages} · {total} {kind}
       </span>
-      <button
-        type="button"
+      <PageButton
+        direction="next"
+        label={`Próxima página de ${kind}`}
         disabled={page === totalPages}
-        aria-label={`Próxima página de ${kind}`}
         onClick={() => onChange(page + 1)}
-      >
-        Próxima
-      </button>
+      />
     </div>
   );
 }

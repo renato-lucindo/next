@@ -23,6 +23,7 @@ import {
   type StatisticsQuery,
 } from "./query-contract";
 import { simpleStatisticsQuery } from "./simple-query";
+import { PageButton } from "../ui-system/page-button";
 
 const title = (metric: StatisticsMetric) =>
   metric === "foulsCommitted" ? "F" : STATISTICS_METRICS[metric].label;
@@ -446,23 +447,21 @@ export function SimpleStatisticsPageView() {
                     className="statistics-actions"
                     aria-label="Paginação estatística"
                   >
-                    <button
-                      className="statistics-secondary"
+                    <PageButton
+                      direction="previous"
+                      label="Página anterior"
                       disabled={data.page <= 1}
                       onClick={() => change({ page: data.page - 1 }, true)}
-                    >
-                      Página anterior
-                    </button>
+                    />
                     <span>
                       {data.page} / {data.totalPages}
                     </span>
-                    <button
-                      className="statistics-secondary"
+                    <PageButton
+                      direction="next"
+                      label="Próxima página"
                       disabled={data.page >= data.totalPages}
                       onClick={() => change({ page: data.page + 1 }, true)}
-                    >
-                      Próxima página
-                    </button>
+                    />
                   </nav>
                   <p className="simple-statistics-note">
                     J conta apenas quem entrou. PPJ usa os jogos com pontuação

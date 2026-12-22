@@ -41,6 +41,7 @@ import { TeamsListTable, listMetric } from "../team-statistics/list-table";
 import { ScrollableTable } from "../statistics/reference/scrollable-table";
 import type { TeamParticipation } from "./model";
 import { profilePlayerQuery, profileCollectiveQuery } from "./view-state";
+import { PageButton } from "../ui-system/page-button";
 export const number = new Intl.NumberFormat("pt-BR", {
   maximumFractionDigits: 1,
 });
@@ -335,21 +336,21 @@ export function PlayersPanel({
                 className="team-profile-pager"
                 aria-label="Páginas de jogadores"
               >
-                <button
+                <PageButton
+                  direction="previous"
+                  label="Anterior"
                   disabled={data.page <= 1}
                   onClick={() => update({ page: data.page - 1 })}
-                >
-                  Anterior
-                </button>
+                />
                 <span>
                   Página {data.page} de {data.totalPages}
                 </span>
-                <button
+                <PageButton
+                  direction="next"
+                  label="Próxima"
                   disabled={data.page >= data.totalPages}
                   onClick={() => update({ page: data.page + 1 })}
-                >
-                  Próxima
-                </button>
+                />
               </nav>
             )}
           </>

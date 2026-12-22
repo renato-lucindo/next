@@ -152,3 +152,19 @@ test("coluna do atleta comporta nomes maiores", async ({ page }) => {
     mobile ? 143 : 239,
   );
 });
+
+// Paginação do mesmo tamanho dos botões de cima, só com seta (22/12/2026).
+test("botões de página acompanham os demais controles", async ({ page }) => {
+  const players = await statisticsBrowserFixture(page);
+  await page.goto(players.url);
+  const filters = page.getByRole("button", { name: /^Filtros/ });
+  await expect(filters).toBeVisible();
+  const height = (await filters.boundingBox())!.height;
+  for (const name of ["Página anterior", "Próxima página"]) {
+    const button = page.getByRole("button", { name, exact: true });
+    await expect(button).toHaveText("");
+    const box = (await button.boundingBox())!;
+    expect(box.height).toBe(height);
+    expect(box.width).toBe(height);
+  }
+});

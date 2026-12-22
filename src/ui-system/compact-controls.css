@@ -160,3 +160,19 @@
   height: 0.9375rem;
   min-width: 0.9375rem;
 }
+
+/* Previous/next: square, as tall as the other table controls, arrow only. */
+:root button.bb-page-button {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: var(--bb-control-height) !important;
+  block-size: var(--bb-control-height) !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+}
+:root button.bb-page-button svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
