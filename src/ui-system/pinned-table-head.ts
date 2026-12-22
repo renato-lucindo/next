@@ -33,7 +33,11 @@ export function pinTableHead(
     for (const el of [copy, ...copy.querySelectorAll("*")])
       for (const name of ["id", "aria-label", "aria-describedby"])
         el.removeAttribute(name);
-    const fix = (el: HTMLElement, width: number) => {
+    // Com zoom por CSS, as medidas na tela vêm ampliadas e o estilo amplia de novo.
+    const area = viewport.getBoundingClientRect();
+    const scale = area.width / viewport.offsetWidth || 1;
+    const fix = (el: HTMLElement, measured: number) => {
+      const width = measured / scale;
       el.style.setProperty("box-sizing", "border-box", "important");
       for (const name of ["width", "min-width", "max-width"])
         el.style.setProperty(name, `${width}px`, "important");
@@ -68,7 +72,7 @@ export function pinTableHead(
       });
       box = created;
     }
-    box.style.left = `${viewport.getBoundingClientRect().left - host.getBoundingClientRect().left + viewport.clientLeft}px`;
+    box.style.left = `${(area.left - host.getBoundingClientRect().left) / scale + viewport.clientLeft}px`;
     box.style.width = `${viewport.clientWidth}px`;
     // Só entra na página já com a largura certa: mais larga que a tela, mesmo por
     // um instante, ela faz o navegador do celular mudar a rolagem.

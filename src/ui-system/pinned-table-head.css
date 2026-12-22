@@ -8,6 +8,8 @@
 .pinned-table-head-box {
   position: absolute;
   top: 0;
+  /* Ao girar a tela ou ampliar, não passa da largura da página nem por um instante. */
+  max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior: none auto;
