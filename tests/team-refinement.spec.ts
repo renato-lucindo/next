@@ -132,7 +132,9 @@ test("Equipes: largura intrínseca, sticky, barra superior e bordas", async ({
         ),
       };
     });
-    expect(geometry.maxHeight).toBeCloseTo((width > 1050 ? 768 : 844) * 0.7, 0);
+    expect(geometry.maxHeight).toBe(
+      Math.floor((width > 1050 ? 768 : 844) * 0.7),
+    );
     // Primeira célula é a posição: coluna estreita, como na tabela de atletas
     // (solicitado em 22/12/2026).
     expect(geometry.padding).toBe(width > 600 ? 7.5 : 4);
@@ -141,7 +143,7 @@ test("Equipes: largura intrínseca, sticky, barra superior e bordas", async ({
       expect(geometry.center).toBeLessThanOrEqual(1);
     }
     if (browserName !== "webkit" || process.platform !== "win32")
-      expect(geometry.overscroll).toBe("none");
+      expect(geometry.overscroll).toBe("none auto");
     if (width === 390 || width === 1366 || width === 1920 || width === 320)
       await page.screenshot({
         path: `.preview-artifacts/equipes-${width}-${info.project.name}.png`,

@@ -111,7 +111,7 @@ test("súmula preserva seleção explícita válida, inclusive nenhuma coluna", 
   await expect(page.locator("thead th[data-public-metric]")).toHaveCount(0);
 });
 
-test("bordas: tabela e barra superior contêm o deslocamento elástico", async ({
+test("bordas: tabela e barra superior contêm o elástico só na horizontal", async ({
   page,
 }) => {
   const f = await statisticsBrowserFixture(page);
@@ -129,9 +129,48 @@ test("bordas: tabela e barra superior contêm o deslocamento elástico", async (
       })),
     );
   expect(behavior).toEqual([
-    { x: "none", y: "none", touch: "auto" },
-    { x: "none", y: "none", touch: "auto" },
+    { x: "none", y: "auto", touch: "auto" },
+    { x: "none", y: "auto", touch: "auto" },
   ]);
+});
+
+test("bordas: no fim da tabela, o toque continua a rolagem da página", async ({
+  page,
+  browserName,
+  isMobile,
+}) => {
+  test.skip(browserName !== "chromium" || !isMobile, "Gesto via CDP");
+  const f = await statisticsBrowserFixture(page);
+  await page.goto(f.url);
+  await expect(page.locator(".statistics-table tbody tr")).toHaveCount(
+    f.pageRowCount,
+  );
+  const region = page.locator(".statistics-table-wrap");
+  await region.evaluate((el) => {
+    el.scrollIntoView({ block: "center" });
+    el.scrollTop = el.scrollHeight;
+  });
+  const before = await page.evaluate(() => scrollY);
+  const box = (await region.boundingBox())!;
+  const cdp = await page.context().newCDPSession(page);
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height * 0.75;
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x, y }],
+  });
+  for (let step = 1; step <= 10; step++)
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x, y: y - step * 20 }],
+    });
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await expect
+    .poll(() => page.evaluate(() => scrollY))
+    .toBeGreaterThan(before + 50);
 });
 
 test("bordas: sincronização não propaga offsets elásticos nem reescreve o mesmo valor", async ({
