@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { closeFilters, openFilters } from "./fixtures/filter-panel";
+import { closeFilters, openTeams } from "./fixtures/filter-panel";
 import { teamProfileBrowserFixture } from "./fixtures/team-profile";
 import { playerPublicFixture } from "./fixtures/player-public-browser";
 import { teamPublicFixture } from "./fixtures/team-public-browser";
@@ -197,7 +197,7 @@ test("refinamento público: Filtrar e Modo no celular conservam todas, nenhuma, 
   const f = await teamPublicFixture(page);
   await page.goto(f.listUrl);
   const controls = page.locator(".team-list-mobile-controls");
-  const toggle = page.getByRole("button", { name: /^Filtrar/ });
+  const toggle = page.getByRole("button", { name: /^Filtros/ });
   const mode = controls.getByRole("combobox", { name: "Modo", exact: true });
   await expect(controls.locator("select")).toHaveCount(1);
   for (const width of [320, 375, 390, 430, 639]) {
@@ -219,7 +219,7 @@ test("refinamento público: Filtrar e Modo no celular conservam todas, nenhuma, 
       fullPage: true,
     });
   }
-  const panel = await openFilters(page);
+  const panel = await openTeams(page);
   await panel
     .getByRole("button", { name: "Não selecionar nenhuma equipe", exact: true })
     .click();
@@ -235,17 +235,17 @@ test("refinamento público: Filtrar e Modo no celular conservam todas, nenhuma, 
     .click();
   await first.check();
   await panel
-    .getByRole("radio", { name: "Eliminatórias", exact: true })
-    .check();
+    .getByRole("combobox", { name: "Fase" })
+    .selectOption({ label: "Eliminatórias" });
   await closeFilters(page);
   await mode.selectOption("total");
   await expect(page).toHaveURL(/scope=playoffs/);
   await expect(page).toHaveURL(/mode=total/);
   await page.reload();
-  const again = await openFilters(page);
-  await expect(
-    again.getByRole("radio", { name: "Eliminatórias", exact: true }),
-  ).toBeChecked();
+  const again = await openTeams(page);
+  await expect(again.getByRole("combobox", { name: "Fase" })).toHaveValue(
+    "playoffs",
+  );
   await expect(again.locator("input[data-team]:checked")).toHaveCount(1);
   await expect(again.locator("input[data-team]:checked")).toHaveAttribute(
     "data-team",

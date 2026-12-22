@@ -155,3 +155,7 @@ Sucesso: no celular (390px), a tabela de atletas mostra pelo menos Atleta, J/T, 
 
 - Etiquetas com × para cada filtro ativo, mais "Limpar todos".
 - Disputas com boxscore acrescentam as métricas extras nas condições.
+
+## Ajuste de layout do painel (22/12/2026)
+
+O painel ficou grande demais com Fase, Equipes e Jogos como grupos de botões e caixas. Foi aprovada a variante "B discreta": o botão passa a se chamar **Filtros** (ícone de funil, neutro; azul com contador quando há filtro ativo); o painel tem linhas de rótulo e campo (Jogos, Fase, Equipes "n de m" que expande a lista, Mínimo de jogos) e o editor de Condições; as etiquetas ativas ficam pequenas, com o link **Limpar**. O comportamento (URL, limite de 5 condições, J/T fora das condições, regras de titular/banco) não muda.

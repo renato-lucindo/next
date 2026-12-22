@@ -4,6 +4,7 @@ import {
   chooseScope,
   closeFilters,
   openFilters,
+  openTeams,
 } from "./fixtures/filter-panel";
 import { statisticsBrowserFixture } from "./fixtures/statistics-browser";
 import { regulationBrowserFixture } from "./fixtures/regulation-browser";
@@ -380,17 +381,19 @@ test("consulta estatística pagina, compartilha URL e restaura recorte ao recarr
   // stability check. Exercise the native keyboard path after restoration;
   // mouse activation remains covered by the comparison/filter tests above.
   // Filters moved into the shared "Filtrar" panel (requested on 21/12/2026).
-  const toggle = page.getByRole("button", { name: /^Filtrar/ });
+  const toggle = page.getByRole("button", { name: /^Filtros/ });
   await expect(toggle).toBeVisible();
   await toggle.press("Enter");
-  await page.getByRole("radio", { name: "Fase regular", exact: true }).check();
+  await page
+    .getByRole("combobox", { name: "Fase" })
+    .selectOption({ label: "Fase regular" });
   await expect(page).toHaveURL(/page=1/u);
   await expect(
     page.getByRole("status").filter({ hasText: "88 registros por equipe" }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("radio", { name: "Fase regular", exact: true }),
-  ).toBeChecked();
+  await expect(page.getByRole("combobox", { name: "Fase" })).toHaveValue(
+    "regular",
+  );
 });
 test("MIN oculta por30 preserva coluna e remove filtro/ordem incompatíveis", async ({
   page,
@@ -485,7 +488,7 @@ test("busca/filtros por teclado, equipes vazias e líderes antes da página têm
   ).toBeVisible();
   await closeFilters(page);
   await page.getByRole("button", { name: "Remover filtro PTS ≥ 3" }).click();
-  const panel = await openFilters(page);
+  const panel = await openTeams(page);
   await panel
     .getByRole("button", { name: "Não selecionar nenhuma equipe" })
     .click();
@@ -562,9 +565,7 @@ test("resposta antiga não substitui recorte novo;320px conserva controles e tab
     }),
   ).toBeVisible();
   await page.waitForTimeout(350);
-  await expect(
-    page.getByRole("radio", { name: "Todas as fases", exact: true }),
-  ).toBeChecked();
+  await expect(page.getByRole("combobox", { name: "Fase" })).toHaveValue("all");
   await closeFilters(page);
   expect(
     await page.evaluate(

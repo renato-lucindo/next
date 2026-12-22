@@ -264,7 +264,7 @@ test("apresentação aceita, legenda expandida, teclado e reflow", async ({
   // Fase moved into the "Filtrar" panel (21/12/2026); its toggle keeps a full touch target.
   if (info.project.name === "mobile") {
     const toggle = (await page
-      .getByRole("button", { name: /^Filtrar/ })
+      .getByRole("button", { name: /^Filtros/ })
       .boundingBox())!;
     expect(toggle.width).toBeGreaterThanOrEqual(44);
     expect(toggle.height).toBeGreaterThanOrEqual(44);
@@ -414,8 +414,10 @@ test("aba Jogadores filtra titulares e mínimo de jogos e preserva o recorte ao 
   await expect(table.locator("tbody tr").first()).toBeVisible();
   const total = await table.locator("tbody tr").count();
   const panel = await openFilters(page);
-  await expect(panel.getByRole("group", { name: /^Equipes/ })).toHaveCount(0);
-  await panel.getByRole("radio", { name: "Como titular", exact: true }).check();
+  await expect(panel.getByRole("button", { name: /^Equipes/ })).toHaveCount(0);
+  await panel
+    .getByRole("combobox", { name: "Jogos" })
+    .selectOption({ label: "Como titular" });
   await expect(page).toHaveURL(/role%3Dstarter/);
   for (const text of await table
     .locator('tbody td[data-public-metric="games"]')

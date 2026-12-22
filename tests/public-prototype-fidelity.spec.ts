@@ -83,8 +83,9 @@ test("seletores aprovados preservam escolhas, teclado e consulta real", async ({
   });
   await expect(table.locator("tbody tr")).toHaveCount(f.pageRowCount);
   // Teams and minimum games moved into the shared "Filtrar" panel (requested on 21/12/2026).
-  const teams = page.getByRole("button", { name: /^Filtrar/ });
+  const teams = page.getByRole("button", { name: /^Filtros/ });
   await teams.click();
+  await page.getByRole("button", { name: /^Equipes/ }).click();
   await page
     .getByRole("button", { name: "Não selecionar nenhuma equipe", exact: true })
     .click();

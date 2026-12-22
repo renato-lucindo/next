@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { closeFilters, openFilters } from "./filter-panel";
+import { chooseScope, closeFilters, openTeams } from "./filter-panel";
 
 export const compactTeams = (page: Page) =>
   page.locator(".team-list-mobile-controls");
@@ -50,33 +50,30 @@ export async function expectTeamMode(page: Page, mode: "total" | "per-game") {
     ).toHaveAttribute("aria-pressed", "true");
 }
 
-// Fase and Equipes live in the shared "Filtrar" panel since 21/12/2026.
+// Fase and Equipes live in the shared "Filtros" panel since 21/12/2026.
 export async function teamPhase(
   page: Page,
   scope: "all" | "regular" | "playoffs",
 ) {
-  const panel = await openFilters(page);
-  await panel
-    .getByRole("radio", {
-      name: {
-        all: "Todas as fases",
-        regular: "Fase regular",
-        playoffs: "Eliminatórias",
-      }[scope],
-      exact: true,
-    })
-    .check();
+  await chooseScope(
+    page,
+    {
+      all: "Todas as fases",
+      regular: "Fase regular",
+      playoffs: "Eliminatórias",
+    }[scope] as "Todas as fases" | "Fase regular" | "Eliminatórias",
+  );
   await closeFilters(page);
 }
 
 export async function teamOptions(page: Page, count: number) {
-  const panel = await openFilters(page);
+  const panel = await openTeams(page);
   await expect(panel.locator("input[data-team]")).toHaveCount(count);
   await closeFilters(page);
 }
 
 export async function noTeams(page: Page) {
-  const panel = await openFilters(page);
+  const panel = await openTeams(page);
   await panel
     .getByRole("button", { name: "Não selecionar nenhuma equipe", exact: true })
     .click();
@@ -84,7 +81,7 @@ export async function noTeams(page: Page) {
 }
 
 export async function selectTeam(page: Page, name: string) {
-  const panel = await openFilters(page);
+  const panel = await openTeams(page);
   await panel.getByRole("checkbox", { name, exact: true }).check();
   await closeFilters(page);
 }

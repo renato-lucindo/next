@@ -1,14 +1,14 @@
 import type { Page } from "@playwright/test";
 
-/** Opens the shared "Filtrar" panel (idempotent) and returns it. */
+/** Opens the shared "Filtros" panel (idempotent) and returns it. */
 export async function openFilters(page: Page) {
-  const toggle = page.getByRole("button", { name: /^Filtrar/ });
+  const toggle = page.getByRole("button", { name: /^Filtros/ });
   if ((await toggle.getAttribute("aria-expanded")) !== "true")
     await toggle.click();
   return page.getByRole("group", { name: "Filtros" });
 }
 export async function closeFilters(page: Page) {
-  const toggle = page.getByRole("button", { name: /^Filtrar/ });
+  const toggle = page.getByRole("button", { name: /^Filtros/ });
   if ((await toggle.getAttribute("aria-expanded")) === "true")
     await toggle.click();
 }
@@ -38,5 +38,20 @@ export async function chooseScope(
   label: "Fase regular" | "Eliminatórias" | "Todas as fases",
 ) {
   const panel = await openFilters(page);
-  await panel.getByRole("radio", { name: label, exact: true }).check();
+  await panel.getByRole("combobox", { name: "Fase" }).selectOption({ label });
+}
+export async function chooseRole(
+  page: Page,
+  label: "Todos" | "Como titular" | "Saindo do banco",
+) {
+  const panel = await openFilters(page);
+  await panel.getByRole("combobox", { name: "Jogos" }).selectOption({ label });
+}
+/** Opens the Equipes field (idempotent); its checkboxes only exist while open. */
+export async function openTeams(page: Page) {
+  const panel = await openFilters(page);
+  const field = panel.getByRole("button", { name: /^Equipes/ });
+  if ((await field.getAttribute("aria-expanded")) !== "true")
+    await field.click();
+  return panel;
 }

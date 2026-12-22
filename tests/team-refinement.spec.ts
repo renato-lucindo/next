@@ -7,7 +7,7 @@ import {
 } from "./fixtures/team-list-controls";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { openFilters } from "./fixtures/filter-panel";
+import { openTeams } from "./fixtures/filter-panel";
 import { teamPublicFixture } from "./fixtures/team-public-browser";
 test("Equipes alinha Total/Por jogo à direita em qualquer largura", async ({
   page,
@@ -409,7 +409,7 @@ test("Equipes: seleção grande que não pode ser guardada mantém a escolha ant
   const table = page.getByRole("table", { name: "Estatísticas das equipes" });
   await expect(table.locator("tbody tr")).toHaveCount(80);
   // Equipes lives in the "Filtrar" panel (21/12/2026).
-  const panel = await openFilters(page);
+  const panel = await openTeams(page);
   await panel.locator("input[data-team]").first().click();
   await expect(
     page.getByRole("status").filter({ hasText: "Não foi possível guardar" }),

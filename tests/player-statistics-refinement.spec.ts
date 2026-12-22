@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { closeFilters, openFilters } from "./fixtures/filter-panel";
+import { closeFilters, openFilters, openTeams } from "./fixtures/filter-panel";
 import { statisticsBrowserFixture } from "./fixtures/statistics-browser";
 
 const scoresheetColumnOrder = [
@@ -258,7 +258,7 @@ test("súmula:100linhas, paginação antes da legenda e controles sem formulári
     .first()
     .click();
   await expect(table.locator("tbody tr")).toHaveCount(f.pageRowCount);
-  await openFilters(page);
+  await openTeams(page);
   await page
     .getByRole("button", { name: "Não selecionar nenhuma equipe" })
     .click();
@@ -270,7 +270,7 @@ test("súmula:100linhas, paginação antes da legenda e controles sem formulári
     .click();
   await expect(table.locator("tbody tr")).toHaveCount(f.pageRowCount);
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: /^Filtrar/ })).toBeFocused();
+  await expect(page.getByRole("button", { name: /^Filtros/ })).toBeFocused();
   await page.getByRole("button", { name: "Por jogo", exact: true }).click();
   await expect(page).toHaveURL(/mode=per-game/);
   await page.getByRole("button", { name: /^Colunas ·/ }).click();

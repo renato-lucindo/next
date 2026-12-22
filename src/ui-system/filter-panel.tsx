@@ -1,7 +1,8 @@
 import "./filter-panel.css";
-// Painel "Filtrar" no modelo de boxscore-statistics-explorer.tsx (base-do-basquete):
-// um botão com contador abre Fase, Equipes, Jogos, Mínimo de jogos e Condições;
-// os filtros ativos aparecem como etiquetas removíveis acima da tabela.
+// Painel "Filtros" no modelo de boxscore-statistics-explorer.tsx (base-do-basquete):
+// um botão discreto (azul, com contador, quando há filtro) abre campos curtos de
+// Jogos, Fase, Equipes, Mínimo de jogos e Condições; os filtros ativos aparecem
+// como etiquetas removíveis acima da tabela.
 import { useEffect, useRef, useState } from "react";
 import type { FilterOperator, PlayerRole } from "../statistics/query-contract";
 import {
@@ -36,6 +37,7 @@ export function FilterPanel<M extends string>({
   onChange,
 }: Props<M>) {
   const [open, setOpen] = useState(false);
+  const [teamsOpen, setTeamsOpen] = useState(false);
   const [metric, setMetric] = useState<M | "">("");
   const [operator, setOperator] = useState<FilterOperator>(">=");
   const [value, setValue] = useState("");
@@ -56,6 +58,9 @@ export function FilterPanel<M extends string>({
       state.conditions.some(
         (c) => c.metric === chosen && c.operator === operator,
       ));
+  useEffect(() => {
+    if (!open) setTeamsOpen(false);
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const outside = (e: PointerEvent) => {
@@ -110,11 +115,24 @@ export function FilterPanel<M extends string>({
         ref={trigger}
         type="button"
         aria-expanded={open}
-        aria-controls="filter-panel-popup"
+        aria-controls={open ? "filter-panel-popup" : undefined}
+        data-active={count > 0}
         onClick={() => setOpen((v) => !v)}
       >
-        Filtrar{count ? ` (${count})` : ""}
-        <span aria-hidden="true">⌄</span>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          width="16"
+          height="16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M2 3h12l-4.5 5.5V13l-3-1.5V8.5L2 3z" />
+        </svg>
+        {`Filtros${count ? ` · ${count}` : ""}`}
       </button>
       {open ? (
         <div
@@ -123,92 +141,117 @@ export function FilterPanel<M extends string>({
           role="group"
           aria-label="Filtros"
         >
-          <fieldset className="filter-panel-section filter-panel-choices">
-            <legend>Fase</legend>
-            {(Object.keys(SCOPE_LABELS) as FilterScope[]).map((scope) => (
-              <label key={scope}>
-                <input
-                  type="radio"
-                  name="filter-panel-scope"
-                  checked={state.scope === scope}
-                  onChange={() => onChange({ scope })}
-                />
-                <span>{SCOPE_LABELS[scope]}</span>
-              </label>
-            ))}
-          </fieldset>
-          {teams && (
-            <fieldset className="filter-panel-section reference-team-filter">
-              <legend>
-                Equipes · {selectedTeams.size}/{teams.options.length}
-              </legend>
-              <fieldset className="reference-team-actions">
-                <legend className="sr-only">Ações de seleção de equipes</legend>
-                <button
-                  type="button"
-                  aria-label="Selecionar todas as equipes"
-                  disabled={!teams.options.length || teams.selected === null}
-                  onClick={() => {
-                    setTeams(teams.options.map((t) => t.id));
-                    focusFirstTeam();
-                  }}
-                >
-                  Todas
-                </button>
-                <button
-                  type="button"
-                  aria-label="Não selecionar nenhuma equipe"
-                  disabled={!teams.options.length || !selectedTeams.size}
-                  onClick={() => {
-                    setTeams([]);
-                    focusFirstTeam();
-                  }}
-                >
-                  Nenhuma
-                </button>
-              </fieldset>
-              <div className="reference-team-options">
-                {teams.options.map((team) => (
-                  <label key={team.id}>
-                    <input
-                      type="checkbox"
-                      data-team={team.id}
-                      checked={selectedTeams.has(team.id)}
-                      onChange={() => {
-                        const next = new Set(selectedTeams);
-                        if (next.has(team.id)) next.delete(team.id);
-                        else next.add(team.id);
-                        setTeams(
-                          teams.options
-                            .filter((t) => next.has(t.id))
-                            .map((t) => t.id),
-                        );
-                      }}
-                    />
-                    <span>{team.name}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          )}
           {state.role !== undefined && (
-            <fieldset className="filter-panel-section filter-panel-choices">
-              <legend>Jogos</legend>
-              {(Object.keys(ROLE_LABELS) as PlayerRole[]).map((role) => (
-                <label key={role}>
-                  <input
-                    type="radio"
-                    name="filter-panel-role"
-                    checked={state.role === role}
-                    onChange={() => onChange({ role })}
-                  />
-                  <span>{ROLE_LABELS[role]}</span>
-                </label>
+            <label className="filter-panel-row">
+              <span>Jogos</span>
+              <select
+                value={state.role}
+                onChange={(e) =>
+                  onChange({ role: e.currentTarget.value as PlayerRole })
+                }
+              >
+                {(Object.keys(ROLE_LABELS) as PlayerRole[]).map((role) => (
+                  <option key={role} value={role}>
+                    {ROLE_LABELS[role]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <label className="filter-panel-row">
+            <span>Fase</span>
+            <select
+              value={state.scope}
+              onChange={(e) =>
+                onChange({ scope: e.currentTarget.value as FilterScope })
+              }
+            >
+              {(Object.keys(SCOPE_LABELS) as FilterScope[]).map((scope) => (
+                <option key={scope} value={scope}>
+                  {SCOPE_LABELS[scope]}
+                </option>
               ))}
-            </fieldset>
+            </select>
+          </label>
+          {teams && (
+            <div className="filter-panel-row filter-panel-teams">
+              <span id="filter-panel-teams-label">Equipes</span>
+              <button
+                type="button"
+                aria-expanded={teamsOpen}
+                aria-controls={
+                  teamsOpen ? "filter-panel-teams-list" : undefined
+                }
+                aria-labelledby="filter-panel-teams-label filter-panel-teams-value"
+                onClick={() => setTeamsOpen((v) => !v)}
+              >
+                <span id="filter-panel-teams-value">
+                  {selectedTeams.size} de {teams.options.length}
+                </span>
+                <span aria-hidden="true">⌄</span>
+              </button>
+              {teamsOpen && (
+                <div
+                  id="filter-panel-teams-list"
+                  className="filter-panel-team-list"
+                >
+                  <fieldset className="reference-team-actions">
+                    <legend className="sr-only">
+                      Ações de seleção de equipes
+                    </legend>
+                    <button
+                      type="button"
+                      aria-label="Selecionar todas as equipes"
+                      disabled={
+                        !teams.options.length || teams.selected === null
+                      }
+                      onClick={() => {
+                        setTeams(teams.options.map((t) => t.id));
+                        focusFirstTeam();
+                      }}
+                    >
+                      Todas
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Não selecionar nenhuma equipe"
+                      disabled={!teams.options.length || !selectedTeams.size}
+                      onClick={() => {
+                        setTeams([]);
+                        focusFirstTeam();
+                      }}
+                    >
+                      Nenhuma
+                    </button>
+                  </fieldset>
+                  <div className="reference-team-options">
+                    {teams.options.map((team) => (
+                      <label key={team.id}>
+                        <input
+                          type="checkbox"
+                          data-team={team.id}
+                          checked={selectedTeams.has(team.id)}
+                          onChange={() => {
+                            const next = new Set(selectedTeams);
+                            if (next.has(team.id)) next.delete(team.id);
+                            else next.add(team.id);
+                            setTeams(
+                              teams.options
+                                .filter((t) => next.has(t.id))
+                                .map((t) => t.id),
+                            );
+                          }}
+                        />
+                        <span>{team.name}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
           )}
           {state.minimumGames !== undefined && (
-            <label className="filter-panel-section filter-panel-field">
+            <label className="filter-panel-row">
               <span>Mínimo de jogos</span>
               <input
                 id="filter-panel-minimum"
@@ -315,7 +358,6 @@ export function ActiveFilters<M extends string>({
   if (!chips.length) return null;
   return (
     <div className="active-filters">
-      <span>Filtros:</span>
       <ul aria-label="Filtros ativos">
         {chips.map((chip) => (
           <li key={chip.id}>
@@ -333,9 +375,10 @@ export function ActiveFilters<M extends string>({
       <button
         type="button"
         className="active-filters-clear"
+        aria-label="Limpar todos os filtros"
         onClick={() => onChange(clearedFilters(state))}
       >
-        Limpar todos
+        Limpar
       </button>
     </div>
   );
