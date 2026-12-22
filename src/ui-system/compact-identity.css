@@ -94,7 +94,32 @@
   }
 }
 
-/* Shirt number before the team name (column, or second line on phones). */
+/*
+ * Team page roster: name and shirt number share the only line, so the column is
+ * wider on phones and the name, not the next column, gives way when too long.
+ * `:root` wins over reference.css whatever the stylesheet order.
+ */
+:root
+  .public-site.statistics-public
+  .reference-explorer
+  .statistics-table-team-profile
+  .reference-player
+  .player {
+  width: auto;
+  max-width: 100%;
+}
+@media (max-width: 600px) {
+  :root
+    .public-site.statistics-public
+    .reference-explorer
+    .statistics-table-team-profile
+    :is(.reference-player, .statistics-player):is(th, td) {
+    width: 11.25rem;
+    max-width: 11.25rem;
+  }
+}
+
+/* Shirt number after the team name (column, or second line on phones). */
 .public-site.statistics-public
   .reference-explorer
   .statistics-table
@@ -110,15 +135,7 @@
   .player-jersey {
   flex: none;
   min-width: 0;
-  margin: 0 0.25rem 0 0;
-}
-/* In its own column the numbers share a width, so team names line up. */
-.public-site.statistics-public
-  .reference-explorer
-  .statistics-table
-  .team-cell
-  .player-jersey {
-  min-width: 1.75rem;
+  margin: 0 0 0 0.3125rem;
 }
 .public-site.statistics-public
   .reference-explorer

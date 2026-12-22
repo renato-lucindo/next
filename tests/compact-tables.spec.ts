@@ -182,7 +182,7 @@ test("paginação fica alinhada à direita da tabela", async ({ page }) => {
     Math.abs(button.x + button.width - (table.x + table.width)),
   ).toBeLessThanOrEqual(2);
 });
-test("camisa aparece antes do nome da equipe, não junto do atleta", async ({
+test("camisa aparece depois do nome da equipe, não junto do atleta", async ({
   page,
 }) => {
   const players = await statisticsBrowserFixture(page);
@@ -197,11 +197,34 @@ test("camisa aparece antes do nome da equipe, não junto do atleta", async ({
     page.viewportSize()!.width <= 600 ? ".player-team-mobile" : ".team-name",
   );
   await expect(team.locator(".player-jersey")).toHaveText(/^(#|—)/);
-  await expect(team).toHaveText(/^(#[\d /]+|—)\s*\D/);
+  await expect(team).toHaveText(/^[^#—]+\s(#[\d /]+|—)$/);
   // A camisa não corta um nome de equipe longo (o maior dos dados reais).
   const cut = await team.locator(".team-label").evaluate((e) => {
     e.textContent = "Saldanha da Gama";
     return e.scrollWidth - e.clientWidth;
   });
   expect(cut).toBeLessThanOrEqual(0);
+});
+
+// Na aba de jogadores da equipe, nome e camisa dividem a linha: o nome termina
+// em reticências em vez de passar por cima da coluna seguinte (22/12/2026).
+test("nome longo não invade a coluna J/T na página da equipe", async ({
+  page,
+}) => {
+  const team = await teamProfileBrowserFixture(page);
+  await page.goto(team.url + "&secao=jogadores");
+  const cell = page
+    .getByRole("table", { name: "Estatísticas dos atletas", exact: true })
+    .locator("tbody th[scope=row]")
+    .first();
+  await expect(cell).toBeVisible();
+  const overflow = await cell.evaluate((c) => {
+    c.querySelector(".player-name")!.textContent =
+      "Guilherme Martins Belo Paulo de Albuquerque Montenegro";
+    return (
+      c.querySelector(".player-jersey")!.getBoundingClientRect().right -
+      c.getBoundingClientRect().right
+    );
+  });
+  expect(overflow).toBeLessThanOrEqual(0);
 });

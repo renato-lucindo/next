@@ -273,10 +273,10 @@ export function ScoresheetStatisticsTable({
                         className="player-team-mobile"
                         title={row.registrationNames.join(" / ")}
                       >
-                        <JerseyTag jerseys={row.jerseys} />
                         <span className="team-label">
                           {row.registrationNames.join(" / ")}
-                        </span>
+                        </span>{" "}
+                        <JerseyTag jerseys={row.jerseys} />
                       </span>
                     )}
                   </span>
@@ -284,7 +284,6 @@ export function ScoresheetStatisticsTable({
                 {showTeam && (
                   <td className="team-name">
                     <span className="team-cell">
-                      <JerseyTag jerseys={row.jerseys} />
                       <a
                         className="team-label"
                         href={publicDetailLink(
@@ -295,7 +294,8 @@ export function ScoresheetStatisticsTable({
                         {row.registrationNames.length === 1
                           ? row.registrationNames[0]
                           : "var."}
-                      </a>
+                      </a>{" "}
+                      <JerseyTag jerseys={row.jerseys} />
                     </span>
                   </td>
                 )}
@@ -360,7 +360,7 @@ export function StatisticsLegend({ columns }: { columns: StatisticsMetric[] }) {
   );
 }
 
-/** Shirt number(s); before the team name so the athlete name gets the space. */
+/** Shirt number(s); beside the team name so the athlete name gets the space. */
 function JerseyTag({ jerseys }: { jerseys: string[] }) {
   return (
     <span
