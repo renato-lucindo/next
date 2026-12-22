@@ -80,6 +80,31 @@ test("salva o rascunho a cada 10 lançamentos sem interromper a digitação", as
   expect(f.snapshot()!.document.events).toHaveLength(11);
 });
 
+test("lançamentos feitos durante um salvamento lento também são salvos", async ({
+  page,
+}) => {
+  const f = await start(page);
+  const before = f.sheetAttempts.length;
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(
+    /\/api\/games\/[^/]+\/sheet$/u,
+    async (route) => {
+      await held;
+      await route.fallback();
+    },
+    { times: 1 },
+  );
+  for (let n = 0; n < 21; n++) await type(page, "1", "2");
+  await expect(actions(page)).toHaveCount(21);
+  expect(f.sheetAttempts).toHaveLength(before);
+  release();
+  // Sem nenhuma ação nova, o segundo envio leva o restante.
+  await expect.poll(() => f.sheetAttempts.length).toBe(before + 2);
+  await expect.poll(() => f.snapshot()!.document.events.length).toBe(21);
+  await saveStatus(page, /Rascunho salvo às/u);
+});
+
 test("salvamento automático sem confirmação repete o mesmo envio", async ({
   page,
 }) => {

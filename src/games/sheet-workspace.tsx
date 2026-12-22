@@ -133,7 +133,9 @@ export function GameSheetWorkspace(props: Props) {
   const entryErrorId = useId();
   const [autosaving, setAutosaving] = useState(false),
     [autosaveNote, setAutosaveNote] = useState(""),
-    [autosaveFailed, setAutosaveFailed] = useState(false);
+    [autosaveFailed, setAutosaveFailed] = useState(false),
+    /** Changes after each confirmed save, to send what was entered meanwhile. */
+    [autosaveRound, setAutosaveRound] = useState(0);
   const versionRef = useRef(0),
     unsavedActions = useRef(0),
     autosaveTask = useRef<Promise<AutosaveOutcome> | null>(null),
@@ -891,9 +893,15 @@ export function GameSheetWorkspace(props: Props) {
     }
   }
   function startAutosave(command: SaveSheet) {
-    const task = sendAutosave(command).finally(() => {
-      autosaveTask.current = null;
-    });
+    const task = sendAutosave(command)
+      .finally(() => {
+        autosaveTask.current = null;
+      })
+      .then((outcome) => {
+        // Only a confirmed save goes on by itself; a failure waits for an action.
+        if (outcome === "saved") setAutosaveRound((round) => round + 1);
+        return outcome;
+      });
     autosaveTask.current = task;
     return task;
   }
@@ -926,7 +934,8 @@ export function GameSheetWorkspace(props: Props) {
       publicationForGame?.alreadyPublished
     )
       return;
-    unsavedActions.current = 0;
+    // A repeated request does not include the actions entered after it.
+    if (!autosavePending.current) unsavedActions.current = 0;
     void startAutosave(
       autosavePending.current ?? {
         requestId: crypto.randomUUID(),
@@ -938,7 +947,7 @@ export function GameSheetWorkspace(props: Props) {
         reason: "",
       },
     );
-  }, [d, editing, deleting, locked]);
+  }, [d, editing, deleting, locked, autosaveRound]);
   async function reload() {
     if (!mayLeave()) return;
     setBusy(true);
