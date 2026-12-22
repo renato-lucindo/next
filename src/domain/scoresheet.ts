@@ -402,7 +402,7 @@ export function aggregate(
     if (/^[123]$/.test(event.code) && player) {
       if (player.status !== "eligible") {
         errors.push(
-          `Cesta posterior à exclusão ou desqualificação de #${player.jersey} da equipe ${event.side === "home" ? "A" : "B"}.`,
+          `Cesta posterior à exclusão ou desqualificação de #${player.jersey} da equipe ${event.side === "home" ? "A" : "B"}. Confira a camisa e a ordem dos lançamentos.`,
         );
         continue;
       }
@@ -446,7 +446,9 @@ export function aggregate(
       identified && player?.status === "excluded" && foul.kind === "D";
     if (player && player.status !== "eligible") {
       if (!excludedD && !(fight && player.status === "excluded")) {
-        errors.push(`Há falta posterior à exclusão de #${player.jersey}.`);
+        errors.push(
+          `Há falta posterior à exclusão de #${player.jersey} da equipe ${event.side === "home" ? "A" : "B"}. Confira a camisa e a ordem dos lançamentos.`,
+        );
         continue;
       }
     }
@@ -684,18 +686,27 @@ export function validateSheet(input: unknown, final = false): Sheet {
   const result = aggregate(sheet);
   if (result.errors.length) throw new Error(result.errors[0]);
   if (final) {
-    for (const team of Object.values(result.teams))
-      if (team.freeMade > team.freeTaken)
+    for (const [side, name, opponent] of [
+      ["home", "A", "B"],
+      ["away", "B", "A"],
+    ] as const) {
+      const { freeMade, freeTaken } = result.teams[side];
+      if (freeMade > freeTaken)
         throw new Error(
-          "LL convertidos excedem LL cobrados. Revise as faltas adversárias.",
+          `Equipe ${name}: LL convertidos (${freeMade}) excedem LL cobrados (${freeTaken}). Confira os lances livres nas faltas da equipe ${opponent} e os pontos 1 da equipe ${name}.`,
         );
+    }
     if (result.teams.home.points === result.teams.away.points)
-      throw new Error("O placar final está empatado.");
+      throw new Error(
+        `O placar final está empatado em ${result.teams.home.points}. Confira os pontos ou aumente Períodos para lançar a prorrogação.`,
+      );
     for (let p = 4; p < sheet.periods; p++) {
       const total = (side: Side) =>
         result.teams[side].periods.slice(0, p).reduce((a, b) => a + b, 0);
       if (total("home") !== total("away"))
-        throw new Error("Prorrogação sem empate no período anterior.");
+        throw new Error(
+          `Prorrogação sem empate no período anterior: a ${periodLabel(p + 1)} exige empate no fim do período ${periodLabel(p)}. Confira os pontos ou reduza Períodos.`,
+        );
     }
   }
   return sheet;

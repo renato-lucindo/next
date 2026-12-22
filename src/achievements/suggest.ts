@@ -16,7 +16,7 @@ export function suggestPlacements(
   const c = placementSuggestionRequestSchema.parse(requestInput),
     s = regulationStateSchema.parse(stateInput);
   if (c.disputeId !== s.disputeId)
-    throw Error("A fonte não pertence à disputa selecionada.");
+    throw Error("A fonte não pertence ao campeonato selecionado.");
   const base = {
     algorithmVersion: "placement-suggestion-v1" as const,
     status: "suggestion" as const,

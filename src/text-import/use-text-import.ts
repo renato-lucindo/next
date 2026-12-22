@@ -145,14 +145,14 @@ export function useTextImport(props: Props) {
             c.activeRegistrationId !== null &&
             c.activeRegistrationId !== s.document.target.registrationId
           )
-            add(row.id, "Atleta já está em outra inscrição desta disputa.");
+            add(row.id, "Atleta já está em outra inscrição deste campeonato.");
           if (
             c.sex !== null &&
             c.sex !== (props.gender === "feminino" ? "female" : "male")
           )
             add(
               row.id,
-              "O sexo do cadastro não corresponde ao naipe salvo da disputa.",
+              "O sexo do cadastro não corresponde ao naipe salvo do campeonato.",
             );
           if (
             (c.roster?.version ?? 0) !== row.rosterVersion ||

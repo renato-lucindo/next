@@ -176,7 +176,7 @@ export async function buildCompetitionDefinition(
     setup.assignments.some((a) => !gameIds.has(a.gameId))
   )
     throw Error(
-      "A configuração contém equipe ou jogo de outra disputa. Recarregue os dados.",
+      "A configuração contém equipe ou jogo de outro campeonato. Recarregue os dados.",
     );
   if (setup.mode === "custom" && setup.customDefinition) {
     const definition = {

@@ -53,7 +53,7 @@ export const competitionSchema = z
           dispute.division?.toLowerCase() ?? "",
         ]);
         if (ids.has(dispute.id) || contexts.has(key))
-          ctx.addIssue({ code: "custom", message: "Disputa repetida." });
+          ctx.addIssue({ code: "custom", message: "Campeonato repetido." });
         ids.add(dispute.id);
         contexts.add(key);
       }

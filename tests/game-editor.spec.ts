@@ -269,7 +269,7 @@ test("campos na mesma linha mantêm mesma altura e alinhamento sem textos redund
   };
 
   await sameRow([
-    page.getByRole("combobox", { name: "Disputa atual", exact: true }),
+    page.getByRole("combobox", { name: "Campeonato atual", exact: true }),
     page.getByRole("button", { name: "Voltar aos campeonatos", exact: true }),
   ]);
 
@@ -320,7 +320,7 @@ test("campos na mesma linha mantêm mesma altura e alinhamento sem textos redund
     dialog.getByText("Marque apenas para jogos eliminatórios."),
   ).toHaveCount(0);
   await expect(
-    dialog.getByText("Não encontrou uma equipe na disputa?"),
+    dialog.getByText("Não encontrou uma equipe no campeonato?"),
   ).toHaveCount(0);
 });
 

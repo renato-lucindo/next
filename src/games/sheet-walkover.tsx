@@ -295,6 +295,73 @@ export function useSheetWalkover(args: ControllerArgs) {
 
 export type SheetWalkoverController = ReturnType<typeof useSheetWalkover>;
 
+type ChoiceProps = {
+  game: GameSnapshot;
+  absent: Side | null;
+  disabled: boolean;
+  controller: SheetWalkoverController;
+  onChoose: (side: Side | null) => void;
+};
+
+/** First step of Registrar W.O.: which team did not show up. */
+export function WalkoverChoice(props: ChoiceProps) {
+  const { state, busy, error, status, unread, otherDecision, load } =
+    props.controller;
+  const id = `walkover-absent-${props.game.id}`;
+  const team = (s: Side) => (s === "home" ? props.game.home : props.game.away);
+  return (
+    <section className="sheet-walkover" aria-label="Equipe ausente">
+      {error && (
+        <p role="alert" className="access-error">
+          {error}
+        </p>
+      )}
+      {status && <p role="status">{status}</p>}
+      {unread ? (
+        <p className="sheet-situation-unread">
+          Não foi possível conferir a situação deste jogo.{" "}
+          <button
+            type="button"
+            className="sheet-text-action"
+            disabled={props.disabled || busy}
+            onClick={() => void load(true)}
+          >
+            Tentar novamente
+          </button>
+        </p>
+      ) : otherDecision ? (
+        <p role="alert" className="access-error">
+          Este jogo já tem outra decisão registrada. O administrador precisa
+          retirá-la em Publicação e situação antes do W.O.
+        </p>
+      ) : (
+        <>
+          <div className="sheet-walkover-choice">
+            <label htmlFor={id}>Equipe que não compareceu</label>
+            <select
+              id={id}
+              value={props.absent ?? ""}
+              disabled={props.disabled || busy || !state}
+              onChange={(e) =>
+                props.onChoose((e.target.value || null) as Side | null)
+              }
+            >
+              <option value="">Selecione</option>
+              <option value="home">A · {props.game.home.name}</option>
+              <option value="away">B · {props.game.away.name}</option>
+            </select>
+          </div>
+          <p>
+            {props.absent
+              ? `${team(props.absent === "home" ? "away" : "home").name} vence por W.O. Confira os relacionados da equipe presente e use Salvar e publicar.`
+              : "A outra equipe vence. O placar e os pontos seguem a regra de W.O. do campeonato."}
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
 type BannerProps = {
   game: GameSnapshot;
   disabled: boolean;
@@ -302,7 +369,7 @@ type BannerProps = {
 };
 
 /**
- * Shown only when the game has a W.O. registered in its own window (Dados do
+ * Shown only when the game has a W.O. registered in its own window (Editar
  * jogo, Publicação e situação). A normal game has no W.O. content here.
  */
 export function SheetWalkover(props: BannerProps) {
@@ -356,7 +423,7 @@ export function SheetWalkover(props: BannerProps) {
         Jogo decidido por W.O.: a equipe {letter(registered)} (
         {(registered === "home" ? props.game.home : props.game.away).name}) não
         se apresentou. Relacione somente a equipe presente. O resultado segue a
-        regra de W.O. da competição e não entra nas estatísticas dos atletas.
+        regra de W.O. do campeonato e não entra nas estatísticas dos atletas.
       </p>
       {stale && (
         <p role="alert" className="access-error">

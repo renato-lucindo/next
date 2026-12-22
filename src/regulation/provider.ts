@@ -41,7 +41,7 @@ const messages = {
   regulation_impact_required:
     "Confira o impacto, informe o motivo e confirme a alteração com resultados existentes.",
   invalid_regulation_registration:
-    "Uma inscrição selecionada não pertence a esta disputa. Confira os participantes.",
+    "Uma inscrição selecionada não pertence a este campeonato. Confira os participantes.",
   invalid_regulation_assignment:
     "Confira os jogos atribuídos e os adversários de cada grupo.",
   draft_version_conflict:
@@ -294,13 +294,13 @@ export class SupabaseRegulations {
       throw new HttpError(
         404,
         "context_not_found",
-        "Disputa ou regulamento não encontrado.",
+        "Campeonato ou regulamento não encontrado.",
       );
     if (response.status === 413)
       throw new HttpError(
         413,
         "regulation_context_too_large",
-        "O contexto excede o limite desta operação. Revise o recorte da disputa.",
+        "O contexto excede o limite desta operação. Revise o recorte do campeonato.",
       );
     throw unavailable();
   }

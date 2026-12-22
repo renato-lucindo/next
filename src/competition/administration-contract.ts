@@ -71,18 +71,18 @@ export const disputeStatusLabels: Record<
   z.infer<typeof disputeStatusSchema>,
   string
 > = {
-  planned: "Planejada",
+  planned: "Planejado",
   in_progress: "Em andamento",
-  completed: "Concluída",
-  cancelled: "Cancelada",
+  completed: "Concluído",
+  cancelled: "Cancelado",
 };
 export const disputeLockLabels: Record<
   NonNullable<DisputeAdministration["lockReason"]>,
   string
 > = {
-  registration: "A disputa já tem histórico de inscrições.",
-  game: "A disputa já tem histórico de jogos.",
-  import: "A disputa já tem histórico de importações.",
-  regulation: "A disputa já tem configuração ou regulamento salvo.",
-  achievement: "A disputa já tem conquistas registradas.",
+  registration: "O campeonato já tem histórico de inscrições.",
+  game: "O campeonato já tem histórico de jogos.",
+  import: "O campeonato já tem histórico de importações.",
+  regulation: "O campeonato já tem configuração ou regulamento salvo.",
+  achievement: "O campeonato já tem conquistas registradas.",
 };

@@ -2,6 +2,16 @@
 
 Atualizado em 22/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
 
+## Facilidade de uso para o operador — 22/12/2026
+
+- **Lançamento:** o erro aparece ao lado do campo, sem tirar o cursor, e indica o código aceito (`src/games/sheet-entry-help.ts`). As recusas de lances livres, empate e prorrogação informam a equipe e os números.
+- **Rascunho automático:** a súmula é salva em segundo plano a cada 10 lançamentos (`AUTOSAVE_EVERY`), só em jogo ainda sem resultado. Envio sem confirmação é repetido com o mesmo pedido.
+- **W.O. em uma tela:** **Editar jogo → Publicação e situação → Registrar W.O.** abre a escolha da equipe ausente, os relacionados da presente e **Salvar e publicar**. As outras decisões seguem no painel do administrador.
+- **Textos:** o admin usa só **campeonato** (antes também "disputa") e **Editar jogo** na lista, na janela e na súmula. Removido "Ambiente de avaliação".
+- **Operador:** não vê mais **Excluir** inscrição nem **Editar elenco aqui**; **Adicionar atleta** continua na preparação.
+- **Lista de jogos:** situação **Rascunho** para súmula salva sem resultado. Migration `game_list_draft` (campo `draft`), a aplicar depois da publicação do admin, porque o contrato anterior é estrito.
+- Foi decidido manter como estão: resumo e prazo de 24 horas antes de publicar, avisos de escalação sugerida e de técnico ausente, e legenda fixa dos códigos.
+
 ## Regulamento e grafia das posições — 22/12/2026
 
 - **Estrutura livre**: **Salvar rascunho privado** recusava qualquer estrutura com confrontos, por uma variável ambígua em `private.valid_regulation_draft`. O banco também passa a aceitar a classificação geral entre grupos (`qualificationPools`), que o site já validava.

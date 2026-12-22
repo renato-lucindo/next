@@ -509,9 +509,7 @@ test("edita e exclui ação individual, ordena por quarto, desfaz e preserva gua
     .click();
   await expect(page.locator(".sheet-history tbody tr")).toHaveCount(2);
   page.once("dialog", (d) => d.dismiss());
-  await page
-    .getByRole("button", { name: "Dados do jogo", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Editar jogo", exact: true }).click();
   await expect(page.getByLabel("Ação", { exact: true })).toBeVisible();
 });
 test("retorna do elenco ao ponto de origem e não oferece vínculo recém-inativado", async ({

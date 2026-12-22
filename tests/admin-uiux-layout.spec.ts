@@ -41,7 +41,7 @@ for (const area of ["jogos", "equipes"])
       if (area === "jogos")
         await expect(
           page
-            .getByRole("table", { name: "Jogos da disputa", exact: true })
+            .getByRole("table", { name: "Jogos do campeonato", exact: true })
             .locator("tbody tr"),
         ).toHaveCount(1);
       else if (area === "equipes")

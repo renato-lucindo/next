@@ -125,13 +125,13 @@ export class SupabaseCompetitionSetups {
         throw new HttpError(
           400,
           "invalid_setup",
-          "Revise as equipes, jogos e regras desta disputa.",
+          "Revise as equipes, jogos e regras deste campeonato.",
         );
       if (response.status === 404)
         throw new HttpError(
           404,
           "context_not_found",
-          "Disputa não encontrada.",
+          "Campeonato não encontrado.",
         );
       throw unavailable();
     }

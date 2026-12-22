@@ -10,7 +10,7 @@ test("nova configuração recebe FIBA e permite definir os turnos sem preencher 
     `http://127.0.0.1:5174/foundation.html#campeonato/${tid(1)}/${tid(3)}/regulamento`,
   );
   await page
-    .getByRole("heading", { name: "Regulamento da disputa", exact: true })
+    .getByRole("heading", { name: "Regulamento do campeonato", exact: true })
     .waitFor();
   await expect(
     page.getByText("Classificação: padrão FIBA 2026", { exact: true }),
@@ -275,7 +275,7 @@ async function prepare(page: Page) {
     `http://127.0.0.1:5174/foundation.html#campeonato/${tid(1)}/${tid(3)}/regulamento`,
   );
   await page
-    .getByRole("heading", { name: "Regulamento da disputa", exact: true })
+    .getByRole("heading", { name: "Regulamento do campeonato", exact: true })
     .waitFor();
   await advanced(page);
   await page.getByLabel("Incluir Lobos", { exact: true }).check();

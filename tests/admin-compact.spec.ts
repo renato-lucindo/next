@@ -106,7 +106,7 @@ for (const width of [1366, 1920])
       }
       if (area === "jogos") {
         await expect(
-          page.getByRole("table", { name: "Jogos da disputa", exact: true }),
+          page.getByRole("table", { name: "Jogos do campeonato", exact: true }),
         ).toBeVisible();
         await page
           .getByRole("button", { name: "Novo jogo", exact: true })
@@ -133,7 +133,7 @@ for (const width of [1366, 1920])
           .getByRole("button", { name: "Voltar à lista de jogos", exact: true })
           .click();
         await expect(
-          page.getByRole("table", { name: "Jogos da disputa", exact: true }),
+          page.getByRole("table", { name: "Jogos do campeonato", exact: true }),
         ).toBeVisible();
       } else {
         await expect(page.getByTestId("roster-row")).toHaveCount(12);
@@ -258,7 +258,7 @@ for (const width of [1366, 1920]) {
     );
     await expect(
       page.getByRole("heading", {
-        name: "Regulamento da disputa",
+        name: "Regulamento do campeonato",
         exact: true,
       }),
     ).toBeVisible();

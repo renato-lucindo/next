@@ -9,7 +9,7 @@ test("configura três grupos, vagas extras e séries por fase com um único salv
   const f = await competitionSetupFixture(page);
   await page.goto(path);
   await expect(
-    page.getByRole("heading", { name: "Como fica a disputa" }),
+    page.getByRole("heading", { name: "Como fica o campeonato" }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Conferir impacto", exact: true }),
@@ -109,7 +109,7 @@ test("formato e opções manuais têm leitura e foco nos tamanhos de aceite", as
   await competitionSetupFixture(page);
   await page.goto(path);
   await expect(
-    page.getByRole("heading", { name: "Como fica a disputa" }),
+    page.getByRole("heading", { name: "Como fica o campeonato" }),
   ).toBeVisible();
   await page
     .getByRole("combobox", { name: "Organização", exact: true })

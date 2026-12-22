@@ -276,7 +276,7 @@ async function fixture(page: Page, ageWarning?: AgeWarning) {
             return error(
               400,
               "invalid_input",
-              "Atleta já possui vínculo ativo nesta disputa ou camisa repetida.",
+              "Atleta já possui vínculo ativo neste campeonato ou camisa repetida.",
             );
           const value = { ...entry, version: command.expectedVersion + 1 };
           roster.set(entry.id, value);

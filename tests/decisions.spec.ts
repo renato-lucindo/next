@@ -130,34 +130,42 @@ test("histórico pagina e abre versão sem substituir a decisão em edição", a
     page.getByRole("textbox", { name: "Motivo da ocorrência", exact: true }),
   ).toHaveValue("Edição preservada durante consulta histórica");
 });
-test("W.O. usa regra explícita e retirada reativa o fato sem fabricar placar", async ({
+test("W.O. registrado na tela própria pode ser retirado e reativa o fato", async ({
   page,
 }) => {
   const f = await fixture(page, {});
-  await page
-    .getByRole("combobox", { name: "Tipo da ocorrência", exact: true })
-    .selectOption("wo");
-  await page
-    .getByRole("combobox", { name: "Vencedor da decisão", exact: true })
-    .selectOption(tid(6));
-  await page
-    .getByRole("textbox", { name: "Motivo da ocorrência", exact: true })
-    .fill("W.O. confirmado pelo responsável");
-  await page
-    .getByRole("button", { name: "Conferir decisão", exact: true })
-    .click();
-  await expect(page.getByRole("alert")).toBeVisible();
-  expect(f.options.occurrenceCommits ?? 0).toBe(0);
+  await expect(
+    page
+      .getByRole("combobox", { name: "Tipo da ocorrência", exact: true })
+      .getByRole("option", { name: "W.O.", exact: true }),
+  ).toHaveCount(0);
   f.source.definition!.occurrenceRules.wo = {
     winnerLeaguePoints: 2,
     loserLeaguePoints: 0,
     score: null,
   };
+  const s = await f.provider.getOccurrence("fixture", tid(8));
+  await f.provider.saveOccurrence("fixture", {
+    commandId: tid(330),
+    disputeId: tid(3),
+    gameId: tid(8),
+    occurrenceId: tid(331),
+    expectedVersion: 0,
+    expectedGameVersion: s.gameVersion,
+    expectedPublicationVersion: s.publicationVersion,
+    expectedRegulationVersion: s.regulationVersion,
+    expectedContextFingerprint: s.contextFingerprint,
+    effect: { kind: "wo", winnerRegistrationId: tid(6) },
+    reason: "W.O. confirmado pelo responsável",
+    acknowledgeImpact: true,
+  });
+  await page.reload();
   await page
-    .getByRole("button", { name: "Conferir decisão", exact: true })
+    .getByRole("button", { name: "Editar jogo Lobos × Lobos B", exact: true })
     .click();
-  await expect(page.getByText(/Depois:.*placar não informado/)).toBeVisible();
-  await saveDecision(page);
+  await page
+    .getByRole("tab", { name: "Publicação e situação", exact: true })
+    .click();
   await previewDecision(
     page,
     "remove",

@@ -106,6 +106,8 @@ const scoreSide = z.number().int().min(0).max(2147483647);
 const gameListItemSchema = gameSnapshotSchema.safeExtend({
   score: z.object({ home: scoreSide, away: scoreSide }).strict().nullish(),
   decision: z.enum(["wo", "award"]).nullish(),
+  /** A sheet is saved and the game has no result yet. */
+  draft: z.boolean().optional(),
 });
 export type GameListItem = z.infer<typeof gameListItemSchema>;
 export const gameListingSchema = z

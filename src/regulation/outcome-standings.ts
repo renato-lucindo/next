@@ -36,7 +36,7 @@ export const outcomeStandingsInputSchema = z
       c.addIssue({
         code: "custom",
         message:
-          "Confira efeitos únicos de partidas atribuídas e inscrições desta disputa.",
+          "Confira efeitos únicos de partidas atribuídas e inscrições deste campeonato.",
       });
   });
 type Totals = {

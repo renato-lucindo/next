@@ -49,7 +49,7 @@ export const outcomeSeriesInputSchema = z
       c.addIssue({
         code: "custom",
         message:
-          "Confira slots, efeitos únicos e adversários da série nesta disputa.",
+          "Confira slots, efeitos únicos e adversários da série neste campeonato.",
       });
   });
 export function resolveOutcomeSeries(input: unknown) {

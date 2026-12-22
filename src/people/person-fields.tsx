@@ -90,7 +90,7 @@ export function PersonFields({
             <p>
               {originalAthlete
                 ? "O sexo do cadastro existente é preservado neste fluxo."
-                : `Novo atleta: sexo ${gender === "feminino" ? "feminino" : "masculino"}, conforme o naipe salvo da disputa.`}
+                : `Novo atleta: sexo ${gender === "feminino" ? "feminino" : "masculino"}, conforme o naipe salvo do campeonato.`}
             </p>
           )}
           <label>

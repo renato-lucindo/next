@@ -70,9 +70,6 @@
     padding: 0.625rem 1.5rem;
     min-height: 3.5rem;
   }
-  .compact-header .access-preview {
-    margin-left: auto;
-  }
   .compact-header button {
     min-height: 2.125rem;
     padding: 0.3125rem 0.75rem;

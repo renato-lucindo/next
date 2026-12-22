@@ -70,8 +70,8 @@ function fields(s: GameOccurrenceState): Fields {
 type Props = {
   game: GameSnapshot;
   enabled: boolean;
-  /** Game operators may only register or remove a W.O. */
-  walkoverOnly?: boolean;
+  /** The game window has its own W.O. screen: leave the option out here. */
+  walkoverElsewhere?: boolean;
   guard: { current: () => boolean };
   onLockedChange: (locked: boolean) => void;
   onSessionLost: () => void;
@@ -348,18 +348,13 @@ export function GameOccurrencePanel(props: Props) {
         Situação e decisões do jogo
       </h4>
       <>
-        {props.walkoverOnly ? (
-          <p>
-            Registre aqui o W.O. deste jogo. A decisão preserva agenda e súmula.
-          </p>
-        ) : (
-          <p>
-            Registre adiamento, interrupção, cancelamento, W.O. ou decisão
-            administrativa e confira o efeito na classificação. A decisão
-            preserva agenda, súmula e fontes. Adiamento e interrupção permitem
-            continuar o trabalho existente.
-          </p>
-        )}
+        <p>
+          Registre adiamento, interrupção, cancelamento
+          {props.walkoverElsewhere ? "" : ", W.O."} ou decisão administrativa e
+          confira o efeito na classificação. A decisão preserva agenda, súmula e
+          fontes. Adiamento e interrupção permitem continuar o trabalho
+          existente.
+        </p>
         {error && (
           <p role="alert" tabIndex={-1} ref={alert} className="access-error">
             {error}
@@ -418,7 +413,9 @@ export function GameOccurrencePanel(props: Props) {
                   {Object.entries(labels)
                     .filter(
                       ([key]) =>
-                        !props.walkoverOnly || key === "wo" || key === "remove",
+                        key !== "wo" ||
+                        !props.walkoverElsewhere ||
+                        view.head?.effect?.kind === "wo",
                     )
                     .map(([key, label]) => (
                       <option
@@ -434,9 +431,8 @@ export function GameOccurrencePanel(props: Props) {
               {draft.kind === "wo" && (
                 <>
                   <p>
-                    Vencedor e penalidade usam a regra explícita da aba
-                    Regulamento. Depois de salvar, abra a súmula para relacionar
-                    a equipe presente e publicar.
+                    Vencedor e penalidade usam a regra de W.O. definida em
+                    Formato e classificação.
                   </p>
                   {winner()}
                 </>

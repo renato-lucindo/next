@@ -185,7 +185,11 @@ export class SupabaseCompetitions {
     }
     if (response.status === 404) {
       await response.body?.cancel().catch(() => undefined);
-      throw new HttpError(404, "context_not_found", "Disputa não encontrada.");
+      throw new HttpError(
+        404,
+        "context_not_found",
+        "Campeonato não encontrado.",
+      );
     }
     await response.body?.cancel().catch(() => undefined);
     if (response.status === 401) throw invalidSession();
@@ -194,7 +198,7 @@ export class SupabaseCompetitions {
       throw new HttpError(
         400,
         "invalid_input",
-        "Revise os dados: anos e disputas não podem se repetir nem trocar de contexto.",
+        "Revise os dados: anos e campeonatos não podem se repetir nem trocar de contexto.",
       );
     throw unavailable();
   }
@@ -205,22 +209,22 @@ const conflictMessages: Record<string, string> = {
   version_conflict:
     "O campeonato foi alterado em outra sessão. Recarregue antes de salvar.",
   dispute_identity_locked:
-    "A disputa já tem dependências. Naipe, categoria e divisão estão travados.",
+    "O campeonato já tem dependências. Naipe, categoria e divisão estão travados.",
   season_year_locked:
-    "O ano está travado porque uma disputa desta temporada já tem dependências.",
-  dispute_closed: "Reabra a disputa antes de alterar dados esportivos.",
+    "O ano está travado porque uma categoria desta temporada já tem dependências.",
+  dispute_closed: "Reabra o campeonato antes de alterar dados esportivos.",
   dispute_pending_games: "Resolva os jogos pendentes antes de concluir.",
   invalid_dispute_transition:
-    "A situação atual da disputa não permite esta ação.",
-  test_dispute_private: "Disputas de teste são privadas. Use Abrir prévia.",
-  test_dispute_creation_only: "Escolha a modalidade ao cadastrar a disputa.",
+    "A situação atual do campeonato não permite esta ação.",
+  test_dispute_private: "Campeonatos de teste são privados. Use Abrir prévia.",
+  test_dispute_creation_only: "Escolha a modalidade ao cadastrar o campeonato.",
   championship_organizer_required: "Selecione o organizador do campeonato.",
   championship_organizer_invalid: "Confira os dados do organizador.",
   championship_organizer_duplicate:
     "Já existe um organizador com esse nome. Busque e selecione o cadastro existente.",
   championship_organizer_locked:
     "O organizador está bloqueado pelo histórico de publicação ou pelo modo Teste.",
-  championship_test_only: "Este campeonato aceita apenas disputas de teste.",
+  championship_test_only: "Este campeonato aceita apenas categorias de teste.",
   championship_rename_reason_required:
     "Informe o motivo da alteração do nome público.",
 };

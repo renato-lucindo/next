@@ -325,7 +325,7 @@ async function fixture(
 
 async function draft(page: Page, pickOrganizer = true) {
   await page.getByRole("button", { name: "Adicionar", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Adicionar disputa" });
+  const dialog = page.getByRole("dialog", { name: "Adicionar campeonato" });
   const newChampionship = dialog.getByRole("button", {
     name: "Criar novo campeonato",
     exact: true,
@@ -359,7 +359,7 @@ test("filtros sem títulos mantêm nomes acessíveis e limpar preserva a ordena�
     exact: true,
   });
   await expect(clear).toHaveCount(0);
-  const table = page.getByRole("table", { name: "Disputas", exact: true });
+  const table = page.getByRole("table", { name: "Campeonatos", exact: true });
   await table.getByRole("button", { name: "Campeonato", exact: true }).click();
   await expect.poll(() => state.queries.at(-1)?.sort).toBe("championship");
   await expect(clear).toHaveCount(0);
@@ -420,7 +420,7 @@ test("filtros sem títulos mantêm nomes acessíveis e limpar preserva a ordena�
   });
   await page.addStyleTag({ content: "html { font-size: 100% !important; }" });
   await expect(
-    page.getByRole("status").filter({ hasText: "1 disputa" }),
+    page.getByRole("status").filter({ hasText: "1 campeonato" }),
   ).toBeVisible();
   await scanAccessibility(page, info, "consultas-admin");
   const screenshot = info.outputPath("consulta.png");
@@ -475,8 +475,8 @@ test("chooses Admin for a new test championship and keeps subsequent disputes in
   await dialog.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await page.getByRole("button", { name: "Adicionar", exact: true }).click();
-  await expect(dialog.getByLabel("Disputa de teste")).toBeChecked();
-  await expect(dialog.getByLabel("Disputa de teste")).toBeDisabled();
+  await expect(dialog.getByLabel("Campeonato de teste")).toBeChecked();
+  await expect(dialog.getByLabel("Campeonato de teste")).toBeDisabled();
 });
 
 async function create(page: Page) {
@@ -494,7 +494,7 @@ async function editFirstDispute(page: Page) {
 
 async function addDispute(page: Page) {
   await page.getByRole("button", { name: "Adicionar", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Adicionar disputa" });
+  const dialog = page.getByRole("dialog", { name: "Adicionar campeonato" });
   await dialog.getByLabel("Ano da temporada").fill("2026");
 }
 test("protege a identificação no diálogo e administra a visibilidade pela lista", async ({
@@ -505,9 +505,9 @@ test("protege a identificação no diálogo e administra a visibilidade pela lis
   await page.goto("http://127.0.0.1:5174/foundation.html");
   await create(page);
   await editFirstDispute(page);
-  const edit = page.getByRole("dialog", { name: "Editar dados da disputa" });
+  const edit = page.getByRole("dialog", { name: "Editar dados do campeonato" });
   await expect(
-    edit.getByText("A disputa já tem histórico de inscrições."),
+    edit.getByText("O campeonato já tem histórico de inscrições."),
   ).toBeVisible();
   await expect(
     edit.getByText("Campos protegidos pelo histórico"),
@@ -516,7 +516,7 @@ test("protege a identificação no diálogo e administra a visibilidade pela lis
   for (const label of [
     "Ano da temporada",
     "Naipe",
-    "Categoria da disputa em edição",
+    "Categoria do campeonato em edição",
     "Divisão (opcional)",
   ]) {
     await expect(edit.getByLabel(label, { exact: true })).toBeDisabled();
@@ -539,21 +539,21 @@ test("protege a identificação no diálogo e administra a visibilidade pela lis
     .getByRole("button", { name: "Descartar alterações", exact: true })
     .click();
   const row = page
-    .getByRole("table", { name: "Disputas" })
+    .getByRole("table", { name: "Campeonatos" })
     .locator("tbody tr")
     .first();
   await expect(row.locator("time")).toHaveText("23/10/26 08:00");
-  await expect(page.getByText("1 disputa", { exact: true })).toBeVisible();
+  await expect(page.getByText("1 campeonato", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Anterior", exact: true }),
   ).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Próxima", exact: true }),
   ).toHaveCount(0);
-  const visibility = row.getByRole("button", { name: /^Privada/ });
+  const visibility = row.getByRole("button", { name: /^Privado/ });
   await visibility.click();
   const menu = page.getByRole("menu", { name: "Escolher visibilidade" });
-  const privateOption = menu.getByRole("menuitemradio", { name: "Privada" });
+  const privateOption = menu.getByRole("menuitemradio", { name: "Privado" });
   await expect(privateOption).toHaveAttribute("aria-checked", "true");
   await expect(privateOption).toBeFocused();
   expect(await menu.evaluate((node) => node.scrollWidth)).toBeLessThanOrEqual(
@@ -566,23 +566,23 @@ test("protege a identificação no diálogo e administra a visibilidade pela lis
   await expect(menu).toBeHidden();
   await expect(visibility).toBeFocused();
   await visibility.click();
-  await menu.getByRole("menuitemradio", { name: "Pública" }).click();
-  await expect(page.getByText("Disputa tornada pública.")).toBeVisible();
-  await expect(row.getByRole("button", { name: /^Pública/ })).toBeVisible();
+  await menu.getByRole("menuitemradio", { name: "Público" }).click();
+  await expect(page.getByText("Campeonato tornado público.")).toBeVisible();
+  await expect(row.getByRole("button", { name: /^Público/ })).toBeVisible();
   await editFirstDispute(page);
   const cancelDispute = edit
-    .getByRole("region", { name: "Situação da disputa" })
-    .getByRole("button", { name: "Cancelar disputa", exact: true });
+    .getByRole("region", { name: "Situação do campeonato" })
+    .getByRole("button", { name: "Cancelar campeonato", exact: true });
   await expect(cancelDispute).toHaveCSS("border-top-color", "rgb(229, 34, 7)");
   if (info.project.use.hasTouch) await cancelDispute.tap();
   else await cancelDispute.click();
   const confirmation = page.getByRole("dialog", {
-    name: "Cancelar disputa",
+    name: "Cancelar campeonato",
     exact: true,
   });
   const reason = confirmation.getByLabel("Motivo");
   const confirmCancel = confirmation.getByRole("button", {
-    name: "Cancelar disputa",
+    name: "Cancelar campeonato",
     exact: true,
   });
   await expect(reason).toBeFocused();
@@ -601,7 +601,7 @@ test("protege a identificação no diálogo e administra a visibilidade pela lis
   });
   await confirmCancel.click();
   await expect(confirmation).toBeHidden();
-  await expect(edit.getByText("Cancelada · Pública")).toBeVisible();
+  await expect(edit.getByText("Cancelado · Público")).toBeVisible();
 });
 
 test("edição mantém descarte fixo e identifica a faixa etária sem perder o rascunho", async ({
@@ -611,15 +611,15 @@ test("edição mantém descarte fixo e identifica a faixa etária sem perder o r
   await page.goto("http://127.0.0.1:5174/foundation.html");
   await create(page);
   await editFirstDispute(page);
-  const edit = page.getByRole("dialog", { name: "Editar dados da disputa" });
+  const edit = page.getByRole("dialog", { name: "Editar dados do campeonato" });
   const discard = edit.getByRole("button", {
     name: "Descartar alterações",
     exact: true,
   });
-  const category = edit.getByLabel("Categoria da disputa em edição", {
+  const category = edit.getByLabel("Categoria do campeonato em edição", {
     exact: true,
   });
-  const age = edit.getByLabel("Faixa Etária da disputa em edição", {
+  const age = edit.getByLabel("Faixa Etária do campeonato em edição", {
     exact: true,
   });
   await expect(discard).toBeVisible();
@@ -688,7 +688,9 @@ test("mantém a prévia de teste ao navegar e restaura o catálogo normal ao sai
 });
 
 for (const width of [1366, 1920]) {
-  test(`lista de disputas compacta em ${width}px`, async ({ page }, info) => {
+  test(`lista de campeonatos compacta em ${width}px`, async ({
+    page,
+  }, info) => {
     test.skip(info.project.name !== "desktop", "Recorte desktop");
     const height = width === 1366 ? 768 : 1080;
     await page.setViewportSize({ width, height });
@@ -709,7 +711,7 @@ for (const width of [1366, 1920]) {
       })),
     });
     await page.goto("http://127.0.0.1:5174/foundation.html");
-    const list = page.getByRole("table", { name: "Disputas", exact: true });
+    const list = page.getByRole("table", { name: "Campeonatos", exact: true });
     await expect(list.locator("tbody tr")).toHaveCount(25);
     await expect(
       list.getByRole("columnheader", { name: "Ações", exact: true }),
@@ -813,10 +815,10 @@ test("uses one dialog and prevents duplicate disputes while accepting other divi
   await page.goto("http://127.0.0.1:5174/foundation.html");
   const first = await draft(page);
   await first
-    .getByLabel("Categoria da disputa nova", { exact: true })
+    .getByLabel("Categoria do campeonato novo", { exact: true })
     .selectOption("base");
   await first
-    .getByLabel("Faixa Etária da disputa nova", { exact: true })
+    .getByLabel("Faixa Etária do campeonato novo", { exact: true })
     .selectOption("15");
   await expect(
     first
@@ -829,15 +831,18 @@ test("uses one dialog and prevents duplicate disputes while accepting other divi
     });
   }
   await first.getByRole("button", { name: "Salvar", exact: true }).click();
-  const table = page.getByRole("table", { name: "Disputas" });
+  const table = page.getByRole("table", { name: "Campeonatos" });
   await expect(table.locator("tbody tr")).toHaveCount(1);
   await addDispute(page);
-  const dialog = page.getByRole("dialog", { name: "Adicionar disputa" });
+  const dialog = page.getByRole("dialog", { name: "Adicionar campeonato" });
   await expect(
     dialog.getByText("Liga Regional", { exact: true }),
   ).toBeVisible();
   await dialog.getByRole("button", { name: "Alterar campeonato" }).click();
-  const search = dialog.getByRole("combobox", { name: "Campeonato" });
+  const search = dialog.getByRole("combobox", {
+    name: "Campeonato",
+    exact: true,
+  });
   await expect(search).toBeFocused();
   await search.fill("regional");
   await expect(
@@ -854,14 +859,14 @@ test("uses one dialog and prevents duplicate disputes while accepting other divi
   await expect(dialog.getByLabel("Ano da temporada")).toHaveValue("2026");
   await dialog.getByLabel("Naipe", { exact: true }).selectOption("feminino");
   await dialog
-    .getByLabel("Categoria da disputa nova", { exact: true })
+    .getByLabel("Categoria do campeonato novo", { exact: true })
     .selectOption("base");
   await dialog
-    .getByLabel("Faixa Etária da disputa nova", { exact: true })
+    .getByLabel("Faixa Etária do campeonato novo", { exact: true })
     .selectOption("15");
   await dialog.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(dialog.getByRole("alert")).toContainText(
-    "Já existe uma disputa desse naipe e categoria",
+    "Já existe um campeonato com esse naipe e categoria",
   );
   expect(f.attempts()).toHaveLength(1);
   await dialog.getByLabel("Divisão (opcional)").fill("2ª");
@@ -869,16 +874,16 @@ test("uses one dialog and prevents duplicate disputes while accepting other divi
   await expect(table.locator("tbody tr")).toHaveCount(2);
   await addDispute(page);
   await dialog
-    .getByLabel("Categoria da disputa nova", { exact: true })
+    .getByLabel("Categoria do campeonato novo", { exact: true })
     .selectOption("base");
   await dialog
-    .getByLabel("Faixa Etária da disputa nova", { exact: true })
+    .getByLabel("Faixa Etária do campeonato novo", { exact: true })
     .selectOption("15");
   await dialog.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(table.locator("tbody tr")).toHaveCount(3);
   await addDispute(page);
   await dialog.getByLabel("Ano da temporada").fill("2027");
-  await dialog.getByLabel("Disputa de teste").check();
+  await dialog.getByLabel("Campeonato de teste").check();
   await dialog.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(table.getByRole("row", { name: /2027.*Teste/ })).toBeVisible();
   expect(
@@ -922,11 +927,14 @@ test("keeps multiple championship checkboxes and opens the selected dispute in G
   );
   const f = await fixture(page, snapshots[0], snapshots.slice(1));
   await page.goto("http://127.0.0.1:5174/foundation.html");
-  const table = page.getByRole("table", { name: "Disputas" });
+  const table = page.getByRole("table", { name: "Campeonatos" });
   await expect(table.locator("tbody tr")).toHaveCount(6);
   await page.getByRole("button", { name: "Adicionar", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Adicionar disputa" });
-  const championship = dialog.getByRole("combobox", { name: "Campeonato" });
+  const dialog = page.getByRole("dialog", { name: "Adicionar campeonato" });
+  const championship = dialog.getByRole("combobox", {
+    name: "Campeonato",
+    exact: true,
+  });
   const matches = dialog.getByRole("listbox", {
     name: "Campeonatos encontrados",
   });
@@ -972,7 +980,7 @@ test("keeps multiple championship checkboxes and opens the selected dispute in G
   await table
     .getByRole("button", { name: /^Abrir Liga Regional.*feminino/ })
     .click();
-  const contest = page.getByLabel("Disputa atual", { exact: true });
+  const contest = page.getByLabel("Campeonato atual", { exact: true });
   await expect(contest).toHaveValue(snapshots[0].seasons[0].disputes[0].id);
   await expect(
     page.getByRole("button", { name: "Jogos", exact: true }),

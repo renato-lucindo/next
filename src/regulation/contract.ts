@@ -74,7 +74,7 @@ export const standingsInputSchema = z
       c.addIssue({
         code: "custom",
         message:
-          "Confira disputa, inscrições e uma única versão publicada de cada jogo atribuído ao recorte.",
+          "Confira campeonato, inscrições e uma única versão publicada de cada jogo atribuído ao recorte.",
       });
   });
 export type RoundRobinRules = z.infer<typeof roundRobinRulesSchema>;

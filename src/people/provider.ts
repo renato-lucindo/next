@@ -26,7 +26,7 @@ import {
 } from "./staff-contract";
 export const rejections = {
   transfer_required:
-    "Este atleta já tem histórico na disputa. Use a operação de transferência ou retorno no elenco para abrir outro vínculo.",
+    "Este atleta já tem histórico no campeonato. Use a operação de transferência ou retorno no elenco para abrir outro vínculo.",
   already_in_roster:
     "Este atleta já está neste elenco. Para mudar a camisa, use Editar pessoa na lista.",
   jersey_taken: "Esta camisa já está em uso neste elenco. Informe outra.",

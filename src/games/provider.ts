@@ -364,7 +364,7 @@ export class SupabaseGames {
       throw new HttpError(
         400,
         "invalid_input",
-        "Revise as duas inscrições da disputa, a data e o horário. Um jogo salvo não pode mudar de disputa.",
+        "Revise as duas inscrições do campeonato, a data e o horário. Um jogo salvo não pode mudar de campeonato.",
       );
     throw unavailable();
   }

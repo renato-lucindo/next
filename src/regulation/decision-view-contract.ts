@@ -70,7 +70,7 @@ export const decisionPreviewResultSchema = z
     )
       c.addIssue({
         code: "custom",
-        message: "Prévia fora da disputa solicitada.",
+        message: "Prévia fora do campeonato solicitado.",
       });
   });
 export type DecisionPreviewResult = z.infer<typeof decisionPreviewResultSchema>;

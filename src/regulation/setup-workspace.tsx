@@ -696,7 +696,7 @@ export function CompetitionSetupWorkspace(props: Props) {
             </details>
           </div>
           <aside className="setup-summary" aria-label="Resumo do formato">
-            <h4>Como fica a disputa</h4>
+            <h4>Como fica o campeonato</h4>
             {definition.groupPhases.map((p) =>
               p.groups.length === 1 ? (
                 <div key={p.phaseId} className="setup-stage">

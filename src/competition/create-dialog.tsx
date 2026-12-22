@@ -220,7 +220,7 @@ export function DisputeFormDialog({
             !states.some((item) => item.disputeId === editId)
           ) {
             setError(
-              "A disputa não está disponível para edição. Volte à lista e tente novamente.",
+              "O campeonato não está disponível para edição. Volte à lista e tente novamente.",
             );
             return;
           }
@@ -317,8 +317,8 @@ export function DisputeFormDialog({
       ) {
         setDivisionError(
           dispute.division
-            ? "Já existe uma disputa desse naipe e categoria nesta divisão. Use outra divisão."
-            : "Já existe uma disputa desse naipe e categoria nesta temporada. Informe uma divisão diferente.",
+            ? "Já existe um campeonato com esse naipe e categoria nesta divisão. Use outra divisão."
+            : "Já existe um campeonato com esse naipe e categoria nesta temporada. Informe uma divisão diferente.",
         );
         divisionRef.current?.focus();
         return;
@@ -365,7 +365,9 @@ export function DisputeFormDialog({
         organizer: selection.data,
       });
       if (!parsed.success) {
-        setError("Confira os campos do campeonato, da temporada e da disputa.");
+        setError(
+          "Confira o nome, a temporada e os demais campos do campeonato.",
+        );
         return;
       }
       command = parsed.data;
@@ -430,7 +432,7 @@ export function DisputeFormDialog({
   return (
     <AdminDialog
       open={enabled}
-      title={editing ? "Editar dados da disputa" : "Adicionar disputa"}
+      title={editing ? "Editar dados do campeonato" : "Adicionar campeonato"}
       busy={busy}
       initialFocus={
         editing || suggestedChampionship === newChampionship
@@ -527,7 +529,7 @@ export function DisputeFormDialog({
               </label>
               {renaming && (
                 <small id={formId + "-rename-scope"}>
-                  Este nome é compartilhado com as outras disputas do
+                  Este nome é compartilhado com as outras categorias do
                   campeonato.
                 </small>
               )}
@@ -544,9 +546,7 @@ export function DisputeFormDialog({
                   setOrganizerError("");
                 }}
               />
-              {creatingChampionship
-                ? "Campeonato de teste"
-                : "Disputa de teste"}
+              Campeonato de teste
             </label>
           )}
           {(creatingChampionship || resolvedSnapshot) &&
@@ -573,7 +573,7 @@ export function DisputeFormDialog({
                 </div>
                 {testChampionship || creatingChampionship ? (
                   <small>
-                    Este campeonato aceita apenas disputas de teste.
+                    Este campeonato aceita apenas categorias de teste.
                   </small>
                 ) : editing && organizerLocked ? (
                   <small>
@@ -647,7 +647,7 @@ export function DisputeFormDialog({
             </select>
           </label>
           <CategoryFields
-            suffix={editing ? "em edição" : "nova"}
+            suffix={editing ? "em edição" : "novo"}
             label={category}
             disabled={!!editing && (!ready || !!state?.lockReason)}
             onChange={(value) => {
@@ -736,7 +736,7 @@ export function DisputeFormDialog({
           onReload={() => {
             setConflict(true);
             setError(
-              "A disputa foi alterada em outra sessão. Recarregue os dados.",
+              "O campeonato foi alterado em outra sessão. Recarregue os dados.",
             );
           }}
           onSessionLost={onSessionLost}

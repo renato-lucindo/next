@@ -33,9 +33,9 @@ export function DisputeControls({
   const closed = state.status === "completed" || state.status === "cancelled";
   const publicDispute = state.visibility === "public";
   const labels = {
-    complete: "Concluir disputa",
-    cancel: "Cancelar disputa",
-    reopen: "Reabrir disputa",
+    complete: "Concluir campeonato",
+    cancel: "Cancelar campeonato",
+    reopen: "Reabrir campeonato",
   };
   const messages = {
     complete:
@@ -43,7 +43,7 @@ export function DisputeControls({
     cancel:
       "Os resultados confirmados serão preservados. Jogos pendentes sairão da agenda pública.",
     reopen:
-      "A disputa voltará à situação anterior e aceitará alterações esportivas.",
+      "O campeonato voltará à situação anterior e aceitará alterações esportivas.",
   };
   const requiredReason = action === "cancel" || action === "reopen";
   const open = (next: Action, trigger: HTMLButtonElement) => {
@@ -96,15 +96,15 @@ export function DisputeControls({
   return (
     <>
       <section className="dispute-administration" aria-labelledby={sectionId}>
-        <h4 id={sectionId}>Situação da disputa</h4>
+        <h4 id={sectionId}>Situação do campeonato</h4>
         <div className="dispute-administration-actions">
           <span>
             {disputeStatusLabels[state.status]} ·{" "}
             {state.isTest
-              ? "Teste · Privada"
+              ? "Teste · Privado"
               : publicDispute
-                ? "Pública"
-                : "Privada"}
+                ? "Público"
+                : "Privado"}
           </span>
           {state.isTest && (
             <a

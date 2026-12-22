@@ -313,7 +313,7 @@ export function OrganizerField({
           Selecionar organizador existente
         </button>
       )}
-      {!required && <small>Vale para todas as disputas do campeonato.</small>}
+      {!required && <small>Vale para todas as categorias do campeonato.</small>}
       {error && (
         <small id={id + "-error"} className="error-text" role="alert">
           {error}

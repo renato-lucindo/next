@@ -180,7 +180,7 @@ export class SupabaseTeams {
         throw new HttpError(
           404,
           "context_not_found",
-          "Inscrição não encontrada nesta disputa.",
+          "Inscrição não encontrada neste campeonato.",
         );
       throw unavailable();
     }
@@ -192,8 +192,8 @@ export class SupabaseTeams {
         400,
         "invalid_input",
         removal
-          ? "Revise a inscrição, a disputa e a conferência de exclusão."
-          : "Revise nome, sigla e destino. Uma inscrição salva não pode trocar de equipe ou disputa.",
+          ? "Revise a inscrição, o campeonato e a conferência de exclusão."
+          : "Revise nome, sigla e destino. Uma inscrição salva não pode trocar de equipe ou campeonato.",
       );
     throw unavailable();
   }

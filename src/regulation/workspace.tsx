@@ -209,7 +209,7 @@ export function RegulationWorkspace({
           );
           if (c.signal.aborted) return;
           if (stored && stored.disputeId !== disputeId)
-            throw Error("Rascunho fora desta disputa.");
+            throw Error("Rascunho fora deste campeonato.");
           setRegistrations(rows);
           accept(v);
           setStoredDraft(stored);
@@ -252,7 +252,7 @@ export function RegulationWorkspace({
         .then((v) => {
           if (!c.signal.aborted) {
             if (v.items.some((g) => g.disputeId !== disputeId))
-              throw new Error("Jogo fora desta disputa.");
+              throw new Error("Jogo fora deste campeonato.");
             setGames(v.items);
             setHasMoreGames(v.hasMore);
           }
@@ -366,7 +366,7 @@ export function RegulationWorkspace({
         regulationDraftSchema.nullable(),
       );
       if (stored && stored.disputeId !== disputeId)
-        throw Error("Rascunho fora desta disputa.");
+        throw Error("Rascunho fora deste campeonato.");
       const current = await api(path, regulationViewSchema);
       const rows = await loadRegistrationCatalog(disputeId, current);
       if (!alive.current) return;
@@ -594,7 +594,7 @@ export function RegulationWorkspace({
       />
       <div className="competition-title" tabIndex={-1}>
         <h3 ref={heading} className="sr-only">
-          Regulamento da disputa
+          Regulamento do campeonato
         </h3>
         <button
           type="button"
@@ -650,7 +650,7 @@ export function RegulationWorkspace({
             disabled={locked || tieEditing || !enabled}
             className="reg-editor"
           >
-            <legend>Organização da disputa</legend>
+            <legend>Organização do campeonato</legend>
             <DefinitionEditor
               definition={draft}
               registrations={registrations}

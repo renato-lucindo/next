@@ -10,9 +10,6 @@ body:has(.dispute-catalog[data-active="true"]) .access-header,
 body:has(.dispute-catalog[data-active="true"]) .access-header button {
   font-size: calc(1rem + 2px);
 }
-body:has(.dispute-catalog[data-active="true"]) .access-preview {
-  font-size: calc(0.875rem + 2px);
-}
 .dispute-create-dialog .admin-dialog-header h3 {
   font-size: calc(1.125rem + var(--dispute-font-increase));
 }

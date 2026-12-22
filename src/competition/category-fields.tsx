@@ -33,7 +33,7 @@ export function CategoryFields({
         <select
           name="category"
           disabled={disabled}
-          aria-label={`Categoria da disputa ${suffix}`}
+          aria-label={`Categoria do campeonato ${suffix}`}
           value={kind}
           onChange={(event) =>
             onChange(categoryLabel(event.target.value as CategoryKind, ""))
@@ -55,7 +55,7 @@ export function CategoryFields({
           <select
             name="categoryAge"
             disabled={disabled}
-            aria-label={`Faixa Etária da disputa ${suffix}`}
+            aria-label={`Faixa Etária do campeonato ${suffix}`}
             required
             value={age}
             onChange={(event) =>
