@@ -111,6 +111,49 @@ describe("identified game staff and atomic bench disqualification", () => {
     expect(totals.teams.home.staffPeople?.[id(11)]?.b).toBe(1);
   });
 
+  it("keeps the captain acting as coach after the fifth foul as a player", () => {
+    const d = document();
+    d.staff.home.coachStaffEntryId = null;
+    d.staff.home.assistantStaffEntryId = null;
+    d.events = [
+      ...[1, 2, 3, 4, 5].map((n) => action(n, "0", "P")),
+      action(6, "C", "B1", id(10)),
+    ];
+    expect(validatePersistedSheet(d)).toEqual(d);
+    const totals = aggregate(toEngineSheet(d));
+    expect(totals.teams.home).toMatchObject({
+      activeCoachId: id(10),
+      coachStatus: "eligible",
+      coachB: 1,
+    });
+    expect(totals.players[0]).toMatchObject({ status: "excluded", fouls: 5 });
+    expect(() =>
+      validatePersistedSheet({
+        ...d,
+        events: [...d.events, action(7, "0", "2")],
+      }),
+    ).toThrow(/exclusão/i);
+    // Two C fouls still disqualify the acting coach and require a successor.
+    d.events.push(action(7, "C", "C1", id(10)), action(8, "C", "C1", id(10)));
+    expect(() => validatePersistedSheet(d)).toThrow(/outro atleta elegível/i);
+    d.events[7].successorId = id(11);
+    expect(validatePersistedSheet(d)).toEqual(d);
+    expect(aggregate(toEngineSheet(d)).players[0].status).toBe("GD");
+  });
+
+  it("passes the role to a captain already out with five fouls, but not to a disqualified one", () => {
+    const d = document();
+    d.staff.home.assistantStaffEntryId = null;
+    d.events = [
+      ...[1, 2, 3, 4, 5].map((n) => action(n, "0", "P")),
+      action(6, "C", "D2", id(1)),
+    ];
+    expect(validatePersistedSheet(d)).toEqual(d);
+    expect(aggregate(toEngineSheet(d)).teams.home.activeCoachId).toBe(id(10));
+    d.events[4] = action(5, "0", "D2");
+    expect(() => validatePersistedSheet(d)).toThrow(/outro atleta elegível/i);
+  });
+
   it("does not accept a duplicate role, orphan assistant or unsolicited successor", () => {
     const d = document();
     d.staff.home.assistantStaffEntryId = id(1);

@@ -585,11 +585,10 @@ export function aggregate(
       );
       if (
         coachPlayer &&
-        (coachPlayer.status === "D" ||
-          coachPlayer.status === "GD" ||
-          coachPlayer.status === "excluded")
+        (coachPlayer.status === "D" || coachPlayer.status === "GD")
       )
-        activeState.status = coachPlayer.status === "D" ? "D" : "GD";
+        // Five fouls exclude the player, who may continue as coach (art. 40.2).
+        activeState.status = coachPlayer.status;
       if (
         activeState.status !== "D" &&
         coachPlayer &&
@@ -609,7 +608,9 @@ export function aggregate(
               (p) =>
                 p.side === event.side &&
                 p.actorId === id &&
-                p.status === "eligible" &&
+                (p.status === "eligible" ||
+                  // Out of the court with five fouls, still the captain (arts. 7.9, 40.2).
+                  (p.status === "excluded" && id === assignment.captain)) &&
                 sheet.roster.find((r) => r.actorId === id)?.played,
             ));
         const automatic = [assignment.assistant, assignment.captain].find(

@@ -119,14 +119,15 @@ export function gameDetailMatches(g: {
         p.technical + p.unsportsmanlike > p.fouls
       )
         return false;
-      // After the fifth foul the athlete can only be disqualified on the bench:
-      // one more foul (D), without taking part in the period.
+      // After the fifth foul the athlete can only be disqualified on the bench,
+      // without taking part in the period: one more foul (D), or none when the
+      // captain is acting as coach and is disqualified in that role (D or GD).
       const benchD =
         previous.status === "excluded" &&
-        p.status === "D" &&
         p.played === false &&
         p.points === 0 &&
-        p.fouls === 1;
+        ((p.status === "D" && p.fouls <= 1) ||
+          (p.status === "GD" && p.fouls === 0));
       if (p.played !== true && (p.points > 0 || p.fouls > 0) && !benchD)
         return false;
       if (!whole.played && p.played !== false) return false;
