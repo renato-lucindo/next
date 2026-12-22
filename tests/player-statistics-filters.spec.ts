@@ -194,6 +194,8 @@ for (const screen of ["atletas", "equipes", "jogadores da equipe"] as const)
     await page.goto(url);
     const mobile = page.viewportSize()!.width <= 600;
     const height = mobile ? 36 : 32;
+    // 14px no computador desde 22/12/2026, junto com a fonte da tabela.
+    const type = mobile ? 13 : 14;
     const box = (l: Locator) =>
       l.evaluate((e) => [
         Math.round(e.getBoundingClientRect().height),
@@ -201,10 +203,10 @@ for (const screen of ["atletas", "equipes", "jogadores da equipe"] as const)
       ]);
     const toggle = page.getByRole("button", { name: /^Filtros/ });
     await expect(toggle).toBeVisible();
-    expect(await box(toggle)).toEqual([height, 13]);
+    expect(await box(toggle)).toEqual([height, type]);
     if (screen !== "equipes")
       expect(await box(page.getByRole("button", { name: /^Colunas/ }))).toEqual(
-        [height, 13],
+        [height, type],
       );
     if (screen === "equipes" && mobile)
       expect(await box(page.getByRole("combobox", { name: "Modo" }))).toEqual([
@@ -213,7 +215,7 @@ for (const screen of ["atletas", "equipes", "jogadores da equipe"] as const)
       ]);
     else {
       const total = page.getByRole("button", { name: "Total", exact: true });
-      expect((await box(total))[1]).toBe(13);
+      expect((await box(total))[1]).toBe(type);
       const group = await box(total.locator("xpath=.."));
       expect(Math.abs(group[0] - height)).toBeLessThanOrEqual(1);
     }
@@ -222,11 +224,11 @@ for (const screen of ["atletas", "equipes", "jogadores da equipe"] as const)
     for (const name of fields) {
       const select = panel.getByRole("combobox", { name });
       // iOS amplia a página ao focar um campo com menos de 16px: o select
-      // nativo guarda 16px e o texto visível tem 13px.
+      // nativo guarda 16px e o texto visível segue os botões.
       expect(await box(select), name).toEqual([height, 16]);
       expect(
         (await box(select.locator("xpath=preceding-sibling::span")))[1],
-      ).toBe(13);
+      ).toBe(type);
     }
     // Rótulo e campo na mesma linha.
     expect((await box(panel.locator(".filter-panel-row").first()))[0]).toBe(
@@ -234,7 +236,7 @@ for (const screen of ["atletas", "equipes", "jogadores da equipe"] as const)
     );
     expect(await box(panel.getByRole("textbox", { name: "Valor" }))).toEqual([
       height,
-      mobile ? 16 : 13,
+      mobile ? 16 : type,
     ]);
     await addFilterCondition(page, /^PTS ·/, ">=", "0");
     const [chipHeight, chipFont] = await box(
