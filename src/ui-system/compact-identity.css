@@ -6,13 +6,14 @@
  * Loaded last by each public entry point.
  */
 :root {
-  /* Sized for the compact table type (compact-tables.css): ~14 characters on phones. */
-  --bb-identity-width: 11.25rem;
+  /* Sized for the compact table type (compact-tables.css): most full names fit
+     on desktop; ~18 characters on phones, keeping PP% on a 390px screen. */
+  --bb-identity-width: 15rem;
   --bb-team-width: 8.25rem;
 }
 @media (max-width: 600px) {
   :root {
-    --bb-identity-width: 7.25rem;
+    --bb-identity-width: 9rem;
     --bb-team-width: 6.25rem;
   }
 }

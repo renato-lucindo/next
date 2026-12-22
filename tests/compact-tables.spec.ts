@@ -137,3 +137,18 @@ test('posição aparece como "Pos", centralizada, nas tabelas', async ({
     page.getByRole("table", { name: "Estatísticas das equipes", exact: true }),
   );
 });
+
+// Com o espaço liberado, o nome do atleta mostra mais letras (22/12/2026).
+test("coluna do atleta comporta nomes maiores", async ({ page }) => {
+  const players = await statisticsBrowserFixture(page);
+  await page.goto(players.url);
+  const cell = page
+    .getByRole("table", { name: "Estatísticas dos atletas", exact: true })
+    .locator("tbody .statistics-player, tbody .reference-player")
+    .first();
+  await expect(cell).toBeVisible();
+  const mobile = page.viewportSize()!.width <= 600;
+  expect((await cell.boundingBox())!.width).toBeGreaterThanOrEqual(
+    mobile ? 143 : 239,
+  );
+});
