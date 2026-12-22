@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
+import { positions } from "../text-import/contract";
 import type { Person } from "./contract";
 export function PersonFields({
   person,
@@ -23,6 +24,7 @@ export function PersonFields({
 }) {
   const patch = (value: Partial<Person>) => change({ ...person, ...value });
   const birthDate = person.athlete?.birthDate;
+  const positionListId = useId();
   return (
     <div className="person-fields-grid">
       <label className="person-name-field">
@@ -168,10 +170,18 @@ export function PersonFields({
             <input
               name={key}
               autoComplete="off"
+              list={key === "position" ? positionListId : undefined}
               maxLength={max}
               value={person[key] ?? ""}
               onChange={(e) => patch({ [key]: e.target.value || null })}
             />
+            {key === "position" && (
+              <datalist id={positionListId}>
+                {positions.map((p) => (
+                  <option key={p} value={p} />
+                ))}
+              </datalist>
+            )}
           </label>
         ))}
         {(

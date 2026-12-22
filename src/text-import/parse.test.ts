@@ -99,7 +99,7 @@ describe("single roster text interpretation", () => {
     });
     expect(result.rows[2].data).toMatchObject({
       nickname: "MJ",
-      positions: ["Ala Armador"],
+      positions: ["Ala-armador"],
       birthYear: 2000,
     });
     expect(result.rows[3].data).toMatchObject({ heightCm: 180, weightKg: 75 });
@@ -136,12 +136,12 @@ describe("single roster text interpretation", () => {
     });
     expect(r.rows[1].data).toMatchObject({
       name: "Ana-Maria",
-      positions: ["Armador", "Ala Armador"],
+      positions: ["Armador", "Ala-armador"],
       weightKg: 75.5,
     });
     expect(r.rows[2].data).toMatchObject({
       jersey: "00",
-      positions: ["Ala Pivô", "Pivô"],
+      positions: ["Ala-pivô", "Pivô"],
     });
     expect(r.rows[3].data.jersey).toBe("0");
     expect(r.rows.flatMap((r) => r.issues)).toEqual([]);

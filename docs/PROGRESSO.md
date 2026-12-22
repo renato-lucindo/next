@@ -2,6 +2,12 @@
 
 Atualizado em 22/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
 
+## Regulamento e grafia das posições — 22/12/2026
+
+- **Estrutura livre**: **Salvar rascunho privado** recusava qualquer estrutura com confrontos, por uma variável ambígua em `private.valid_regulation_draft`. O banco também passa a aceitar a classificação geral entre grupos (`qualificationPools`), que o site já validava.
+- Posições com grafia única: **Ala-armador** e **Ala-pivô**, na importação e como sugestão no campo **Posição** do cadastro. As formas antigas continuam aceitas em revisões já gravadas.
+- Migration `20261222131801_regulation_rules_and_positions` aplicada em `nizmasjddyrhmevvfviz` (funções conferidas por hash contra o arquivo). Teste de paridade em `src/regulation/qualification-draft-database.test.ts`.
+
 ## Capitão com 5 faltas como técnico — 22/12/2026
 
 - O capitão com 5 faltas não joga mais, porém continua ou assume como técnico (FIBA 2024, arts. 7.9 e 40.2). Antes a súmula v2 exigia outro sucessor. D e GD seguem impedindo.

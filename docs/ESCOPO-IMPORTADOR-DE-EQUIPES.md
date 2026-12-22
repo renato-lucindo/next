@@ -66,9 +66,9 @@ As posições devem ser convertidas para termos padronizados em português:
 | Códigos ou termos reconhecidos | Posição |
 |---|---|
 | `1`, `PG`, `Point Guard` | Armador |
-| `2`, `SG`, `Shooting Guard` | Ala Armador |
+| `2`, `SG`, `Shooting Guard` | Ala-armador |
 | `3`, `SF`, `Small Forward` | Ala |
-| `4`, `PF`, `Power Forward` | Ala Pivô |
+| `4`, `PF`, `Power Forward` | Ala-pivô |
 | `5`, `C`, `Center` | Pivô |
 
 Também são aceitos os próprios termos em português. Combinações como `PG/SF` e `1-2` representam duas posições. O hífen dentro de `1-2` não deve quebrar essa informação em campos independentes.
