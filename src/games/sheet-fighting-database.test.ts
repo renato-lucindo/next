@@ -67,15 +67,19 @@ it("PostgreSQL agrees with the engine on fights, bench penalties and successions
     let accepted = 0,
       refused = 0,
       fights = 0,
-      late = 0;
+      late = 0,
+      excludedCoach = 0;
     for (let game = 0; game < 60; game++) {
       let d = fixture(game % 3 !== 0);
       for (let step = 0; step < 28; step++) {
-        // Every other game starts with an athlete reaching the fifth foul.
-        const opening = game % 2 === 0 && step < 5;
+        // Many games start with an athlete reaching the fifth foul: the captain
+        // when acting as coach.
+        const opening = (game % 2 === 0 || game % 3 === 0) && step < 5;
         const side = opening ? "home" : pick(["home", "home", "away"] as const);
         const target = opening
-          ? "1"
+          ? game % 3 === 0
+            ? "0"
+            : "1"
           : pick(["0", "1", "1", "2", "3", "5", "C", "AT"]);
         const code = opening
           ? "P"
@@ -134,6 +138,13 @@ it("PostgreSQL agrees with the engine on fights, bench penalties and successions
         )
           ? 1
           : 0;
+        const acting = ts.teams.home.activeCoachId;
+        if (
+          ts.players.some(
+            (p) => p.actorId === acting && p.status === "excluded",
+          )
+        )
+          excludedCoach++;
         for (const s of ["home", "away"] as const)
           for (const key of [
             "points",
@@ -169,6 +180,7 @@ it("PostgreSQL agrees with the engine on fights, bench penalties and successions
     expect(refused).toBeGreaterThan(50);
     expect(fights).toBeGreaterThan(40);
     expect(late).toBeGreaterThan(0);
+    expect(excludedCoach).toBeGreaterThan(10);
   } finally {
     await db.close();
   }

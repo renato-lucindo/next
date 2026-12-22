@@ -314,9 +314,9 @@ export function ProfilePublicationPanel(p: Props) {
       {view && (
         <>
           <p>
-            Confira os dados salvos que aparecerão na página do atleta.
-            Alterações no cadastro têm confirmação própria para atualizar o
-            perfil público.
+            Confira os dados salvos que aparecerão na página do atleta. Depois
+            da primeira publicação, salvar alterações em Editar pessoa já
+            atualiza a página.
           </p>
           {view.state.sourceChanged && (
             <p>

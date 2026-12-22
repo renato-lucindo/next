@@ -8,6 +8,11 @@ Atualizado em 22/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-3
 - Posições com grafia única: **Ala-armador** e **Ala-pivô**, na importação e como sugestão no campo **Posição** do cadastro. As formas antigas continuam aceitas em revisões já gravadas.
 - Migration `20261222131801_regulation_rules_and_positions` aplicada em `nizmasjddyrhmevvfviz` (funções conferidas por hash contra o arquivo). Teste de paridade em `src/regulation/qualification-draft-database.test.ts`.
 
+## Capitão com 5 faltas como técnico — 22/12/2026
+
+- O capitão com 5 faltas não joga mais, porém continua ou assume como técnico (FIBA 2024, arts. 7.9 e 40.2). Antes a súmula v2 exigia outro sucessor. D e GD seguem impedindo.
+- Migration `20261222125104_sheet_excluded_captain_coach` aplicada (`compute_sheet_facts_v2`), com paridade SQL × TypeScript. Nenhuma súmula gravada tinha esse caso.
+
 ## Altura e peso decimais e ano de nascimento no perfil — 22/12/2026
 
 - O perfil público passa a aceitar altura e peso com casa decimal, como o cadastro já aceitava (antes o perfil ficava sem revisão nem publicação).
@@ -20,6 +25,12 @@ Atualizado em 22/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-3
 - D comum passou a ser aceita após a 5ª falta, com B2 ligado. O B2 da D do assistente também passa a contar para GD (nenhuma súmula gravada tinha D de assistente em 22/12).
 - PDF: casas com F, DF/D2F depois da última casa, B2 ligado do técnico, GD após a falta que completou o limite e D de reserva que não entrou.
 - [PR #116](https://github.com/renato-lucindo/next/pull/116). Migration `20261222115928_sheet_fighting_fouls` aplicada (as 53 súmulas gravadas mantêm os mesmos fatos) (`compute_sheet_facts_v2` e `public_game_period_detail`), com teste de paridade SQL × TypeScript em `src/games/sheet-fighting-database.test.ts`. A página pública anterior não reconhece os códigos: publicar o `preview` antes do primeiro jogo com F.
+
+## Ficha pública acompanha o cadastro — 22/12/2026
+
+- Foi decidido que salvar o cadastro de atleta com ficha já publicada atualiza a ficha no site sem perguntar (`publishOnSave` em `src/people/workspace.tsx`). A prévia **Publicar os dados do perfil?** continua só na primeira publicação. Falha na atualização mantém o cadastro salvo e oferece **Retomar publicação**.
+- **Salvar pessoa** sem mudanças também atualiza a ficha publicada que ficou diferente do cadastro. A importação por texto não atualiza a ficha sozinha: ela é acertada no próximo salvamento da pessoa.
+- Sem migration. O merge publica o `admin`; `preview` preservado.
 
 ## Cadastro, edição e inscrição de atletas — 22/12/2026
 

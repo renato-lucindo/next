@@ -1613,23 +1613,26 @@ test("ficha manual só publica após o vínculo e retoma o mesmo recibo", async 
     .getByRole("button", { name: "Editar pessoa Ana Ficha", exact: true })
     .click();
   await page.getByLabel("Altura (cm)", { exact: true }).fill("190");
-  await savePersonOnly(page);
+  await page
+    .getByRole("button", { name: "Salvar pessoa", exact: true })
+    .click();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Cadastro salvo e ficha atualizada no site." }),
+  ).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  expect([...f.published.values()][0].person.heightCm).toBe(188);
+  expect([...f.published.values()][0].person.heightCm).toBe(190);
   expect([...f.persons.values()][0].heightCm).toBe(190);
 
   await page
     .getByRole("button", { name: "Editar pessoa Ana Ficha", exact: true })
     .click();
   await page.getByLabel("Altura (cm)", { exact: true }).fill("191");
+  f.failProfile(409);
   await page
     .getByRole("button", { name: "Salvar pessoa", exact: true })
     .click();
-  const publish = review.getByRole("button", { name: "Salvar e publicar" });
-  await expect(publish).toBeEnabled();
-  await review.getByLabel("Motivo da revisão").fill("Altura conferida");
-  f.failProfile(409);
-  await publish.click();
   await expect(
     page.getByText("Cadastro salvo. Publicação pendente", { exact: true }),
   ).toBeVisible();
@@ -1640,7 +1643,7 @@ test("ficha manual só publica após o vínculo e retoma o mesmo recibo", async 
   await expect(
     page.getByRole("region", { name: "Dados públicos do perfil" }),
   ).toContainText("191");
-  expect([...f.published.values()][0].person.heightCm).toBe(188);
+  expect([...f.published.values()][0].person.heightCm).toBe(190);
 });
 
 test("lote retoma o mesmo recibo e separa cadastro que mudou", async ({
@@ -1752,7 +1755,7 @@ test("recusa da camisa mantém a publicação escolhida no novo cadastro", async
   expect(f.published.size).toBe(1);
 });
 
-test("salvar sem mudanças oferece a publicação que ficou pendente", async ({
+test("salvar sem mudanças atualiza a ficha publicada que ficou para trás", async ({
   page,
 }) => {
   const f = await fixture(page);
@@ -1768,34 +1771,28 @@ test("salvar sem mudanças oferece a publicação que ficou pendente", async ({
   await page
     .getByRole("button", { name: "Salvar pessoa", exact: true })
     .click();
-  const review = page.getByRole("dialog", {
-    name: "Publicar os dados do perfil?",
-  });
-  await review.getByRole("button", { name: "Salvar e publicar" }).click();
+  await page.getByRole("button", { name: "Salvar e publicar" }).click();
   await expect(
     page.getByRole("status").filter({ hasText: "Perfil publicado." }),
   ).toBeVisible();
+  const card = [...f.published.values()][0];
+  card.person = { ...card.person, nickname: "antigo" };
+  const attempts = f.attempts.length;
   const edit = page.getByRole("button", {
     name: "Editar pessoa Ana Ficha",
     exact: true,
   });
   await edit.click();
-  await page.getByLabel("Apelido", { exact: true }).fill("Aninha");
-  await savePersonOnly(page);
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  expect([...f.published.values()][0].person.nickname).toBe("teste");
-
-  await edit.click();
   await page
     .getByRole("button", { name: "Salvar pessoa", exact: true })
     .click();
-  await expect(review).toContainText("Aninha");
-  const attempts = f.attempts.length;
-  await review.getByRole("button", { name: "Salvar e publicar" }).click();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Cadastro salvo e ficha atualizada no site." }),
+  ).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect
-    .poll(() => [...f.published.values()][0].person.nickname)
-    .toBe("Aninha");
+  expect([...f.published.values()][0].person.nickname).toBe("teste");
   expect(f.attempts).toHaveLength(attempts);
 
   await edit.click();
@@ -1804,6 +1801,59 @@ test("salvar sem mudanças oferece a publicação que ficou pendente", async ({
     .click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByText("Pessoa salva.", { exact: true })).toBeVisible();
+  expect(f.profileAttempts).toHaveLength(2);
+
+  const stale = [...f.published.values()][0];
+  stale.person = { ...stale.person, nickname: "antigo" };
+  await edit.click();
+  await page.getByLabel(/Registro federativo/).fill("123456");
+  await page
+    .getByRole("button", { name: "Salvar pessoa", exact: true })
+    .click();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Cadastro salvo e ficha atualizada no site." }),
+  ).toBeVisible();
+  expect([...f.published.values()][0].person.nickname).toBe("teste");
+  expect(f.attempts).toHaveLength(attempts + 1);
+});
+
+test("editar atleta sem ficha publicada pergunta e aceita só salvar", async ({
+  page,
+}) => {
+  const f = await fixture(page);
+  await open(page);
+  await newAthlete(page, "Ana Ficha", "1");
+  const edit = page.getByRole("button", {
+    name: "Editar pessoa Ana Ficha",
+    exact: true,
+  });
+  await edit.click();
+  await page.getByLabel("Altura (cm)", { exact: true }).fill("180");
+  await savePersonOnly(page);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(f.profileAttempts).toHaveLength(0);
+  expect([...f.persons.values()][0].heightCm).toBe(180);
+
+  await page.route(/\/api\/people\/[^/]+\/profile$/, (route) =>
+    route.fulfill({ status: 503, json: { error: { message: "Fora do ar." } } }),
+  );
+  await edit.click();
+  await page.getByLabel("Altura (cm)", { exact: true }).fill("181");
+  await page
+    .getByRole("button", { name: "Salvar pessoa", exact: true })
+    .click();
+  const review = page.getByRole("dialog", {
+    name: "Publicar os dados do perfil?",
+  });
+  await expect(review).toContainText("Publicação indisponível");
+  await expect(
+    review.getByRole("button", { name: "Salvar e publicar" }),
+  ).toBeDisabled();
+  await review.getByRole("button", { name: "Só salvar" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect([...f.persons.values()][0].heightCm).toBe(181);
 });
 
 test("diálogo nomeia a ação e a busca avisa quem já está no elenco", async ({
