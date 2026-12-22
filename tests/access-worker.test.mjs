@@ -1184,6 +1184,13 @@ async function fixture(options = {}) {
         }
         if (url.pathname === "/rest/v1/rpc/get_game")
           return Response.json(null);
+        if (url.pathname === "/rest/v1/rpc/get_game_sheet_print") {
+          assert.equal(
+            request.headers.get("authorization"),
+            "Bearer fixture-access",
+          );
+          return Response.json(options.sheetPrint ?? null);
+        }
         if (url.pathname === "/rest/v1/rpc/get_game_sheet")
           return Response.json(null);
         if (url.pathname === "/rest/v1/rpc/get_game_sheet_preparation") {
@@ -2055,6 +2062,85 @@ test("sheet routes authorize and validate domain, path correlation, origin and l
     assert.equal(
       f.calls.filter((c) => c === "/rest/v1/rpc/save_game_sheet").length,
       1,
+    );
+  } finally {
+    await f.mf.dispose();
+  }
+});
+
+test("scoresheet PDF opens inline in its own tab and explains failures in plain text", async () => {
+  const staffIds = {
+    captainRosterEntryId: null,
+    coachStaffEntryId: null,
+    assistantStaffEntryId: null,
+  };
+  const staff = { captain: null, coach: null, assistant: null };
+  const f = await fixture({
+    sheetPrint: {
+      gameId: id,
+      organizer: null,
+      championship: "Copa Teste",
+      seasonYear: 2026,
+      dispute: { gender: "feminino", category: "Sub-17", division: null },
+      game: {
+        date: "2026-10-22",
+        time: null,
+        venue: null,
+        number: null,
+        startedAt: null,
+        endedAt: null,
+      },
+      home: { name: "Mandante" },
+      away: { name: "Visitante" },
+      sheet: {
+        gameId: id,
+        gameVersion: 1,
+        version: 1,
+        savedAt: "2026-11-09T18:09:08.748191+00:00",
+        confirmed: false,
+        document: {
+          rulesVersion: "FIBA_2024",
+          periods: 4,
+          participants: [],
+          staff: { home: staffIds, away: staffIds },
+          events: [],
+        },
+        participants: [],
+        staff: { home: staff, away: staff },
+      },
+      federationRegistrations: {},
+      officials: {},
+    },
+  });
+  try {
+    const url = `${origin}/api/games/${id}/sheet.pdf`;
+    const tab = { "sec-fetch-dest": "document" };
+    const denied = await f.mf.dispatchFetch(url, { headers: tab });
+    assert.equal(denied.status, 401);
+    assert.equal(
+      denied.headers.get("content-type"),
+      "text/plain; charset=utf-8",
+    );
+    assert.equal(
+      await denied.text(),
+      "Entre para acessar a área administrativa.",
+    );
+    const api = await f.mf.dispatchFetch(url);
+    assert.equal(api.status, 401);
+    assert.equal((await api.json()).error.code, "invalid_session");
+    const cookie = (await f.login()).headers.get("set-cookie").split(";", 1)[0];
+    const pdf = await f.mf.dispatchFetch(url, { headers: { ...tab, cookie } });
+    assert.equal(pdf.status, 200, await pdf.clone().text());
+    assert.equal(pdf.headers.get("content-type"), "application/pdf");
+    assert.equal(
+      pdf.headers.get("content-disposition"),
+      'inline; filename="sumula-2026-10-22-mandante-x-visitante.pdf"',
+    );
+    assert.equal(
+      Buffer.from(await pdf.arrayBuffer())
+        .subarray(0, 5)
+        .toString(),
+      "%PDF-",
     );
   } finally {
     await f.mf.dispose();
