@@ -237,7 +237,3 @@
   list-style: none;
   overflow-wrap: anywhere;
 }
-.profile-review-reason {
-  display: grid;
-  gap: 0.25rem;
-}

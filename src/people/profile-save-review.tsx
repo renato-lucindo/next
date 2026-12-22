@@ -1,9 +1,6 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { AdminDialog } from "../competition/admin-dialog";
-import {
-  confirmPlayerProfileSchema,
-  type PlayerProfileMetadata,
-} from "../player-profile/contract";
+import type { PlayerProfileMetadata } from "../player-profile/contract";
 import {
   profileCardLines,
   profileDraftAge,
@@ -20,25 +17,14 @@ export function ProfileSaveReview({
   publicationVersion: number | null;
   busy: boolean;
   onClose: () => void;
-  onSave: (reason: string | null) => void;
+  onSave: (publish: boolean) => void;
 }) {
   const onlySave = useRef<HTMLButtonElement>(null);
-  const [reason, setReason] = useState("");
   const { metadata, date } = draft;
   const lines = profileCardLines(
     metadata,
     profileDraftAge(metadata.publicBirthYear, date),
   );
-  const ready =
-    publicationVersion !== null &&
-    confirmPlayerProfileSchema.safeParse({
-      commandId: metadata.id,
-      personId: metadata.id,
-      expectedPersonVersion: 1,
-      expectedPublicationVersion: publicationVersion,
-      reason,
-      acknowledgeImpact: true,
-    }).success;
   return (
     <AdminDialog
       title="Publicar os dados do perfil?"
@@ -54,14 +40,14 @@ export function ProfileSaveReview({
             type="button"
             className="secondary"
             disabled={busy}
-            onClick={() => onSave(null)}
+            onClick={() => onSave(false)}
           >
             Só salvar
           </button>
           <button
             type="button"
-            disabled={busy || !ready}
-            onClick={() => onSave(reason)}
+            disabled={busy || publicationVersion === null}
+            onClick={() => onSave(true)}
           >
             Salvar e publicar
           </button>
@@ -80,22 +66,7 @@ export function ProfileSaveReview({
         </ul>
       )}
       {publicationVersion === null && (
-        <p role="status">
-          {busy
-            ? "Consultando a publicação atual…"
-            : "Publicação indisponível. Você pode só salvar."}
-        </p>
-      )}
-      {publicationVersion !== null && publicationVersion > 0 && (
-        <label className="profile-review-reason">
-          Motivo da revisão
-          <textarea
-            value={reason}
-            maxLength={2000}
-            placeholder="Opcional"
-            onChange={(e) => setReason(e.target.value)}
-          />
-        </label>
+        <p role="status">Publicação indisponível. Você pode só salvar.</p>
       )}
     </AdminDialog>
   );
