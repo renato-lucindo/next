@@ -109,8 +109,16 @@
   :is(.team-cell, .player-team-mobile)
   .player-jersey {
   flex: none;
-  min-width: 1.75rem;
+  min-width: 0;
   margin: 0 0.25rem 0 0;
+}
+/* In its own column the numbers share a width, so team names line up. */
+.public-site.statistics-public
+  .reference-explorer
+  .statistics-table
+  .team-cell
+  .player-jersey {
+  min-width: 1.75rem;
 }
 .public-site.statistics-public
   .reference-explorer
@@ -201,6 +209,6 @@
   .reference-explorer
   .statistics-table-scoresheet
   :is(td.team-name, .team-column-header) {
-  width: calc(var(--bb-team-width) + 2rem);
-  max-width: calc(var(--bb-team-width) + 2rem);
+  width: calc(var(--bb-team-width) + 2.5rem);
+  max-width: calc(var(--bb-team-width) + 2.5rem);
 }

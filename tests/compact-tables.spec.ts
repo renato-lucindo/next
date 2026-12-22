@@ -198,9 +198,10 @@ test("camisa aparece antes do nome da equipe, não junto do atleta", async ({
   );
   await expect(team.locator(".player-jersey")).toHaveText(/^(#|—)/);
   await expect(team).toHaveText(/^(#[\d /]+|—)\s*\D/);
-  // A camisa não corta o nome da equipe.
-  const cut = await team
-    .locator(".team-label")
-    .evaluate((e) => e.scrollWidth - e.clientWidth);
+  // A camisa não corta um nome de equipe longo (o maior dos dados reais).
+  const cut = await team.locator(".team-label").evaluate((e) => {
+    e.textContent = "Saldanha da Gama";
+    return e.scrollWidth - e.clientWidth;
+  });
   expect(cut).toBeLessThanOrEqual(0);
 });
