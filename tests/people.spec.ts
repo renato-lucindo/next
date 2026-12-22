@@ -1802,6 +1802,21 @@ test("salvar sem mudanças atualiza a ficha publicada que ficou para trás", asy
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByText("Pessoa salva.", { exact: true })).toBeVisible();
   expect(f.profileAttempts).toHaveLength(2);
+
+  const stale = [...f.published.values()][0];
+  stale.person = { ...stale.person, nickname: "antigo" };
+  await edit.click();
+  await page.getByLabel(/Registro federativo/).fill("123456");
+  await page
+    .getByRole("button", { name: "Salvar pessoa", exact: true })
+    .click();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Cadastro salvo e ficha atualizada no site." }),
+  ).toBeVisible();
+  expect([...f.published.values()][0].person.nickname).toBe("teste");
+  expect(f.attempts).toHaveLength(attempts + 1);
 });
 
 test("editar atleta sem ficha publicada pergunta e aceita só salvar", async ({

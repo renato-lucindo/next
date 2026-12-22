@@ -691,6 +691,7 @@ export function MembersWorkspace({
   async function openPendingReview(
     person: SavePerson["person"],
     source: string,
+    ask: boolean,
   ) {
     setBusy(true);
     setError("");
@@ -712,13 +713,14 @@ export function MembersWorkspace({
         publishOnSave(source, current.metadata, state.version);
         return false;
       }
+      if (!ask) return false;
       setProfileReview({
         draft: { ...current, date: draftProfile(person).date },
         publicationVersion: state.version,
       });
       return true;
     } catch (failure) {
-      // Nothing was edited: an unavailable profile must not block closing.
+      // The card itself was not edited: its state must not block saving.
       if (!isSessionFailure(failure)) return false;
       report(failure);
       return true;
@@ -766,12 +768,14 @@ export function MembersWorkspace({
       if (
         editor.target === "none" &&
         editor.originalAthlete &&
-        !dirty &&
-        !editor.needsPersonSave &&
         profileChoice.current?.source !== source &&
         !uncertain &&
         !partialSaved &&
-        (await openPendingReview(person, source))
+        (await openPendingReview(
+          person,
+          source,
+          !dirty && !editor.needsPersonSave,
+        ))
       )
         return;
     }
