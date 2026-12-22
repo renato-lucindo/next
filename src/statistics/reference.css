@@ -757,9 +757,6 @@
 }
 
 .public-site.statistics-public .reference-explorer .statistics-table-wrap {
-  max-height: 70vh;
-  /* Altura inteira: a sobra de uma fração de pixel prende o toque na tabela e a página não rola. */
-  max-height: round(down, 70vh, 1px);
   border: 1px solid var(--line);
   border-radius: 0;
   background: var(--paper);
@@ -1279,7 +1276,9 @@
   height: 1px;
 }
 .public-site.statistics-public .statistics-table-wrap {
-  overflow: auto;
+  /* Rolagem interna só para os lados; na vertical a tabela segue a página. */
+  overflow-x: auto;
+  overflow-y: hidden;
   max-width: 100%;
 }
 .public-site.statistics-public
@@ -1519,11 +1518,6 @@
   }
   .public-site.statistics-public .resource-state {
     padding: 1.75rem 1.125rem;
-  }
-  .public-site.statistics-public .reference-explorer .statistics-table-wrap {
-    max-height: 70vh;
-    /* Altura inteira: a sobra de uma fração de pixel prende o toque na tabela e a página não rola. */
-    max-height: round(down, 70vh, 1px);
   }
 }
 
@@ -1838,7 +1832,7 @@
 .public-site.statistics-public
   [data-source-component="ScoresheetStatisticsTable"]
   :is(.statistics-table-wrap, .scrollable-table-top) {
-  /* Sem elástico na horizontal; na vertical, o fim da tabela passa a rolagem para a página. */
+  /* Sem elástico na horizontal; a vertical é da página. */
   overscroll-behavior: none auto;
 }
 

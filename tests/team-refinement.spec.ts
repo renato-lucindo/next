@@ -124,7 +124,7 @@ test("Equipes: largura intrínseca, sticky, barra superior e bordas", async ({
               b.parentElement!.getBoundingClientRect().right) /
               2,
         ),
-        maxHeight: parseFloat(getComputedStyle(r).maxHeight),
+        innerY: r.scrollHeight - r.clientHeight,
         // WebKit devolve só o primeiro eixo na forma abreviada.
         overscroll: [
           getComputedStyle(r).overscrollBehaviorX,
@@ -136,9 +136,7 @@ test("Equipes: largura intrínseca, sticky, barra superior e bordas", async ({
         ),
       };
     });
-    expect(geometry.maxHeight).toBe(
-      Math.floor((width > 1050 ? 768 : 844) * 0.7),
-    );
+    expect(geometry.innerY).toBe(0);
     // Primeira célula é a posição: coluna estreita, como na tabela de atletas
     // (solicitado em 22/12/2026).
     expect(geometry.padding).toBe(width > 600 ? 7.5 : 4);
@@ -155,19 +153,20 @@ test("Equipes: largura intrínseca, sticky, barra superior e bordas", async ({
       });
   }
   await region.evaluate((el) => {
-    el.scrollTop = 300;
     el.scrollLeft = 200;
+    scrollTo(0, el.getBoundingClientRect().top + scrollY + 200);
   });
-  await expect
-    .poll(() => region.evaluate((el) => el.scrollTop))
-    .toBeGreaterThan(0);
+  const pinned = page.locator(".pinned-table-head-box");
+  await expect(pinned).toHaveCount(1);
   const sticky = await table.evaluate((el) => {
     const r = el.closest(".statistics-table-wrap")!.getBoundingClientRect(),
-      p = el.querySelector("thead th")!.getBoundingClientRect(),
+      p = document
+        .querySelector(".pinned-table-head-box")!
+        .getBoundingClientRect(),
       name = el.querySelector('tbody th[scope="row"]')!.getBoundingClientRect();
-    return { top: p.top - r.top, left: name.left - r.left };
+    return { top: p.top, left: name.left - r.left };
   });
-  expect(Math.abs(sticky.top)).toBeLessThanOrEqual(2);
+  expect(sticky.top).toBe(0);
   expect(Math.abs(sticky.left)).toBeLessThanOrEqual(2);
   const top = page.locator(".team-list-explorer .scrollable-table-top");
   await expect
@@ -250,7 +249,6 @@ test("Equipes: consulta explícita e retorno do perfil conservam seleção e rol
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await region.evaluate((el) => {
-    el.scrollTop = 120;
     el.scrollLeft = 200;
   });
   await table.getByRole("link", { name: "Inscrição 20", exact: true }).click();

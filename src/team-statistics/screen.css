@@ -341,11 +341,6 @@
   min-width: 0;
   max-width: 100%;
 }
-.team-list-page .team-list-explorer .statistics-table-wrap {
-  max-height: 70vh;
-  /* Altura inteira: a sobra de uma fração de pixel prende o toque na tabela e a página não rola. */
-  max-height: round(down, 70vh, 1px);
-}
 .team-list-page .team-list-explorer .statistics-table th[scope="row"] > a {
   font-weight: 400;
   color: inherit;
@@ -374,7 +369,7 @@
 .team-list-page
   .team-list-explorer[data-scoresheet]
   :is(.statistics-table-wrap, .scrollable-table-top) {
-  /* Sem elástico na horizontal; na vertical, o fim da tabela passa a rolagem para a página. */
+  /* Sem elástico na horizontal; a vertical é da página. */
   overscroll-behavior: none auto;
 }
 .team-list-page .team-list-explorer[data-scoresheet] .statistics-table {

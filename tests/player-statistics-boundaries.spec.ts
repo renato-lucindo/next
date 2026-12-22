@@ -19,12 +19,11 @@ for (const width of [320, 390]) {
     const dimensions = await region.evaluate((el) => ({
       x: el.scrollWidth - el.clientWidth,
       y: el.scrollHeight - el.clientHeight,
-      height: el.clientHeight,
     }));
     expect(dimensions.x).toBeGreaterThan(60);
-    expect(dimensions.y).toBeGreaterThan(100);
-    expect(dimensions.height).toBeLessThanOrEqual(844 * 0.7);
-    await region.evaluate((el) => el.scrollTo(60, 100));
+    // Por dentro a tabela só rola para os lados; a vertical é da página.
+    expect(dimensions.y).toBe(0);
+    await region.evaluate((el) => el.scrollTo(60, 0));
     await expect
       .poll(() => top.evaluate((el) => el.scrollLeft))
       .toBeCloseTo(60, 0);
@@ -32,58 +31,40 @@ for (const width of [320, 390]) {
     await expect
       .poll(() => region.evaluate((el) => el.scrollLeft))
       .toBeCloseTo(30, 0);
-    for (const [x, y, dx, dy] of [
-      [0, 0, -1200, -1200],
-      [dimensions.x, 0, 1200, -1200],
-      [dimensions.x, dimensions.y, 1200, 1200],
-      [0, dimensions.y, -1200, 1200],
-    ]) {
-      await region.evaluate((el, p) => el.scrollTo(p.x, p.y), { x, y });
-      const box = (await region.boundingBox())!;
-      await page.mouse.move(box.x + box.width - 35, box.y + box.height / 2);
-      await page.mouse.wheel(dx, dy);
-      await expect
-        .poll(() =>
-          region.evaluate((el) => ({ x: el.scrollLeft, y: el.scrollTop })),
-        )
-        .toEqual({ x, y });
+    for (const x of [0, dimensions.x]) {
+      await region.evaluate((el, left) => {
+        el.scrollTo(left, 0);
+        scrollTo(0, el.getBoundingClientRect().top + scrollY + 200);
+      }, x);
+      const pinned = page.locator(".pinned-table-head-box");
+      await expect(pinned).toHaveCount(1);
       await expect
         .poll(() => top.evaluate((el) => el.scrollLeft))
         .toBeCloseTo(x, 0);
+      await expect
+        .poll(() => pinned.evaluate((el) => el.scrollLeft))
+        .toBeCloseTo(x, 0);
       const geometry = await region.evaluate((el) => {
-        const header = el.querySelector<HTMLElement>(
-          "thead .statistics-player",
-        )!;
-        const row = [...el.querySelectorAll("tbody .statistics-player")].find(
-          (c) => {
-            const r = c.getBoundingClientRect();
-            return (
-              r.top >= el.getBoundingClientRect().top + 40 &&
-              r.bottom < el.getBoundingClientRect().bottom
-            );
-          },
-        )!;
+        const copy = document.querySelector(".pinned-table-head-box")!;
+        const cells = (root: Element) =>
+          [...root.querySelectorAll("thead th")].map((cell) =>
+            cell.getBoundingClientRect(),
+          );
+        const own = cells(el);
         return {
-          positionTop: el
-            .querySelector("thead .statistics-position")!
-            .getBoundingClientRect().top,
-          headerLeft: header.getBoundingClientRect().left,
-          rowLeft: row.getBoundingClientRect().left,
-          headerTop: header.getBoundingClientRect().top,
-          viewportTop: el.getBoundingClientRect().top,
+          top: copy.getBoundingClientRect().top,
+          shift: Math.max(
+            ...cells(copy).flatMap((cell, index) => [
+              Math.abs(cell.left - own[index]!.left),
+              Math.abs(cell.right - own[index]!.right),
+            ]),
+          ),
           overflow: document.documentElement.scrollWidth > innerWidth,
         };
       });
-      expect(
-        Math.abs(geometry.headerLeft - geometry.rowLeft),
-      ).toBeLessThanOrEqual(1);
-      expect(
-        Math.abs(geometry.headerTop - geometry.viewportTop),
-      ).toBeLessThanOrEqual(2);
+      expect(geometry.top).toBe(0);
+      expect(geometry.shift).toBeLessThanOrEqual(1);
       expect(geometry.overflow).toBe(false);
-      expect(
-        Math.abs(geometry.positionTop - geometry.viewportTop),
-      ).toBeLessThanOrEqual(2);
     }
     await page.screenshot({
       path: `.preview-artifacts/bordas-${width}-${info.project.name}.png`,

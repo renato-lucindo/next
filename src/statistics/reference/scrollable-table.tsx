@@ -1,5 +1,7 @@
 // Fonte: docs/design/prototipos/estatisticas/react-prototype/upstream/scrollable-table.tsx
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { pinTableHead } from "../../ui-system/pinned-table-head";
+import "../../ui-system/pinned-table-head.css";
 
 export function ScrollableTable({
   children,
@@ -10,6 +12,7 @@ export function ScrollableTable({
 }) {
   const topRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLElement>(null);
+  const pinRef = useRef<HTMLDivElement>(null);
   const syncing = useRef(false);
   const [scrollWidth, setScrollWidth] = useState(0);
   const [edges, setEdges] = useState({ left: false, right: false });
@@ -66,6 +69,11 @@ export function ScrollableTable({
     };
   }, []);
 
+  useEffect(() => {
+    if (viewportRef.current && pinRef.current)
+      return pinTableHead(viewportRef.current, pinRef.current);
+  }, []);
+
   return (
     <div
       className="scrollable-table"
@@ -80,6 +88,7 @@ export function ScrollableTable({
       >
         <div style={{ width: scrollWidth }} />
       </div>
+      <div aria-hidden="true" className="pinned-table-head" ref={pinRef} />
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: overflow regions must be keyboard-focusable */}
       <section
         aria-label={label}

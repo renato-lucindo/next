@@ -2,11 +2,11 @@
 
 Atualizado em 22/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
 
-## Rolagem das tabelas no celular — 22/12/2026
+## Rolagem das tabelas — 22/12/2026
 
-- Ao chegar no topo ou no fim da tabela de atletas e de equipes, o toque continua a rolagem da página, e a paginação fica ao alcance sem tocar fora da tabela.
-- Duas causas: `overscroll-behavior: none` na vertical e altura máxima fracionada (70vh), que deixava uma sobra de menos de um pixel e prendia o toque. O elástico na horizontal continua bloqueado.
-- Teste com toque real em `tests/player-statistics-refinement.spec.ts`.
+- As tabelas públicas rolam por dentro só para os lados; na vertical seguem a página. A altura máxima de 70vh saiu. Substitui o ajuste da PR #125, do mesmo dia.
+- O cabeçalho das colunas fica preso ao topo da tela enquanto a tabela passa (`src/ui-system/pinned-table-head.ts`): acompanha a rolagem lateral e ordena como o original.
+- Testes com toque real em `tests/player-statistics-refinement.spec.ts` e de alinhamento em `tests/player-statistics-boundaries.spec.ts`.
 
 ## Caminho do admin até o site: 10 correções — 22/12/2026
 

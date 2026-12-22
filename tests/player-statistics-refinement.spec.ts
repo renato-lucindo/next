@@ -134,7 +134,7 @@ test("bordas: tabela e barra superior contêm o elástico só na horizontal", as
   ]);
 });
 
-test("bordas: no fim da tabela, o toque continua a rolagem da página", async ({
+test("bordas: arrastar a tabela rola a página, com o cabeçalho preso no topo", async ({
   page,
   browserName,
   isMobile,
@@ -147,14 +147,12 @@ test("bordas: no fim da tabela, o toque continua a rolagem da página", async ({
   );
   const region = page.locator(".statistics-table-wrap");
   await region.evaluate((el) => {
-    el.scrollIntoView({ block: "center" });
-    el.scrollTop = el.scrollHeight;
+    el.scrollIntoView({ block: "start" });
   });
   const before = await page.evaluate(() => scrollY);
-  const box = (await region.boundingBox())!;
   const cdp = await page.context().newCDPSession(page);
-  const x = box.x + box.width / 2;
-  const y = box.y + box.height * 0.75;
+  const x = 200;
+  const y = 500;
   await cdp.send("Input.dispatchTouchEvent", {
     type: "touchStart",
     touchPoints: [{ x, y }],
@@ -171,6 +169,12 @@ test("bordas: no fim da tabela, o toque continua a rolagem da página", async ({
   await expect
     .poll(() => page.evaluate(() => scrollY))
     .toBeGreaterThan(before + 50);
+  expect(await region.evaluate((el) => el.scrollTop)).toBe(0);
+  // O cabeçalho preso ordena como o da tabela.
+  const pinned = page.locator(".pinned-table-head-box");
+  await expect(pinned).toHaveCount(1);
+  await pinned.locator('[data-public-metric="games"] button').click();
+  await expect(page).toHaveURL(/sort=games/);
 });
 
 test("bordas: sincronização não propaga offsets elásticos nem reescreve o mesmo valor", async ({
