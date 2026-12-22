@@ -166,3 +166,22 @@
     line-height: 0.875rem !important;
   }
 }
+
+/* Position column: "Pos" and its numbers centered (solicitado em 22/12/2026). */
+:root .public-site .statistics-table :is(th, td).bb-rank,
+:root .public-site .simple-statistics-table :is(th, td).bb-rank {
+  text-align: center !important;
+}
+/* One character shorter, so the column is narrower; three digits still fit. */
+:root .public-site.statistics-public .statistics-table .column-position {
+  width: 2.5rem !important;
+}
+:root .public-site .statistics-table :is(th, td).bb-rank {
+  min-width: 2rem !important;
+  padding-inline: var(--bb-position-pad-x, var(--bb-metric-pad-x)) !important;
+}
+@media (max-width: 600px) {
+  :root .public-site.statistics-public .statistics-table .column-position {
+    width: 2rem !important;
+  }
+}

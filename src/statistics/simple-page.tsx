@@ -361,7 +361,9 @@ export function SimpleStatisticsPageView() {
                         <caption>Dados simples dos jogos publicados</caption>
                         <thead>
                           <tr>
-                            <th scope="col">Pos.</th>
+                            <th scope="col" className="bb-rank">
+                              Pos
+                            </th>
                             {sortHeader("player", "Atleta")}
                             {sortHeader("team", "Equipe")}
                             {data.columns.map((key) =>
@@ -372,7 +374,7 @@ export function SimpleStatisticsPageView() {
                         <tbody>
                           {data.rows.map((r, index) => (
                             <tr key={`${r.personId}/${r.registrationId}`}>
-                              <td>
+                              <td className="bb-rank">
                                 {(data.page - 1) * data.pageSize + index + 1}
                               </td>
                               <th scope="row">

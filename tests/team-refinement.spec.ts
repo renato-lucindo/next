@@ -133,7 +133,9 @@ test("Equipes: largura intrínseca, sticky, barra superior e bordas", async ({
       };
     });
     expect(geometry.maxHeight).toBeCloseTo((width > 1050 ? 768 : 844) * 0.7, 0);
-    expect(geometry.padding).toBe(width > 1050 ? 14 : 10);
+    // Primeira célula é a posição: coluna estreita, como na tabela de atletas
+    // (solicitado em 22/12/2026).
+    expect(geometry.padding).toBe(width > 600 ? 7.5 : 4);
     if (width > 1050) {
       expect(geometry.gap).toBeLessThanOrEqual(2);
       expect(geometry.center).toBeLessThanOrEqual(1);

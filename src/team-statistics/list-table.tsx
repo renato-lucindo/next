@@ -63,8 +63,8 @@ export function TeamsListTable({
               </caption>
               <thead>
                 <tr>
-                  <th scope="col" className="team-list-position">
-                    Pos.
+                  <th scope="col" className="team-list-position bb-rank">
+                    Pos
                   </th>
                   <StatisticsSortHeader
                     definition={{ label: "Equipe", name: "Nome da equipe" }}
@@ -110,7 +110,7 @@ export function TeamsListTable({
                       highlightRegistrationId === r.registrationId || undefined
                     }
                   >
-                    <td className="rank">{r.rank ?? "—"}</td>
+                    <td className="rank bb-rank">{r.rank ?? "—"}</td>
                     <th scope="row">
                       <a
                         href={

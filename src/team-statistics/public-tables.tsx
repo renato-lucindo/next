@@ -114,6 +114,7 @@ export function TeamsTable({
                     {d.scoresheet && (
                       <th
                         scope="col"
+                        className="bb-rank"
                         aria-label="Posição no ranking estatístico"
                         title="Posição no ranking estatístico; empates compartilham posição. Selecione uma métrica para ranquear."
                       >
@@ -166,7 +167,7 @@ export function TeamsTable({
                   {d.rows.map((r) => (
                     <tr key={r.registrationId}>
                       {d.scoresheet && (
-                        <td className="rank">{r.rank ?? "—"}</td>
+                        <td className="rank bb-rank">{r.rank ?? "—"}</td>
                       )}
                       <th scope="row">
                         <a

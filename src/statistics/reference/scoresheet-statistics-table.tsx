@@ -196,8 +196,8 @@ export function ScoresheetStatisticsTable({
           </colgroup>
           <thead>
             <tr>
-              <th scope="col" className="statistics-position">
-                Pos.
+              <th scope="col" className="statistics-position bb-rank">
+                Pos
               </th>
               <th scope="col" className="statistics-player">
                 Atleta
@@ -220,7 +220,9 @@ export function ScoresheetStatisticsTable({
           <tbody>
             {data.rows.map((row) => (
               <tr key={`${row.personId}/${row.registrationId}`}>
-                <td className="statistics-position">{row.rank ?? "—"}</td>
+                <td className="statistics-position bb-rank">
+                  {row.rank ?? "—"}
+                </td>
                 <th
                   scope="row"
                   className="reference-player statistics-player"

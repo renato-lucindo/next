@@ -38,7 +38,7 @@ test("súmula apresenta totais e PPJ juntos, sem estatísticas que a fonte não 
     name: "Dados simples dos jogos publicados",
   });
   await expect(table.getByRole("columnheader")).toHaveText([
-    "Pos.",
+    "Pos",
     "Atleta",
     "Equipe",
     "J",

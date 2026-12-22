@@ -233,7 +233,7 @@ test("cabeçalhos e legenda usam apenas significados curtos e dispensam avisos g
     await expect(header.locator("[title], [aria-describedby]")).toHaveCount(0);
   }
   const meanings = [
-    ["Pos.", "Posição"],
+    ["Pos", "Posição"],
     ["PTS", "Pontos de classificação"],
     ["J", "Jogos"],
     ["V", "Vitórias"],
@@ -338,7 +338,7 @@ for (const viewport of [
     await expect(region).toBeVisible();
     const table = region.getByRole("table");
     await expect(table.getByRole("columnheader")).toHaveText([
-      "Pos.",
+      "Pos",
       "Equipe",
       "PTS",
       "J",

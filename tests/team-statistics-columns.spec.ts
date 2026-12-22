@@ -31,7 +31,7 @@ test("súmula usa a ordem contratada, médias de toda a equipe e ranking; seleç
     exact: true,
   });
   const labels = [
-    "Pos.",
+    "Pos",
     "Equipe",
     "J",
     "PTS",

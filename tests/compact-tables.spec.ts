@@ -98,3 +98,42 @@ test("página da equipe e perfil do atleta usam a fonte compacta", async ({
     true,
   );
 });
+
+// Coluna de posição (22/12/2026): sigla "Pos", sem ponto, e números
+// centralizados sob ela.
+async function expectCenteredRank(table: Locator) {
+  await expect(table.locator("tbody tr").first()).toBeVisible();
+  const head = table.locator("thead th").first();
+  await expect(head).toHaveText("Pos");
+  await expect(head).toHaveCSS("text-align", "center");
+  const cell = table.locator("tbody tr").first().locator("td").first();
+  await expect(cell).toHaveCSS("text-align", "center");
+  const offset = await cell.evaluate((c) => {
+    const range = document.createRange();
+    range.selectNodeContents(c);
+    const text = range.getBoundingClientRect();
+    const box = c.getBoundingClientRect();
+    return text.left + text.width / 2 - (box.left + box.width / 2);
+  });
+  expect(Math.abs(offset)).toBeLessThanOrEqual(1);
+  // Um caractere a menos: a coluna também fica mais estreita.
+  const width = (await cell.boundingBox())!.width;
+  expect(width).toBeLessThanOrEqual(
+    table.page().viewportSize()!.width <= 600 ? 33 : 41,
+  );
+}
+
+test('posição aparece como "Pos", centralizada, nas tabelas', async ({
+  page,
+}) => {
+  const players = await statisticsBrowserFixture(page);
+  await page.goto(players.url);
+  await expectCenteredRank(
+    page.getByRole("table", { name: "Estatísticas dos atletas", exact: true }),
+  );
+  const teams = await teamPublicFixture(page);
+  await page.goto(teams.listUrl);
+  await expectCenteredRank(
+    page.getByRole("table", { name: "Estatísticas das equipes", exact: true }),
+  );
+});
