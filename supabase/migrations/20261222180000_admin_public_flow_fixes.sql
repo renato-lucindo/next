@@ -44,7 +44,7 @@ declare x jsonb;r jsonb;k text;v jsonb;begin
  return true;
 exception when others then return false;end$function$;
 
--- The public projection stays unchanged: it never exposes the transfer permission.
+-- The public projection never exposes the transfer permission.
 CREATE OR REPLACE FUNCTION private.get_live_competition_source(did uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -55,8 +55,8 @@ declare d jsonb;legacy jsonb;legacy_saved timestamptz;legacy_reg integer;ctx jso
  select document,saved_at,version into d,saved,rev from private.competition_setups where dispute_id=did;
  select v.snapshot->'definition',(v.snapshot->>'publishedAt')::timestamptz,(v.snapshot->>'regulationVersion')::int into legacy,legacy_saved,legacy_reg from private.public_standings_heads h join private.public_standings_versions v on v.dispute_id=h.dispute_id and v.version=h.version where h.dispute_id=did;
  if d is null and legacy is null and not exists(select 1 from public.published_games where dispute_id=did) then return null;end if;
- if d is not null then d:=d-array['tieNotes','transfers'];if d->'customDefinition'<>'null'::jsonb then d:=jsonb_set(d,'{customDefinition}',(d->'customDefinition')-array['tieNotes','customReason']);end if;end if;
- legacy:=legacy-array['tieNotes','customReason'];
+ if d is not null then d:=d-array['tieNotes','transfers'];if d->'customDefinition'<>'null'::jsonb then d:=jsonb_set(d,'{customDefinition}',(d->'customDefinition')-array['tieNotes','customReason','transfers']);end if;end if;
+ legacy:=legacy-array['tieNotes','customReason','transfers'];
  if d->>'mode'='custom' then legacy:=d->'customDefinition';end if;
  if d is not null then select coalesce(array_agg(id),'{}') into rids from public.registrations where dispute_id=did;
  else select coalesce(array_agg(distinct rid),'{}') into rids from(
@@ -170,7 +170,8 @@ begin
 exception when invalid_text_representation or numeric_value_out_of_range or not_null_violation or check_violation or unique_violation or foreign_key_violation then raise sqlstate 'PT400' using message='invalid_transfer';
 end$function$;
 
--- A W.O. decided under the flexible setup rule no longer blocks completing the dispute.
+-- The W.O. rule comes from the current setup, as in the standings. An older regulation
+-- only answers for championships without a setup.
 CREATE OR REPLACE FUNCTION private.dispute_pending_games(did uuid)
  RETURNS jsonb
  LANGUAGE sql
@@ -194,8 +195,9 @@ where g.dispute_id=did and case
     when v.effect is null then p.game_id is null
     when v.game_version<>g.version or v.publication_version is distinct from p.version then true
     when v.effect->>'kind'='wo'
-      then coalesce(nullif(rules.definition#>'{occurrenceRules,wo}','null'::jsonb),
-        nullif(setup.document#>'{occurrenceRules,wo}','null'::jsonb)) is null
+      then nullif(case when setup.dispute_id is null then rules.definition
+        when setup.document->>'mode'='custom' then setup.document->'customDefinition'
+        else setup.document end#>'{occurrenceRules,wo}','null'::jsonb) is null
     else v.effect->>'kind' in ('interrupted','postponed')
   end
 $function$;

@@ -5,6 +5,7 @@ import { platform } from "../../tests/fixtures/database-platform";
 import { sheetPrintSchema } from "../games/sheet-print-contract";
 import { transferContextSchema } from "../people/transfer-contract";
 import { previewTransfer } from "../people/transfer";
+import { createDefaultDefinition } from "./defaults";
 import { defaultCompetitionSetup } from "./format";
 import { liveCompetitionSourceSchema } from "./setup-provider";
 import { regulationContextSchema } from "./persistence-contract";
@@ -199,6 +200,15 @@ it("não expõe a permissão de transferência na projeção pública estrita", 
   );
   expect(source.configuration).not.toHaveProperty("transfers");
   liveCompetitionSourceSchema.parse(source);
+  expect(
+    await setup({
+      mode: "custom",
+      customDefinition: { ...createDefaultDefinition(), transfers: "allowed" },
+    }),
+  ).toBe(true);
+  const custom = await anon("public.get_live_competition_source($1)", dispute);
+  expect(JSON.stringify(custom)).not.toContain("transfers");
+  liveCompetitionSourceSchema.parse(custom);
 });
 it("mantém o W.O. ao editar o jogo, trocar o mando e concluir o campeonato", async () => {
   await setup();
@@ -233,6 +243,22 @@ it("mantém o W.O. ao editar o jogo, trocar o mando e concluir o campeonato", as
     )!.state,
   ).toBe("awarded");
   await publish();
+  expect(await pending()).toEqual([]);
+  // The structure in use decides: without a W.O. rule there, the game is open.
+  const custom = createDefaultDefinition();
+  await setup({
+    mode: "custom",
+    customDefinition: { ...custom, occurrenceRules: { wo: null } },
+  });
+  expect((await pending()).map((g) => g.id)).toEqual([other]);
+  await setup({
+    mode: "custom",
+    occurrenceRules: { wo: null },
+    customDefinition: {
+      ...custom,
+      occurrenceRules: defaultCompetitionSetup().occurrenceRules,
+    },
+  });
   expect(await pending()).toEqual([]);
 });
 it("não carrega a decisão que já estava desatualizada", async () => {
