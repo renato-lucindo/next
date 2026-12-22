@@ -204,12 +204,12 @@ test("retorno do perfil preserva página e rolagem interna da tabela", async ({
     .toEqual(before);
 });
 
-test("perfil retorna à última página de100 preservando a consulta", async ({
+test("perfil retorna à última página preservando a consulta", async ({
   page,
 }) => {
   await publicNavigationFixture(page);
   const f = await statisticsBrowserFixture(page, { largeList: true });
-  await page.goto(f.url + "&page=2&sort=player&dir=asc");
+  await page.goto(f.url + "&page=3&sort=player&dir=asc");
   const table = page.getByRole("table", {
     name: "Estatísticas dos atletas",
     exact: true,

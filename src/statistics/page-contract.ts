@@ -97,7 +97,12 @@ export const statisticsPageSchema = z
       .array(statisticsMetricSchema)
       .max(Object.keys(STATISTICS_METRICS).length),
     page: version,
-    pageSize: z.union([z.literal(20), z.literal(30), z.literal(100)]),
+    pageSize: z.union([
+      z.literal(20),
+      z.literal(30),
+      z.literal(50),
+      z.literal(100),
+    ]),
     hasBoxscore: z.boolean().optional(),
     hasKnownStarters: z.boolean().optional(),
     total: count,

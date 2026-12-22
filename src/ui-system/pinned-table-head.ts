@@ -85,7 +85,11 @@ export function pinTableHead(
     const head = source();
     const height = head?.getBoundingClientRect().height ?? 0;
     const area = viewport.getBoundingClientRect();
-    const pinned = height > 0 && area.top < 0 && area.bottom > 2 * height;
+    // A barra de navegação presa ocupa o topo; o CSS informa a altura dela.
+    const scale = area.width / viewport.offsetWidth || 1;
+    const top = (parseFloat(getComputedStyle(host).top) || 0) * scale;
+    const pinned =
+      height > 0 && area.top < top && area.bottom > top + 2 * height;
     if (!pinned) remove();
     else if (!box) build();
   };

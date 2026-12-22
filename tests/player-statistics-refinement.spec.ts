@@ -230,7 +230,7 @@ test("bordas: sincronização não propaga offsets elásticos nem reescreve o me
   expect(result.final).toBe(result.maximum);
 });
 
-test("súmula:100linhas, paginação antes da legenda e controles sem formulário avançado", async ({
+test("súmula: 50 linhas, paginação antes da legenda e controles sem formulário avançado", async ({
   page,
 }) => {
   const f = await statisticsBrowserFixture(page, { largeList: true });
@@ -259,7 +259,7 @@ test("súmula:100linhas, paginação antes da legenda e controles sem formulári
   ).toBe(true);
   await pager.getByRole("button", { name: "Próxima página" }).focus();
   await page.keyboard.press("Enter");
-  await expect(table.locator("tbody tr")).toHaveCount(10);
+  await expect(page.getByText(/Página 2 de 3$/)).toBeVisible();
   await expect(page).toHaveURL(/page=2/);
   await expect(
     page
@@ -267,7 +267,7 @@ test("súmula:100linhas, paginação antes da legenda e controles sem formulári
       .last(),
   ).toBeFocused();
   await page.reload();
-  await expect(table.locator("tbody tr")).toHaveCount(10);
+  await expect(page.getByText(/Página 2 de 3$/)).toBeVisible();
   await pager.getByRole("button", { name: "Página anterior" }).click();
   await expect(table.locator("tbody tr")).toHaveCount(f.pageRowCount);
   await table
@@ -323,7 +323,7 @@ test("súmula:100linhas, paginação antes da legenda e controles sem formulári
   );
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: /^Colunas ·/ })).toBeFocused();
-  expect(f.state.queries.every((q) => q.get("pageSize") === "100")).toBe(true);
+  expect(f.state.queries.every((q) => q.get("pageSize") === "50")).toBe(true);
 });
 
 test("rótulos PP% e5F coincidem no cabeçalho, tooltip e legenda", async ({

@@ -366,27 +366,26 @@ test("consulta estatística pagina, compartilha URL e restaura recorte ao recarr
     name: "Estatísticas dos atletas",
     exact: true,
   });
-  await expect(table.getByRole("row")).toHaveCount(101);
+  await expect(table.getByRole("row")).toHaveCount(51);
   await expect(
     page.getByRole("status").filter({
       hasText: `${f.source.games.reduce((n, g) => n + g.snapshot.facts.players.length, 0)} registros por equipe`,
     }),
   ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Próxima página", exact: true })
-    .click();
-  await expect(table.getByRole("row")).toHaveCount(
-    f.source.games.reduce((n, g) => n + g.snapshot.facts.players.length, 0) -
-      100 +
-      1,
-  );
+  const next = page.getByRole("button", {
+    name: "Próxima página",
+    exact: true,
+  });
+  await next.click();
   await expect(page).toHaveURL(/page=2/u);
-  await page.reload();
-  await expect(table.getByRole("row")).toHaveCount(
+  await next.click();
+  const rest =
     f.source.games.reduce((n, g) => n + g.snapshot.facts.players.length, 0) -
-      100 +
-      1,
-  );
+    100;
+  await expect(table.getByRole("row")).toHaveCount(rest + 1);
+  await expect(page).toHaveURL(/page=3/u);
+  await page.reload();
+  await expect(table.getByRole("row")).toHaveCount(rest + 1);
   // Reload can leave headless Chromium without compositor frames for click's
   // stability check. Exercise the native keyboard path after restoration;
   // mouse activation remains covered by the comparison/filter tests above.
@@ -630,7 +629,7 @@ test("filtro em edição resiste à confirmação tardia da navegação de busca
 });
 
 for (const width of [320, 390, 639, 640, 1366, 1920]) {
-  test(`controles uniformes e100jogadores na rolagem da página em${width}px`, async ({
+  test(`controles uniformes e 50 jogadores na rolagem da página em${width}px`, async ({
     page,
   }, info) => {
     const f = await statisticsBrowserFixture(page, { largeList: true });
@@ -640,7 +639,7 @@ for (const width of [320, 390, 639, 640, 1366, 1920]) {
       name: "Estatísticas dos atletas",
       exact: true,
     });
-    await expect(table.locator("tbody tr")).toHaveCount(100);
+    await expect(table.locator("tbody tr")).toHaveCount(50);
     await expect(
       page.locator('[aria-label="Resultado da consulta"]'),
     ).toHaveAttribute("aria-busy", "false");
@@ -707,11 +706,15 @@ for (const width of [320, 390, 639, 640, 1366, 1920]) {
         contentType: "image/png",
       });
     }
-    await page
-      .getByRole("button", { name: "Próxima página", exact: true })
-      .click();
+    const next = page.getByRole("button", {
+      name: "Próxima página",
+      exact: true,
+    });
+    await next.click();
+    await expect(page.getByText(/Página 2 de 3$/)).toBeVisible();
+    await next.click();
     await expect(table.locator("tbody tr")).toHaveCount(10);
-    await expect(page.getByRole("status")).toContainText("Página 2 de 2");
+    await expect(page.getByText(/Página 3 de 3$/)).toBeVisible();
     await page.reload();
     await expect(table.locator("tbody tr")).toHaveCount(10);
   });

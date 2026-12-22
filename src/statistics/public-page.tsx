@@ -69,7 +69,7 @@ function location() {
   const params = new URLSearchParams(search);
   if (params.get("view") === "boxscore") params.set("dataset", "boxscore");
   if (!params.has("mode")) params.set("mode", "total");
-  params.set("pageSize", "100");
+  params.set("pageSize", "50");
   // Mobile starts with all metrics enabled; explicit URLs and saved choices win.
   const query = parseStatisticsQuery(
     params,

@@ -952,7 +952,7 @@ body:has(:is(.team-list-page, .public-main[data-standings])) {
   text-decoration: none;
 }
 
-/* Public search has its own row and follows the natural standings block. */
+/* Public search: own row on desktop, following the natural standings block. */
 .public-header.site-header .public-search-row {
   width: var(--public-search-width, calc(100% - 3rem));
   max-width: min(100rem, calc(100% - 1.5rem));
@@ -964,33 +964,110 @@ body:has(:is(.team-list-page, .public-main[data-standings])) {
   max-width: none;
   margin: 0;
 }
+
+/* A barra de navegação fica presa ao topo; busca (no computador), disputa e
+   retorno rolam com a página. `data-pinned` e a altura vêm de PublicHeader. */
+@media screen {
+  .public-header.public-bar[data-pinned] {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
+}
+.public-bar ~ main :is(a, button, input, select, summary, [tabindex], [id]) {
+  scroll-margin-top: calc(var(--public-bar-height, 0px) + 0.5rem);
+}
+.public-subheader.site-header .public-context {
+  padding-block: 0 0.375rem;
+}
+@media (max-width: 1050px) {
+  .public-bar.site-header {
+    display: grid;
+    grid-template-columns: fit-content(45%) minmax(0, 1fr);
+    align-items: center;
+  }
+  .public-bar.site-header > .header-inner.wrap {
+    grid-column: 1;
+    width: auto;
+    min-width: 0;
+    min-height: 0;
+    margin-inline: 0.75rem;
+    padding-block: 0.375rem;
+  }
+  /* Com texto ampliado, o nome encurta em vez de empurrar a busca para fora. */
+  .public-bar.site-header .header-inner .brand {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+  .public-bar.site-header .brand-mark {
+    flex: none;
+  }
+  .public-bar.site-header .brand-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .public-bar.site-header > .public-search-row {
+    grid-column: 2;
+    width: auto;
+    max-width: none;
+    margin-inline: 0 0.75rem;
+  }
+  .public-bar.site-header > .public-context.wrap {
+    grid-column: 1 / -1;
+    width: calc(100% - 1.5rem);
+    padding-bottom: 0;
+  }
+  .public-subheader.site-header > .wrap {
+    width: calc(100% - 1.5rem);
+  }
+}
 @media (max-width: 639px) {
-  .public-header.site-header .public-search-row {
-    width: var(--public-search-width, calc(100% - 1.5rem));
+  /* Com a busca na barra, a marca fica só com o símbolo; o nome segue no link. */
+  .public-bar.site-header:has(> .public-search-row) .brand-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .public-bar.site-header:has(> .public-search-row) .brand-mark {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+  /* As sugestões usam a largura toda da tela, não só a do campo. */
+  .public-bar.site-header .public-header-search {
+    position: static;
+  }
+  .public-bar.site-header .public-header-search > .public-autocomplete {
+    inset: 3.625rem 0.75rem auto;
+  }
+}
+
+@media (max-width: 360px) {
+  .public-bar .dispute-navigation {
+    grid-template-columns: repeat(4, auto);
   }
 }
 
 @media (min-width: 1051px) {
-  .public-header.site-header {
+  .public-bar.site-header {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     column-gap: 1rem;
   }
-  .public-header.site-header > .header-inner.wrap {
+  .public-bar.site-header > .header-inner.wrap {
     grid-column: 1;
     width: auto;
     min-height: 3rem;
     margin-inline: 1.5rem 0;
     padding-block: 0.25rem;
   }
-  .public-header.site-header > .public-context.wrap {
+  .public-bar.site-header > .public-context.wrap {
     grid-column: 2;
     width: auto;
     margin-inline: 0 1.5rem;
-  }
-  .public-header.site-header
-    > :is(.public-search-row, .public-return, [role="status"]) {
-    grid-column: 1 / -1;
   }
 }

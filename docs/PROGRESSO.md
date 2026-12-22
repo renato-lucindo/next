@@ -2,6 +2,13 @@
 
 Atualizado em 22/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
 
+## Barra de navegação fixa — 22/12/2026
+
+- A barra de navegação pública fica presa ao topo durante a rolagem. No celular e no tablet a busca global fica dentro dela, ao lado da marca; o caminho da disputa vem abaixo e rola com a página.
+- O cabeçalho das tabelas e as abas do atleta se prendem logo abaixo da barra (`--public-bar-height`). Em telas muito baixas a barra rola junto.
+- A lista de atletas voltou para 50 linhas por página. O contrato ainda aceita 20, 30 e 100.
+- Testes em `tests/public-interface-cleanup.spec.ts` e `tests/player-statistics-boundaries.spec.ts`.
+
 ## Rolagem das tabelas — 22/12/2026
 
 - As tabelas públicas rolam por dentro só para os lados; na vertical seguem a página. A altura máxima de 70vh saiu. Substitui o ajuste da PR #125, do mesmo dia.

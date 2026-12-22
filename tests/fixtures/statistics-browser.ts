@@ -117,7 +117,7 @@ export async function statisticsBrowserFixture(
     source,
     pageRowCount: buildStatisticsPage(
       source,
-      parseStatisticsQuery(new URLSearchParams("scope=all&pageSize=100")),
+      parseStatisticsQuery(new URLSearchParams("scope=all&pageSize=50")),
     ).rows.length,
     state,
     url: `http://127.0.0.1:5174/estatisticas.html#${source.disputeId}?scope=all`,
