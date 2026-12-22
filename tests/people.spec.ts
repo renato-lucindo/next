@@ -1137,7 +1137,7 @@ test("pessoa e camisa retomam falha parcial sem repetir POSTs já confirmados", 
   expect([...f.roster.values()][0].jersey).toBe("12");
 });
 
-test("camisa duplicada preserva pessoa salva e recarrega para corrigir sem recadastro", async ({
+test("camisa duplicada preserva pessoa salva e corrige no mesmo formulário", async ({
   page,
 }, info) => {
   test.skip(info.project.name !== "desktop", "Recorte desktop");
@@ -1154,14 +1154,13 @@ test("camisa duplicada preserva pessoa salva e recarrega para corrigir sem recad
   await expect(page.getByRole("alert")).toContainText(
     "dados globais da pessoa já foram salvos",
   );
-  page.once("dialog", (d) => d.accept());
-  await page
-    .getByRole("button", { name: "Recarregar cadastro", exact: true })
-    .click();
+  await expect(
+    page.getByRole("button", { name: "Repetir o mesmo envio", exact: true }),
+  ).toHaveCount(0);
   await expect(page.getByLabel("Altura (cm)", { exact: true })).toHaveValue(
     "183",
   );
-  await expect(page.getByLabel("Camisa", { exact: true })).toHaveValue("00");
+  await expect(page.getByLabel("Camisa", { exact: true })).toHaveValue("1");
   await page.getByLabel("Camisa", { exact: true }).fill("0");
   const version = [...f.persons.values()].find(
     (p) => p.name === "Ana Silva",
@@ -1403,7 +1402,7 @@ test("cadastro único permite camisa vazia e recupera falha do vínculo sem repe
   expect(f.roster.size).toBe(2);
 });
 
-test("camisa repetida no novo cadastro permite recarregar e corrigir sem duplicar pessoa", async ({
+test("camisa repetida no novo cadastro corrige no mesmo formulário sem duplicar pessoa", async ({
   page,
 }, info) => {
   test.skip(info.project.name !== "desktop", "Recorte desktop");
@@ -1421,10 +1420,6 @@ test("camisa repetida no novo cadastro permite recarregar e corrigir sem duplica
   await savePersonOnly(page);
   await expect(page.getByRole("alert")).toContainText("camisa repetida");
   const person = [...f.persons.values()].find((p) => p.name === "Bia Nova")!;
-  page.once("dialog", (d) => d.accept());
-  await page
-    .getByRole("button", { name: "Recarregar cadastro", exact: true })
-    .click();
   await expect(page.getByLabel("Nome da pessoa", { exact: true })).toHaveValue(
     "Bia Nova",
   );
@@ -1723,4 +1718,144 @@ test("lote retoma o mesmo recibo e separa cadastro que mudou", async ({
     id(93),
   ]);
   expect(commands[1].commandId).toBe(commands[2].commandId);
+});
+
+test("recusa da camisa mantém a publicação escolhida no novo cadastro", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "Recorte desktop");
+  const f = await fixture(page);
+  await open(page);
+  await newAthlete(page, "Ana Existente", "1");
+  await page
+    .getByRole("button", { name: "Adicionar atleta", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Cadastrar novo atleta", exact: true })
+    .click();
+  await page.getByLabel("Nome da pessoa", { exact: true }).fill("Bia Nova");
+  await page.getByLabel("Camisa", { exact: true }).fill("1");
+  await page
+    .getByRole("button", { name: "Salvar pessoa", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Salvar e publicar" }).click();
+  await expect(page.getByRole("alert")).toContainText("camisa repetida");
+  expect(f.published.size).toBe(0);
+  await page.getByLabel("Camisa", { exact: true }).fill("2");
+  await page
+    .getByRole("button", { name: "Salvar pessoa", exact: true })
+    .click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Perfil publicado." }),
+  ).toBeVisible();
+  expect(f.persons.size).toBe(2);
+  expect(f.published.size).toBe(1);
+});
+
+test("salvar sem mudanças oferece a publicação que ficou pendente", async ({
+  page,
+}) => {
+  const f = await fixture(page);
+  await open(page);
+  await page
+    .getByRole("button", { name: "Adicionar atleta", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Cadastrar novo atleta", exact: true })
+    .click();
+  await page.getByLabel("Nome da pessoa", { exact: true }).fill("Ana Ficha");
+  await page.getByLabel("Apelido", { exact: true }).fill("teste");
+  await page
+    .getByRole("button", { name: "Salvar pessoa", exact: true })
+    .click();
+  const review = page.getByRole("dialog", {
+    name: "Publicar os dados do perfil?",
+  });
+  await review.getByRole("button", { name: "Salvar e publicar" }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Perfil publicado." }),
+  ).toBeVisible();
+  const edit = page.getByRole("button", {
+    name: "Editar pessoa Ana Ficha",
+    exact: true,
+  });
+  await edit.click();
+  await page.getByLabel("Apelido", { exact: true }).fill("Aninha");
+  await savePersonOnly(page);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect([...f.published.values()][0].person.nickname).toBe("teste");
+
+  await edit.click();
+  await page
+    .getByRole("button", { name: "Salvar pessoa", exact: true })
+    .click();
+  await expect(review).toContainText("Aninha");
+  const attempts = f.attempts.length;
+  await review.getByRole("button", { name: "Salvar e publicar" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect
+    .poll(() => [...f.published.values()][0].person.nickname)
+    .toBe("Aninha");
+  expect(f.attempts).toHaveLength(attempts);
+
+  await edit.click();
+  await page
+    .getByRole("button", { name: "Salvar pessoa", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText("Pessoa salva.", { exact: true })).toBeVisible();
+});
+
+test("diálogo nomeia a ação e a busca avisa quem já está no elenco", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "Recorte desktop");
+  await fixture(page);
+  await open(page);
+  await newAthlete(page, "Ana Silva", "1");
+  await page
+    .getByRole("button", {
+      name: "Encerrar vínculo de Ana Silva",
+      exact: true,
+    })
+    .click();
+  await expect(
+    page.getByRole("dialog", { name: "Encerrar vínculo · Lobos" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Cancelar edição" }).click();
+  await page
+    .getByRole("button", { name: "Adicionar atleta", exact: true })
+    .click();
+  await page.getByRole("option", { name: /Ana Silva/ }).click();
+  await expect(page.getByRole("alert")).toContainText("já está neste elenco");
+});
+
+test("trocar o nome desfaz a confirmação de homônimo", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "Recorte desktop");
+  const f = await fixture(page);
+  await open(page);
+  await newAthlete(page, "Ana Silva", "1");
+  await newAthlete(page, "Bia Souza", "2");
+  await page
+    .getByRole("button", { name: "Adicionar atleta", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Cadastrar novo atleta", exact: true })
+    .click();
+  const name = page.getByLabel("Nome da pessoa", { exact: true });
+  const confirm = page.getByLabel(
+    "Confirmo que é outra pessoa com o mesmo nome",
+    { exact: true },
+  );
+  await name.fill("Ana Silva");
+  await savePersonOnly(page);
+  await confirm.check();
+  await expect(confirm).toBeFocused();
+  await name.fill("Bia Souza");
+  await expect(confirm).toHaveCount(0);
+  await savePersonOnly(page);
+  await expect(confirm).not.toBeChecked();
+  expect(f.persons.size).toBe(2);
 });

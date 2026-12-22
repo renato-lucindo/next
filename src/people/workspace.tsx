@@ -78,6 +78,22 @@ const summary = (p: PersonSnapshot): Summary => ({
   nickname: p.nickname,
   publicBirthYear: p.publicBirthYear,
 });
+/** The server refused the command, so nothing from it was saved. */
+const refused = (failure: unknown): failure is ApiFailure =>
+  failure instanceof ApiFailure &&
+  (failure.status === 400 ||
+    (failure.status === 403 && failure.code === "action_forbidden"));
+function dialogTitle(target: Target | null, editor: Editor | null) {
+  const role = target ?? (editor?.kind === "person" ? editor.target : null);
+  if (editor && editor.kind !== "person" && editor.command.expectedVersion > 0)
+    return editor.command.entry.active ? "Editar camisa" : "Encerrar vínculo";
+  if (role === "athlete" || editor?.kind === "roster")
+    return "Adicionar atleta";
+  const staffRole = editor?.kind === "staff" ? editor.command.entry.role : role;
+  if (staffRole === "head") return "Adicionar técnico";
+  if (staffRole === "assistant") return "Adicionar assistente";
+  return "Cadastro de pessoa";
+}
 export function MembersWorkspace({
   registration,
   role = "admin",
@@ -118,7 +134,8 @@ export function MembersWorkspace({
     [query, setQuery] = useState(""),
     [searchOffset, setSearchOffset] = useState(0);
   const [editor, setEditor] = useState<Editor | null>(null),
-    [baseline, setBaseline] = useState("");
+    [baseline, setBaseline] = useState(""),
+    [opened, setOpened] = useState(0);
   const [refresh, setRefresh] = useState(0),
     [busy, setBusy] = useState(false),
     [loading, setLoading] = useState(true),
@@ -209,7 +226,7 @@ export function MembersWorkspace({
         ?.focus();
     else if (target) search.current?.focus();
     else heading.current?.focus();
-  }, [editor?.command.commandId, target, enabled, importing]);
+  }, [editor ? opened : 0, target, enabled, importing]);
   useEffect(() => {
     if (error && enabled) alert.current?.focus();
   }, [error, enabled]);
@@ -308,6 +325,7 @@ export function MembersWorkspace({
     setActionFailed(false);
     setPartialSaved(false);
     setEditor(value);
+    setOpened((v) => v + 1);
     setBaseline(JSON.stringify(value.command));
     setTarget(null);
     setUncertain(false);
@@ -457,6 +475,15 @@ export function MembersWorkspace({
     wanted: Target,
     rosterEntry?: RosterSnapshot,
   ) {
+    if (
+      wanted === "athlete" &&
+      roster.items.some((r) => r.active && r.personId === id)
+    ) {
+      setError(
+        "Este atleta já está neste elenco. Para mudar a camisa, use Editar pessoa na lista.",
+      );
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -548,9 +575,8 @@ export function MembersWorkspace({
       unconfirmed.current.delete(command.commandId);
       return result;
     } catch (failure) {
-      // A validation rejection is definitive; transport failures can hide a commit.
-      if (failure instanceof ApiFailure && failure.status === 400)
-        unconfirmed.current.delete(command.commandId);
+      // A rejection is definitive; transport failures can hide a commit.
+      if (refused(failure)) unconfirmed.current.delete(command.commandId);
       throw failure;
     }
   }
@@ -646,6 +672,38 @@ export function MembersWorkspace({
       setBusy(false);
     }
   }
+  /** Offers the publication that an earlier save left pending. */
+  async function openPendingReview(person: SavePerson["person"]) {
+    setBusy(true);
+    setError("");
+    try {
+      const { state, proposal } = await api(
+        `/api/people/${person.id}/profile`,
+        playerProfileWorkspaceSchema,
+      );
+      const current = draftProfile(proposal.person);
+      if (
+        state.personVersion !==
+          (editor?.kind === "person" && editor.command.expectedVersion) ||
+        (state.published &&
+          JSON.stringify(draftProfile(state.published.person).metadata) ===
+            JSON.stringify(current.metadata))
+      )
+        return false;
+      setProfileReview({
+        draft: { ...current, date: draftProfile(person).date },
+        publicationVersion: state.version,
+      });
+      return true;
+    } catch (failure) {
+      // Nothing was edited: an unavailable profile must not block closing.
+      if (!isSessionFailure(failure)) return false;
+      report(failure);
+      return true;
+    } finally {
+      setBusy(false);
+    }
+  }
   async function save(event?: FormEvent) {
     event?.preventDefault();
     if (!editor || busy || conflict) return;
@@ -680,6 +738,17 @@ export function MembersWorkspace({
         await openProfileReview(person, editor.command.expectedVersion);
         return;
       }
+      if (
+        editor.target === "none" &&
+        editor.originalAthlete &&
+        !dirty &&
+        !editor.needsPersonSave &&
+        profileChoice.current?.source !== source &&
+        !uncertain &&
+        !partialSaved &&
+        (await openPendingReview(person))
+      )
+        return;
     }
     setBusy(true);
     setError("");
@@ -783,26 +852,54 @@ export function MembersWorkspace({
       } else if (failure instanceof ApiFailure && failure.status === 409) {
         setConflict(true);
         setUncertain(false);
-      } else
-        setUncertain(
-          !(failure instanceof ApiFailure && failure.status === 400),
-        );
+      } else setUncertain(!refused(failure));
       report(failure);
       if (
         editor.kind === "person" &&
         rosterNeedsSave &&
         acknowledged.current.has(editor.command.commandId)
       ) {
-        setPartialSaved(true);
         setError(
           `Os dados globais da pessoa já foram salvos. Falta concluir a confirmação da camisa nesta inscrição. ${failure instanceof Error ? failure.message : "Tente novamente."}`,
         );
-        if (!(failure instanceof ApiFailure && failure.status === 409))
-          setUncertain(true);
+        if (refused(failure)) continueWithRoster(editor);
+        else {
+          setPartialSaved(true);
+          if (!(failure instanceof ApiFailure && failure.status === 409))
+            setUncertain(true);
+        }
       }
     } finally {
       setBusy(false);
     }
+  }
+  /** The person is saved and the membership was refused: only the jersey is left. */
+  function continueWithRoster(saved: Extract<Editor, { kind: "person" }>) {
+    const { version } = acknowledged.current.get(saved.command.commandId)!;
+    const person = personSchema.parse(saved.command.person);
+    const command = {
+      ...saved.command,
+      commandId: crypto.randomUUID(),
+      expectedVersion: version,
+      confirmHomonym: false,
+      person,
+    };
+    setDuplicate(false);
+    setBaseline(JSON.stringify(command));
+    setEditor({
+      ...saved,
+      command,
+      needsPersonSave: false,
+      originalAthlete: !!person.athlete,
+      originalCoach: person.coach,
+      originalProfile: person.athlete ? draftProfile(person) : null,
+      ...(saved.roster && {
+        roster: {
+          ...saved.roster,
+          command: { ...saved.roster.command, commandId: crypto.randomUUID() },
+        },
+      }),
+    });
   }
   async function reload() {
     if (!editor || busy || !mayLeave()) return;
@@ -1109,7 +1206,7 @@ export function MembersWorkspace({
       )}
       {(target || editor) && (
         <AdminDialog
-          title={`${target === "athlete" || editor?.kind === "roster" || (editor?.kind === "person" && editor.target === "athlete") ? "Adicionar atleta" : target === "head" ? "Adicionar técnico" : target === "assistant" ? "Adicionar assistente" : "Cadastro de pessoa"} · ${registration.name}`}
+          title={`${dialogTitle(target, editor)} · ${registration.name}`}
           open={enabled}
           busy={busy}
           onClose={cancel}
@@ -1239,13 +1336,28 @@ export function MembersWorkspace({
                           </div>
                         )
                       }
-                      change={(person) =>
+                      change={(person) => {
+                        // The homonym confirmation belongs to the name it was given for.
+                        const renamed =
+                          duplicate &&
+                          person.name !== editor.command.person.name;
+                        if (renamed) setDuplicate(false);
                         setEditor((v) =>
                           v?.kind === "person"
-                            ? { ...v, command: { ...v.command, person } }
+                            ? {
+                                ...v,
+                                command: {
+                                  ...v.command,
+                                  person,
+                                  ...(renamed && {
+                                    commandId: crypto.randomUUID(),
+                                    confirmHomonym: false,
+                                  }),
+                                },
+                              }
                             : v,
-                        )
-                      }
+                        );
+                      }}
                     />
                     {duplicate && (
                       <label className="member-checkbox">

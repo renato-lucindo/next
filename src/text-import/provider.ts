@@ -18,9 +18,13 @@ import {
   importCandidateSchema,
   type MatchingRequest,
 } from "./matching-contract";
+import { rejections } from "../people/provider";
 type Functions = Database["public"]["Functions"];
 type Send = (url: string, init: RequestInit) => Promise<Response>;
 const messages = {
+  jersey_taken: rejections.jersey_taken,
+  already_in_roster: "Este atleta já está neste elenco.",
+  federation_registration_taken: rejections.federation_registration_taken,
   dispute_closed: "Reabra a disputa antes de alterar a importação.",
   test_global_read_only:
     "Em uma disputa de teste, selecione pessoas e equipes já cadastradas.",
