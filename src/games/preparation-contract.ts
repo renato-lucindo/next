@@ -52,6 +52,8 @@ const side = z
       )
       .max(200),
     previous: previous.nullable(),
+    /** Saved sheets of this team in the dispute, closest to this game first. */
+    recent: z.array(previous).max(40).optional(),
     lastJerseys: z.record(z.uuid(), jersey),
   })
   .strict()
@@ -81,3 +83,5 @@ export const preparationContextSchema = z
   .refine((c) => c.sides.home.registrationId !== c.sides.away.registrationId);
 export type PreparationContext = z.infer<typeof preparationContextSchema>;
 export type PreparationCandidate = z.infer<typeof preparationCandidateSchema>;
+export type PreparationSide = PreparationContext["sides"]["home"];
+export type PreviousPreparation = z.infer<typeof previous>;

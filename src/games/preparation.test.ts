@@ -1,5 +1,9 @@
 import { expect, it } from "vitest";
-import { suggestPreparation } from "./preparation";
+import {
+  applySuggestion,
+  matchingSources,
+  suggestPreparation,
+} from "./preparation";
 import type { PreparationContext } from "./preparation-contract";
 const id = (n: number) =>
   `fd000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -103,7 +107,7 @@ it("reuses eligible identities, most recent jerseys and roles, not bench partici
     assistantPersonId: null,
   };
   h.lastJerseys[h.roster[2].id] = "77";
-  const r = suggestPreparation(c),
+  const r = suggestPreparation(c, "last"),
     own = r.participants.filter((p) => p.side === "home");
   expect(own).toHaveLength(12);
   expect(own.find((p) => p.rosterEntryId === h.roster[2].id)?.jersey).toBe(
@@ -122,4 +126,90 @@ it("never invents a missing jersey and retains a conflict for explicit correctio
   const h = suggestPreparation(c).participants.filter((p) => p.side === "home");
   expect(h.some((p) => p.jersey === "")).toBe(true);
   expect(h.filter((p) => p.jersey === "2")).toHaveLength(2);
+});
+
+const saved = (
+  h: PreparationContext["sides"]["home"],
+  n: number,
+  jersey: (i: number) => string,
+  starters: number[],
+  captain: number,
+) => ({
+  gameId: id(90 + n),
+  version: 1,
+  date: `2026-10-${20 - n}`,
+  time: null,
+  savedAt: "2026-10-20T20:00:00Z",
+  players: h.roster.slice(0, 12).map((r, i) => ({
+    personId: r.personId,
+    jersey: jersey(i),
+    starter: starters.includes(i),
+  })),
+  captainPersonId: h.roster[captain].personId,
+  coachPersonId: null,
+  assistantPersonId: null,
+});
+it("an atypical last game does not change the most used jerseys, starters and captain", () => {
+  const c = context(14),
+    h = c.sides.home;
+  const usual = [0, 1, 2, 3, 4];
+  h.recent = [
+    saved(h, 0, (i) => String(i + 50), [5, 6, 7, 8, 9], 9),
+    saved(h, 1, (i) => String(i + 10), usual, 2),
+    saved(h, 2, (i) => String(i + 10), usual, 2),
+  ];
+  h.previous = h.recent[0];
+  h.lastJerseys = Object.fromEntries(
+    h.roster.slice(0, 12).map((r, i) => [r.id, String(i + 50)]),
+  );
+  const own = (d: ReturnType<typeof suggestPreparation>) =>
+    d.participants.filter((p) => p.side === "home");
+  const frequent = suggestPreparation(c);
+  expect(own(frequent).map((p) => p.jersey)).toEqual(
+    Array.from({ length: 12 }, (_, i) => String(i + 10)),
+  );
+  expect(
+    own(frequent)
+      .filter((p) => p.starter)
+      .map((p) => p.rosterEntryId),
+  ).toEqual(usual.map((i) => h.roster[i].id));
+  expect(frequent.staff.home.captainRosterEntryId).toBe(h.roster[2].id);
+  expect(matchingSources(frequent, h, "home")).toEqual(["frequent"]);
+
+  const last = applySuggestion(frequent, h, "home", "last");
+  expect(own(last)[0].jersey).toBe("50");
+  expect(last.staff.home.captainRosterEntryId).toBe(h.roster[9].id);
+  expect(last.participants.filter((p) => p.side === "away")).toEqual(
+    frequent.participants.filter((p) => p.side === "away"),
+  );
+  expect(matchingSources(last, h, "home")).toEqual(["last"]);
+  last.participants.find((p) => p.side === "home")!.jersey = "99";
+  expect(matchingSources(last, h, "home")).toEqual([]);
+});
+it("ranks players by games played with the team, skips who left and breaks ties by the closest game", () => {
+  const c = context(16),
+    h = c.sides.home;
+  const game = (n: number, players: number[], jersey: string) => ({
+    ...saved(h, n, () => "0", [], 0),
+    players: players.map((i) => ({
+      personId: h.roster[i].personId,
+      jersey: i === 15 ? jersey : String(i),
+      starter: false,
+    })),
+  });
+  h.recent = [
+    game(0, [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15], "71"),
+    game(1, [1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14, 15], "72"),
+    game(2, [1, 14], "1"),
+  ];
+  h.previous = h.recent[0];
+  const gone = h.roster[14].personId;
+  h.roster = h.roster.filter((r) => r.personId !== gone);
+  const own = suggestPreparation(c).participants.filter(
+    (p) => p.side === "home",
+  );
+  expect(own.map((p) => p.jersey)).toEqual([
+    ...["1", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"],
+    "71",
+  ]);
 });

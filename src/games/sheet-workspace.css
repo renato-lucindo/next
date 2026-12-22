@@ -79,6 +79,40 @@
   margin: 0;
   color: var(--bb-muted);
 }
+.sheet-source-heading {
+  min-height: 1.875rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+.sheet-source-choice {
+  display: flex;
+  border: 1px solid var(--bb-control-line);
+  border-radius: 0.375rem;
+  overflow: hidden;
+}
+.competition-workspace .game-sheet .sheet-source-choice button {
+  min-height: 1.75rem;
+  padding: 0.125rem 0.625rem;
+  border: 0;
+  border-radius: 0;
+  font-size: var(--sheet-detail);
+  background: var(--bb-surface);
+  color: var(--bb-ink);
+}
+.competition-workspace .game-sheet .sheet-source-choice button + button {
+  border-inline-start: 1px solid var(--bb-control-line);
+}
+.competition-workspace
+  .game-sheet
+  .sheet-source-choice
+  button[aria-pressed="true"] {
+  background: var(--bb-blue-soft);
+  color: var(--bb-blue);
+  font-weight: 600;
+}
 .sheet-source-metrics {
   display: flex;
   flex-wrap: wrap;
@@ -228,6 +262,25 @@
   padding: 0.5rem;
   color: var(--bb-muted);
 }
+.competition-workspace
+  .game-sheet
+  .sheet-athlete-options
+  button.sheet-athlete-create {
+  position: sticky;
+  bottom: 0;
+  border-bottom: 0;
+  border-top: 1px solid var(--bb-line);
+  background: var(--bb-surface);
+  color: var(--bb-blue);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.competition-workspace
+  .game-sheet
+  .sheet-athlete-options
+  button.sheet-athlete-create[aria-selected="true"] {
+  background: var(--bb-blue-soft);
+}
 .sheet-athlete-options button[aria-selected="true"] {
   background: var(--bb-blue-soft);
 }
@@ -261,7 +314,6 @@
   align-items: center;
 }
 .game-sheet .sheet-staff-footer > button {
-  margin-inline-start: auto;
   min-height: 2.25rem;
 }
 .sheet-live-table th:first-child {

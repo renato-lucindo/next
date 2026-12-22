@@ -317,6 +317,21 @@ export function GameSheetWorkspace(props: Props) {
     setError("");
     initialized.current = true;
   }
+  async function readPreparation(signal?: AbortSignal) {
+    const c = await api(
+      `/api/games/${props.game.id}/sheet/preparation`,
+      preparationContextSchema,
+      undefined,
+      signal,
+    );
+    if (
+      c.gameId !== props.game.id ||
+      c.sides.home.registrationId !== props.game.home.id ||
+      c.sides.away.registrationId !== props.game.away.id
+    )
+      throw Error("A preparação não corresponde aos adversários deste jogo.");
+    return c;
+  }
   useEffect(() => {
     if (!props.enabled || initialized.current) return;
     let active = true;
@@ -347,22 +362,9 @@ export function GameSheetWorkspace(props: Props) {
     let active = true;
     const controller = new AbortController();
     setCandidatesLoading(true);
-    void api(
-      `/api/games/${props.game.id}/sheet/preparation`,
-      preparationContextSchema,
-      undefined,
-      controller.signal,
-    )
+    void readPreparation(controller.signal)
       .then((c) => {
         if (!active) return;
-        if (
-          c.gameId !== props.game.id ||
-          c.sides.home.registrationId !== props.game.home.id ||
-          c.sides.away.registrationId !== props.game.away.id
-        )
-          throw Error(
-            "A preparação não corresponde aos adversários deste jogo.",
-          );
         setContext(c);
         if (!snapshot && !d?.participants.length && !suggested.current) {
           suggested.current = true;
@@ -588,36 +590,40 @@ export function GameSheetWorkspace(props: Props) {
       return e instanceof Error ? e.message : "Revise a preparação.";
     }
   }
-  function changeAbsent(side: Side | null, strip = true) {
-    // A confirmed sheet keeps its participants: the W.O. decision replaces
-    // its result without rewriting the confirmed source.
-    if (side && strip && d && !snapshot?.confirmed) {
-      if (d.events.length) {
-        setError(
-          "Exclua as ações lançadas antes de registrar o jogo como W.O.",
-        );
-        return;
-      }
-      // The absent team takes no part in the sheet: no players, no staff.
-      if (
-        !mutate({
-          ...d,
-          participants: d.participants.filter((p) => p.side !== side),
-          staff: {
-            ...d.staff,
-            [side]: {
-              captainRosterEntryId: null,
-              coachStaffEntryId: null,
-              assistantStaffEntryId: null,
-            },
-          },
-        })
-      )
-        return;
-    }
+  function changeAbsent(side: Side | null) {
     setAbsent(side);
     if (side) setPreparationOpen(true);
   }
+  useEffect(() => {
+    // The absent team takes no part in the sheet: no players, no staff. A
+    // confirmed sheet, or one with actions, keeps its content: the W.O.
+    // decision replaces its result without rewriting the source.
+    if (!absent || !d || snapshot?.confirmed || d.events.length) return;
+    const staff = d.staff[absent];
+    if (
+      !d.participants.some((p) => p.side === absent) &&
+      !staff.captainRosterEntryId &&
+      !staff.coachStaffEntryId &&
+      !staff.assistantStaffEntryId
+    )
+      return;
+    setHistory({
+      present: {
+        ...d,
+        participants: d.participants.filter((p) => p.side !== absent),
+        staff: {
+          ...d.staff,
+          [absent]: {
+            captainRosterEntryId: null,
+            coachStaffEntryId: null,
+            assistantStaffEntryId: null,
+          },
+        },
+      },
+      past: [],
+      future: [],
+    });
+  }, [absent, d, snapshot]);
   async function save(advance = false): Promise<boolean> {
     if (!d || busy || conflict) return false;
     if (advance) {
@@ -733,7 +739,7 @@ export function GameSheetWorkspace(props: Props) {
     flexible,
     enabled: props.enabled && hasSheet,
     reloadKey: epoch,
-    onAbsentChange: (side) => changeAbsent(side, false),
+    onAbsentChange: changeAbsent,
     saveDraft: () =>
       !dirty && version > 0 && !uncertain ? Promise.resolve(true) : save(),
     onLock: setWalkoverLocked,
@@ -969,10 +975,8 @@ export function GameSheetWorkspace(props: Props) {
               </div>
               <SheetWalkover
                 game={props.game}
-                absent={absent}
                 disabled={!props.enabled || locked || candidatesLoading}
                 controller={walkover}
-                onSelect={(side) => changeAbsent(side)}
               />
               {candidatesLoading && (
                 <p role="status">Carregando elencos e comissão…</p>
@@ -989,6 +993,14 @@ export function GameSheetWorkspace(props: Props) {
                   }
                   onError={setError}
                   onManage={setAuxiliary}
+                  gender={props.gender}
+                  onStatus={setStatus}
+                  onSessionLost={props.onSessionLost}
+                  onReload={async () => {
+                    const latest = await readPreparation();
+                    setContext(latest);
+                    return latest;
+                  }}
                   absent={absent}
                 />
               )}

@@ -16,6 +16,7 @@ it.each(["zero", "upgrade"])(
         (f) =>
           f.endsWith("_sheet_preparation.sql") ||
           f.endsWith("_sheet_preparation_ux.sql") ||
+          f.endsWith("_sheet_preparation_recent.sql") ||
           f.includes("_operator_access_"),
       );
       for (const f of files.filter(
