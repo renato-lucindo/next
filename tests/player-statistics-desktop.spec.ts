@@ -12,7 +12,7 @@ for (const width of [1366, 1920]) {
     await expect(page.locator(".statistics-table tbody tr")).toHaveCount(
       f.pageRowCount,
     );
-    await expect(page.getByRole("status")).toContainText("Página 1 de 3");
+    await expect(page.getByText(/Página 1 de 3$/)).toBeVisible();
     const geometry = await page
       .locator(".statistics-table-wrap")
       .evaluate((el) => {
@@ -102,7 +102,7 @@ test("súmula desktop: colunas reduzidas, paginação e estados vazios não alar
     exact: true,
   });
   await next.click();
-  await expect(page.getByRole("status")).toContainText("Página 2 de 3");
+  await expect(page.getByText(/Página 2 de 3$/)).toBeVisible();
   await next.click();
   await expect(page.locator(".statistics-table tbody tr")).toHaveCount(10);
   await page

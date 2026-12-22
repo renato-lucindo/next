@@ -59,17 +59,35 @@ export function PublicHeader({
     const element = header.current;
     if (!element) return;
     const root = document.documentElement;
-    const measure = () =>
+    // Presa, a barra não pode tomar a leitura: em tela baixa (celular deitado) ou
+    // com texto muito ampliado, ela rola junto com a página.
+    const measure = () => {
+      // O teclado do celular pode encolher a tela enquanto se digita na busca.
+      if (element.contains(document.activeElement)) return;
+      const height = element.offsetHeight;
+      const pinned = height <= innerHeight * 0.22;
+      element.toggleAttribute("data-pinned", pinned);
       root.style.setProperty(
-        "--public-header-height",
-        `${element.offsetHeight}px`,
+        "--public-bar-height",
+        pinned ? `${height}px` : "0px",
       );
+    };
     const observer = new ResizeObserver(measure);
     observer.observe(element);
+    addEventListener("resize", measure);
+    element.addEventListener("focusout", measureAfterFocus);
+    let frame = 0;
+    function measureAfterFocus() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    }
     measure();
     return () => {
       observer.disconnect();
-      root.style.removeProperty("--public-header-height");
+      removeEventListener("resize", measure);
+      element.removeEventListener("focusout", measureAfterFocus);
+      cancelAnimationFrame(frame);
+      root.style.removeProperty("--public-bar-height");
     };
   }, []);
   const search = !siteDisputeId && <PublicSearchRow />;

@@ -224,8 +224,8 @@ topo durante a rolagem. No computador ela reúne marca, caminho e abas; a busca 
 retorno contextual rolam com a página. Até1050px (celular e tablet), a busca global
 fica encaixada na barra, ao lado da marca, com as abas na linha de baixo; o caminho da
 disputa vem logo depois e rola com a página. Até639px a marca mostra só o símbolo
-(o nome continua no link) e as sugestões da busca usam a largura da tela. Em telas com
-menos de 480px de altura (celular deitado, zoom alto) a barra rola junto. A altura da
+(o nome continua no link) e as sugestões da busca usam a largura da tela. Quando a
+barra passaria de 22% da altura da tela (celular deitado, texto muito ampliado), ela rola junto. A altura da
 barra fica em `--public-bar-height`; o que também se prende ao topo (cabeçalho das
 tabelas, abas do atleta) usa esse valor.
 

@@ -966,13 +966,9 @@ body:has(:is(.team-list-page, .public-main[data-standings])) {
 }
 
 /* A barra de navegação fica presa ao topo; busca (no computador), disputa e
-   retorno rolam com a página. Em telas muito baixas (celular deitado, zoom alto)
-   ela rola junto, para não tomar o espaço da leitura. */
-@media screen and (min-height: 30rem) {
-  :root {
-    --public-bar-height: var(--public-header-height, 0px);
-  }
-  .public-header.public-bar {
+   retorno rolam com a página. `data-pinned` e a altura vêm de PublicHeader. */
+@media screen {
+  .public-header.public-bar[data-pinned] {
     position: sticky;
     top: 0;
     z-index: 30;

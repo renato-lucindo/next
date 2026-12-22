@@ -711,10 +711,10 @@ for (const width of [320, 390, 639, 640, 1366, 1920]) {
       exact: true,
     });
     await next.click();
-    await expect(page.getByRole("status")).toContainText("Página 2 de 3");
+    await expect(page.getByText(/Página 2 de 3$/)).toBeVisible();
     await next.click();
     await expect(table.locator("tbody tr")).toHaveCount(10);
-    await expect(page.getByRole("status")).toContainText("Página 3 de 3");
+    await expect(page.getByText(/Página 3 de 3$/)).toBeVisible();
     await page.reload();
     await expect(table.locator("tbody tr")).toHaveCount(10);
   });
