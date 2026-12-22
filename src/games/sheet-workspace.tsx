@@ -91,7 +91,6 @@ export function GameSheetWorkspace(props: Props) {
     [uncertain, setUncertain] = useState(false),
     [conflict, setConflict] = useState(false),
     [error, setError] = useState(""),
-    [downloading, setDownloading] = useState(false),
     [status, setStatus] = useState("");
   const [context, setContext] = useState<PreparationContext | null>(null),
     [epoch, setEpoch] = useState(0),
@@ -780,46 +779,9 @@ export function GameSheetWorkspace(props: Props) {
       ? name(id)
       : "Responsável não identificado";
   }
-  async function downloadPdf() {
-    setDownloading(true);
-    setError("");
-    try {
-      const response = await fetch(`/api/games/${gameId}/sheet.pdf`, {
-        credentials: "same-origin",
-        cache: "no-store",
-        signal: AbortSignal.timeout(45000),
-      });
-      if (response.status === 401 || response.status === 403) {
-        props.onSessionLost();
-        return;
-      }
-      if (!response.ok) {
-        const body: unknown = await response.json().catch(() => null);
-        setError(
-          body &&
-            typeof body === "object" &&
-            "message" in body &&
-            typeof body.message === "string"
-            ? body.message
-            : "Não foi possível gerar o PDF da súmula.",
-        );
-        return;
-      }
-      const name =
-        /filename="([^"]+)"/u.exec(
-          response.headers.get("Content-Disposition") ?? "",
-        )?.[1] ?? "sumula.pdf";
-      const url = URL.createObjectURL(await response.blob());
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = name;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch {
-      setError("Não foi possível gerar o PDF da súmula.");
-    } finally {
-      setDownloading(false);
-    }
+  /** The browser's own viewer shows the PDF; saving a copy is optional there. */
+  function viewPdf() {
+    window.open(`/api/games/${gameId}/sheet.pdf`, "_blank", "noopener");
   }
   return (
     <section className="game-sheet" aria-busy={busy}>
@@ -873,14 +835,13 @@ export function GameSheetWorkspace(props: Props) {
             <button
               type="button"
               className="sheet-text-action"
-              disabled={busy || downloading || dirty}
+              disabled={busy || dirty}
               title={
-                dirty ? "Salve a súmula antes de baixar o PDF." : undefined
+                dirty ? "Salve a súmula antes de visualizar o PDF." : undefined
               }
-              onClick={() => void downloadPdf()}
+              onClick={() => viewPdf()}
             >
-              <Icon name="file" />{" "}
-              {downloading ? "Gerando PDF…" : "Baixar súmula (PDF)"}
+              <Icon name="file" /> Visualizar súmula (PDF)
             </button>
           )}
           {d && !auxiliary && (

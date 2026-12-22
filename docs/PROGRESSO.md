@@ -9,6 +9,11 @@ Atualizado em 22/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-3
 - **Sugestão pela escalação mais usada** (padrão) ou pelo **Último jogo**, por equipe, na barra de preenchimento (`src/games/preparation.ts`). Conta relacionados, titulares, camisa, capitão e comissão nas súmulas salvas da disputa; empate fica com o jogo mais próximo. Trocar é reversível em **Desfazer**.
 - Migration `sheet_preparation_recent`: `get_game_sheet_preparation` devolve `recent` (até 40 súmulas). O campo é opcional no cliente; aplicar depois da publicação do admin, porque o contrato anterior é estrito.
 
+## Visualização da súmula em nova aba — 22/12/2026
+
+- Branch `claude/project-thread-0743g3`: no admin, **Baixar súmula (PDF)** passou a **Visualizar súmula (PDF)**. O PDF abre em nova aba no visualizador do navegador (`Content-Disposition: inline` em `GET /api/games/:id/sheet.pdf`), como no site da FECABA; baixar ou imprimir fica no próprio visualizador. Falhas nessa aba (sessão encerrada, jogo sem súmula) aparecem como texto legível, não como JSON.
+- Sem migration. Publicação do `admin` pelo merge na `main`; `preview` não é publicado nesta unidade.
+
 ## Perfil `game_operator` (operador de jogos) e ativação de acesso — 21/12/2026
 
 - Branch `feat/operador-jogos-permissoes`: diagnóstico do acesso bloqueado de `raffs0311@gmail.com` (`admin_access` singleton e convite com `redirect_to=http://localhost:3000` sem definição de senha) e implementação do perfil dedicado `game_operator` no banco, Worker/DO e interface do admin.
