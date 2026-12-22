@@ -7,6 +7,12 @@ Atualizado em 22/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-3
 - O capitão com 5 faltas não joga mais, porém continua ou assume como técnico (FIBA 2024, arts. 7.9 e 40.2). Antes a súmula v2 exigia outro sucessor. D e GD seguem impedindo.
 - Migration `20261222125104_sheet_excluded_captain_coach` aplicada (`compute_sheet_facts_v2`), com paridade SQL × TypeScript. Nenhuma súmula gravada tinha esse caso.
 
+## Altura e peso decimais e ano de nascimento no perfil — 22/12/2026
+
+- O perfil público passa a aceitar altura e peso com casa decimal, como o cadastro já aceitava (antes o perfil ficava sem revisão nem publicação).
+- Apagar o ano público de nascimento apaga também o ano parcial guardado em `private.athletes.birth_year`, que o perfil voltava a exibir. Ano vindo só da importação continua guardado quando outros campos são editados.
+- Migration `20261222123247_profile_decimals_and_birth_year` aplicada em `nizmasjddyrhmevvfviz` (funções conferidas por hash). Teste em `src/people/profile-decimals-birth-year-database.test.ts`.
+
 ## Faltas de briga (F, F2, FC) na súmula — 22/12/2026
 
 - Códigos novos no lançamento (súmulas v2): **F** (saiu do banco), **F2** (participou) e **FC** (participou, compensada). O B2 do técnico é derivado pelo motor, um por equipe e quarto, com BC automático quando as duas equipes brigam no mesmo quarto ou pela caixa **Penalidade do técnico compensada** em **Editar ação**. Conta para GD e aciona a sucessão.
