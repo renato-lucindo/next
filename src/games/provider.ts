@@ -4,6 +4,7 @@ import {
   forbiddenFromResponse,
   providerJson,
   unavailable,
+  rejectClosedDispute,
 } from "../access/provider";
 import { invalidSession } from "../access/vault";
 import { HttpError } from "../server/http";
@@ -270,6 +271,7 @@ export class SupabaseGames {
     } catch {
       throw unavailable();
     }
+    await rejectClosedDispute(response);
     if (!response.ok) {
       if (response.status === 403) throw await forbiddenFromResponse(response);
       await response.body?.cancel().catch(() => undefined);
@@ -316,6 +318,7 @@ export class SupabaseGames {
     } catch {
       throw unavailable();
     }
+    await rejectClosedDispute(response);
     if (response.ok) {
       const body = await providerJson(
         response,

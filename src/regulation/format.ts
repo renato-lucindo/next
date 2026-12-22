@@ -89,6 +89,7 @@ export const competitionSetupSchema = z
       .refine((v) => Object.keys(v).length <= 256),
     rules: roundRobinRulesSchema,
     occurrenceRules: occurrenceRulesSchema,
+    transfers: z.enum(["allowed", "forbidden"]).nullable().optional(),
     tieDecisions: z.array(tieDecisionSchema).max(1000).default([]),
     tieNotes: z.array(tieNoteSchema).max(1000).default([]),
     customDefinition: regulationDefinitionSchema.nullable(),

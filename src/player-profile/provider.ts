@@ -5,6 +5,7 @@ import {
   forbiddenFromResponse,
   providerJson,
   unavailable,
+  rejectClosedDispute,
 } from "../access/provider";
 import { invalidSession } from "../access/vault";
 import {
@@ -181,6 +182,7 @@ export class SupabasePlayerProfiles {
     } catch {
       throw unavailable();
     }
+    await rejectClosedDispute(response);
     if (response.ok)
       return providerJson(response, publicRead ? 5 * 1024 * 1024 : 1048576);
     if (!publicRead && response.status === 409) {

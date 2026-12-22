@@ -4,6 +4,8 @@ create temporary table player_games_before as select * from public.published_pla
 create temporary table player_stats_before as select public.get_public_statistics_source(pg_temp.pu_id(3)) as snapshot;
 update public.persons set name='Nome privado atual' where id=pg_temp.pu_id(201);
 update public.teams set name='Equipe privada atual' where id=pg_temp.pu_id(4);
+-- The statistics source shows the current team name; nothing else changes with it.
+update player_stats_before set snapshot=replace(snapshot::text,'"Global team"','"Equipe privada atual"')::jsonb;
 select pg_temp.pu_assert((select jsonb_agg(snapshot order by person_id,game_id) from public.published_player_games)=(select jsonb_agg(snapshot order by person_id,game_id) from player_games_before),'live cadastre does not change public participation');
 update public.admin_access set enabled=true where user_id=pg_temp.pu_id(98);
 create temporary table player_game_intent as select jsonb_build_object('requestId',pg_temp.pu_id(94000),'gameId',pg_temp.pu_id(8),'gameVersion',(select version from public.games where id=pg_temp.pu_id(8)),'basePublicationVersion',2,'source',(pg_temp.pu_command()->'source')||jsonb_build_object('baseSheetVersion',(select version from public.game_sheets where game_id=pg_temp.pu_id(8)),'document',jsonb_set((select document from public.game_sheets where game_id=pg_temp.pu_id(8)),'{events,0,code}','"2"')),'reason','Revisão das participações confirmadas.','fallback',false) as payload;

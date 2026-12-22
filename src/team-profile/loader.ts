@@ -154,18 +154,17 @@ export async function loadTeamProfile(
     const team = result.results.find(
       (r) => r.kind === "teams" && r.id === teamId,
     );
-    if (!team || team.kind !== "teams")
-      throw new ApiFailure(
-        503,
-        "A identidade pública mudou. Atualize o perfil.",
-      );
-    name = team.name;
-    abbreviation = team.abbreviation;
-    known = team.participations.map((p) => ({
-      ...p,
-      teamName: name,
-      abbreviation,
-    }));
+    // A team without a published game is not in the search yet: the
+    // participations already read from the catalog are enough.
+    if (team?.kind === "teams") {
+      name = team.name;
+      abbreviation = team.abbreviation;
+      known = team.participations.map((p) => ({
+        ...p,
+        teamName: name,
+        abbreviation,
+      }));
+    }
   }
   const identities = [
     ...new Map(

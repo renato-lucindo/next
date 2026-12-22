@@ -334,3 +334,29 @@ export async function providerJson(
     reader.releaseLock();
   }
 }
+
+/**
+ * The database refuses every sporting change in a completed or cancelled
+ * championship. Nothing changed elsewhere, so this is not a version conflict:
+ * status 400 keeps the edit on screen instead of asking for a reload.
+ */
+export async function rejectClosedDispute(response: Response) {
+  if (response.status !== 409) return;
+  const body: unknown = await response
+    .clone()
+    .json()
+    .catch(() => null);
+  if (
+    typeof body === "object" &&
+    body !== null &&
+    "message" in body &&
+    body.message === "dispute_closed"
+  ) {
+    await response.body?.cancel().catch(() => undefined);
+    throw new HttpError(
+      400,
+      "dispute_closed",
+      "Este campeonato está concluído ou cancelado. Reabra o campeonato para alterar os dados.",
+    );
+  }
+}

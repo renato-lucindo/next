@@ -157,3 +157,29 @@ it("retira do agregado uma inscrição recolhida enquanto o histórico era consu
     loadTeamProfile(f.teamId, new AbortController().signal, f.source.disputeId),
   ).rejects.toMatchObject({ status: 404 });
 });
+it("equipe ainda fora da busca usa as inscrições do catálogo", async () => {
+  const f = teamProfileFixture();
+  vi.stubGlobal("fetch", async (raw: string) => {
+    const u = new URL(raw, "https://test.example");
+    if (u.pathname.includes("catalog")) return Response.json(f.catalog);
+    if (u.pathname.includes("discovery"))
+      return Response.json({
+        query: u.searchParams.get("q"),
+        type: "teams",
+        entityId: f.teamId,
+        page: 1,
+        totalPages: 1,
+        counts: { teams: 0, players: 0, competitions: 0 },
+        results: [],
+      });
+    if (u.pathname.includes("dispute-status"))
+      return Response.json("in_progress");
+    return Response.json({ message: "Não publicado" }, { status: 404 });
+  });
+  const data = await loadTeamProfile(
+    f.teamId,
+    new AbortController().signal,
+    null,
+  );
+  expect(data.participations).toHaveLength(2);
+});

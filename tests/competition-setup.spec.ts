@@ -57,6 +57,20 @@ test("configura três grupos, vagas extras e séries por fase com um único salv
     ),
   ).toBe(true);
 });
+test("permissão de transferência é salva com o formato", async ({ page }) => {
+  const f = await competitionSetupFixture(page);
+  await page.goto(path);
+  await page.getByText("Opções avançadas", { exact: false }).first().click();
+  await page.getByText("Transferências de atletas", { exact: true }).click();
+  await page
+    .getByLabel("Transferências entre equipes", { exact: true })
+    .selectOption("allowed");
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(
+    page.getByText("Configuração salva", { exact: true }),
+  ).toBeVisible();
+  expect(f.getDocument()).toMatchObject({ transfers: "allowed" });
+});
 test("repete o mesmo comando quando a resposta se perde", async ({ page }) => {
   const f = await competitionSetupFixture(page);
   await page.goto(path);

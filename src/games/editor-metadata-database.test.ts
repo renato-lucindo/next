@@ -17,7 +17,8 @@ it.each(["zero", "upgrade"])(
       const added = files.filter(
         (f) =>
           f.endsWith("_game_editor_metadata.sql") ||
-          f.includes("_operator_access_"),
+          f.includes("_operator_access_") ||
+          f.endsWith("_admin_public_flow_fixes.sql"),
       );
       for (const file of files.filter(
         (f) => mode === "zero" || !added.includes(f),

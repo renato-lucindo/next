@@ -14,6 +14,8 @@ import {
   type TransferResult,
 } from "./transfer-contract";
 import { membershipMicros } from "./membership-time";
+import { reopensMembership } from "./transfer";
+import { registrationListingSchema } from "../teams/contract";
 
 type Props = {
   source: RosterSnapshot;
@@ -24,8 +26,10 @@ type Props = {
   onClose: () => void;
 };
 const needs: Record<NonNullable<TransferPreview["needs"]>, string> = {
-  rule_required: "O regulamento ainda não define a permissão de transferência.",
-  transfer_forbidden: "O regulamento proíbe transferências neste campeonato.",
+  rule_required:
+    "O campeonato ainda não define se permite transferências. Defina em Formato e classificação, nas opções avançadas.",
+  transfer_forbidden:
+    "O campeonato proíbe transferências. Para mudar, abra Formato e classificação, nas opções avançadas.",
   source_changed:
     "O vínculo de origem mudou. Abra a operação pelo vínculo atual do atleta.",
   destination_changed: "A inscrição de destino mudou. Atualize o contexto.",
@@ -45,6 +49,7 @@ const time = (value: string) =>
   new Date(value).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
 export function TransferPanel(p: Props) {
   const [view, setView] = useState<TransferContext | null>(null),
+    [teams, setTeams] = useState<{ id: string; name: string }[]>([]),
     [destination, setDestination] = useState(""),
     [jersey, setJersey] = useState(p.source.jersey ?? ""),
     [reason, setReason] = useState(""),
@@ -119,6 +124,7 @@ export function TransferPanel(p: Props) {
   useEffect(() => {
     alive.current = true;
     void load(p.source.registrationId, "destination");
+    void loadTeams();
     return () => {
       alive.current = false;
     };
@@ -172,6 +178,25 @@ export function TransferPanel(p: Props) {
       }
     } finally {
       if (alive.current) setBusy(false);
+    }
+  }
+  /** The context only names the athlete's own teams; the destination can be any. */
+  async function loadTeams() {
+    const found = new Map<string, string>();
+    try {
+      for (let offset = 0; offset < 1000; offset += 20) {
+        const page = await api(
+          `/api/registrations?disputeId=${p.source.disputeId}&q=&offset=${offset}`,
+          registrationListingSchema,
+        );
+        for (const r of page.items)
+          if (r.disputeId === p.source.disputeId) found.set(r.id, r.name);
+        if (!page.hasMore) break;
+      }
+      if (alive.current)
+        setTeams([...found].map(([id, name]) => ({ id, name })));
+    } catch (e) {
+      if (alive.current) fail(e);
     }
   }
   function changed() {
@@ -339,9 +364,17 @@ export function TransferPanel(p: Props) {
       if (alive.current) setBusy(false);
     }
   }
-  const label = (id: string) =>
-      view?.registrations.find((r) => r.id === id)?.name ??
-      "Inscrição indisponível",
+  const own = view?.memberships.find((m) => m.id === p.source.id),
+    destinations = [
+      ...new Map(
+        [...(view?.registrations ?? []), ...teams].map((r) => [r.id, r.name]),
+      ),
+    ],
+    permitted =
+      view?.regulation.transfers === "allowed" ||
+      reopensMembership(own, destination),
+    label = (id: string) =>
+      destinations.find(([key]) => key === id)?.[1] ?? "Inscrição indisponível",
     periods = (view?.memberships ?? [])
       .filter((m) => m.personId === p.source.personId)
       .sort((a, b) => {
@@ -399,7 +432,10 @@ export function TransferPanel(p: Props) {
             ? needs.rule_required
             : view.regulation.transfers === "forbidden"
               ? needs.transfer_forbidden
-              : `Transferências permitidas · regulamento versão ${view.regulation.version}.`}
+              : "Transferências permitidas neste campeonato."}
+          {own?.endedAt && view.regulation.transfers !== "allowed"
+            ? ` O retorno a ${label(own.registrationId)} está liberado.`
+            : ""}
         </p>
       )}
       <form
@@ -431,9 +467,9 @@ export function TransferPanel(p: Props) {
               }}
             >
               <option value="">Selecione</option>
-              {view?.registrations.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name}
+              {destinations.map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
                 </option>
               ))}
             </select>
@@ -468,12 +504,7 @@ export function TransferPanel(p: Props) {
           </label>
           <button
             type="submit"
-            disabled={
-              !view ||
-              !destination ||
-              conflict ||
-              view.regulation.transfers !== "allowed"
-            }
+            disabled={!view || !destination || conflict || !permitted}
           >
             Conferir transferência
           </button>

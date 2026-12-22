@@ -6,6 +6,14 @@ import {
   type TransferPreview,
 } from "./transfer-contract";
 
+/** An ended membership reopened in the same team needs no transfer permission. */
+export function reopensMembership(
+  source: { registrationId: string; endedAt: string | null } | undefined,
+  destinationId: string,
+) {
+  return source?.endedAt != null && source.registrationId === destinationId;
+}
+
 /** Read-only plan. Context, completeness and clock must come from the authorized server. */
 export function previewTransfer(
   commandInput: unknown,
@@ -67,9 +75,12 @@ export function previewTransfer(
     destination.version !== command.expectedDestinationVersion
   )
     return blocked("destination_changed");
-  if (context.regulation.transfers === null) return blocked("rule_required");
-  if (context.regulation.transfers === "forbidden")
-    return blocked("transfer_forbidden");
+  // Going back to the team whose membership was ended is a correction.
+  if (!reopensMembership(source, destination.id)) {
+    if (context.regulation.transfers === null) return blocked("rule_required");
+    if (context.regulation.transfers === "forbidden")
+      return blocked("transfer_forbidden");
+  }
   if (context.memberships.length >= 2000) return blocked("context_too_large");
   if (context.memberships.some((m) => m.id === command.newEntryId))
     return blocked("entry_id_used");

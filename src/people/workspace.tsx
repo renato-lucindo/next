@@ -1465,6 +1465,8 @@ export function MembersWorkspace({
                       <p>
                         Este vínculo já foi encerrado e não pode ser reaberto
                         nesta edição.
+                        {editor.kind === "roster" &&
+                          " Para voltar à equipe, use Retornar ou transferir na lista."}
                       </p>
                     )}
                   </>

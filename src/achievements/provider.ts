@@ -1,5 +1,11 @@
+import type { SupabaseCompetitionSetups } from "../regulation/setup-provider";
 import { z } from "zod";
-import { forbidden, providerJson, unavailable } from "../access/provider";
+import {
+  forbidden,
+  providerJson,
+  unavailable,
+  rejectClosedDispute,
+} from "../access/provider";
 import { invalidSession } from "../access/vault";
 import { HttpError } from "../server/http";
 import type { Database } from "../server/database.types";
@@ -89,6 +95,8 @@ export class SupabaseAchievements {
       url: string,
       init: RequestInit,
     ) => Promise<Response> = (url, init) => fetch(url, init),
+    /** Current competition setup; without it the older regulation is used. */
+    private readonly setups?: Pick<SupabaseCompetitionSetups, "get">,
   ) {}
   async getWorkspace(
     token: string,
@@ -108,7 +116,26 @@ export class SupabaseAchievements {
       token,
     );
     if (r.disputeId !== disputeId) throw unavailable();
-    return r;
+    if (!this.setups) return r;
+    const { definition } = await this.setups.get(token, disputeId);
+    return {
+      ...r,
+      sourceOptions: {
+        groups: definition.groupPhases.flatMap((p) =>
+          p.groups.map((g) => ({
+            phaseId: p.phaseId,
+            groupId: g.id,
+            phaseName: p.name,
+            name: g.name,
+          })),
+        ),
+        series: definition.series.map(({ id, name, format }) => ({
+          id,
+          name,
+          format,
+        })),
+      },
+    };
   }
   async getCandidates(token: string, disputeId: string, q = "", offset = 0) {
     disputeId = uuid(disputeId);
@@ -142,14 +169,27 @@ export class SupabaseAchievements {
     if (ctx.disputeId !== c.disputeId) throw unavailable();
     if (ctx.contextFingerprint !== c.expectedContextFingerprint)
       throw new HttpError(409, "context_conflict", messages.context_conflict);
+    let regulation = ctx.regulation;
+    if (this.setups) {
+      const setup = await this.setups.get(token, c.disputeId);
+      // The results above and the format must describe the same moment.
+      if (setup.contextFingerprint !== regulation.contextFingerprint)
+        throw new HttpError(409, "context_conflict", messages.context_conflict);
+      regulation = {
+        ...regulation,
+        version: Math.max(1, setup.version),
+        definition: setup.definition,
+        savedAt: setup.savedAt ?? new Date(0).toISOString(),
+      };
+    }
     const suggestion = suggestPlacements(
       {
         disputeId: c.disputeId,
-        expectedRegulationVersion: ctx.regulation.version,
-        expectedContextFingerprint: ctx.regulation.contextFingerprint,
+        expectedRegulationVersion: regulation.version,
+        expectedContextFingerprint: regulation.contextFingerprint,
         source: c.source,
       },
-      ctx.regulation,
+      regulation,
     );
     return achievementSuggestionViewSchema.parse({
       disputeId: c.disputeId,
@@ -269,6 +309,7 @@ export class SupabaseAchievements {
     } catch {
       throw unavailable();
     }
+    await rejectClosedDispute(response);
     if (response.ok) {
       const data = await providerJson(response, 16777216),
         parsed = schema.safeParse(data);

@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { providerJson, unavailable, forbidden } from "../access/provider";
+import {
+  providerJson,
+  unavailable,
+  forbidden,
+  rejectClosedDispute,
+} from "../access/provider";
 import { invalidSession } from "../access/vault";
 import { HttpError } from "../server/http";
 import {
@@ -111,6 +116,7 @@ export class SupabaseCompetitionSetups {
     } catch {
       throw unavailable();
     }
+    await rejectClosedDispute(response);
     if (!response.ok) {
       await response.body?.cancel().catch(() => undefined);
       if (response.status === 401) throw invalidSession();

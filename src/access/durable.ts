@@ -175,10 +175,14 @@ export class SessionStore extends DurableObject<Env> {
       url: env.SUPABASE_URL,
       key: env.SUPABASE_PUBLISHABLE_KEY,
     });
-    this.achievements = new SupabaseAchievements({
-      url: env.SUPABASE_URL,
-      key: env.SUPABASE_PUBLISHABLE_KEY,
-    });
+    this.achievements = new SupabaseAchievements(
+      {
+        url: env.SUPABASE_URL,
+        key: env.SUPABASE_PUBLISHABLE_KEY,
+      },
+      undefined,
+      env.FLEXIBLE_COMPETITION === "true" ? this.competitionSetups : undefined,
+    );
     this.transfers = new SupabaseTransfers({
       url: env.SUPABASE_URL,
       key: env.SUPABASE_PUBLISHABLE_KEY,

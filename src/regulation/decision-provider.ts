@@ -3,6 +3,7 @@ import {
   forbiddenFromResponse,
   providerJson,
   unavailable,
+  rejectClosedDispute,
 } from "../access/provider";
 import { invalidSession } from "../access/vault";
 import { HttpError } from "../server/http";
@@ -479,6 +480,7 @@ export class SupabaseDecisions {
     } catch {
       throw unavailable();
     }
+    await rejectClosedDispute(response);
     if (response.ok) {
       const body = await providerJson(response, 20971520),
         r = schema.safeParse(body);

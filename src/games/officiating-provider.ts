@@ -3,6 +3,7 @@ import {
   forbiddenFromResponse,
   providerJson,
   unavailable,
+  rejectClosedDispute,
 } from "../access/provider";
 import { invalidSession } from "../access/vault";
 import { saveResultSchema } from "../competition/contract";
@@ -101,6 +102,7 @@ export class SupabaseOfficiating {
     } catch {
       throw unavailable();
     }
+    await rejectClosedDispute(response);
     if (response.ok) {
       const body = await providerJson(response, 1048576);
       if (body === null && name === "get_game_editor")

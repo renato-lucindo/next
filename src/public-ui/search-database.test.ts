@@ -77,9 +77,11 @@ it("pesquisa todo escopo publicado antes do limite; normaliza Unicode, deduplica
     expect(full.results[0]).toMatchObject({ name: "Álvaro", latestTeam: null });
     // The older game has the newer correction. Only the two public game
     // projections are changed here, inside the isolated fixture transaction.
+    // The registration no longer exists, so its published name is the one shown.
     await db.exec(`reset role;
       update public.published_player_games
-      set snapshot=jsonb_set(jsonb_set(jsonb_set(snapshot,
+      set snapshot=jsonb_set(jsonb_set(jsonb_set(jsonb_set(snapshot,
+        '{fact,registration,registrationId}',to_jsonb(pg_temp.pu_id(999999))),
         '{game,date}',to_jsonb(case when game_id=pg_temp.pu_id(9) then '2026-11-01' else '2026-10-01' end)),
         '{fact,registration,name}',to_jsonb(case when game_id=pg_temp.pu_id(9) then 'Última equipe publicada' else 'Equipe antiga' end)),
         '{fact,publishedAt}',to_jsonb(case when game_id=pg_temp.pu_id(9) then '2026-11-02T12:00:00Z' else '2027-01-01T12:00:00Z' end))

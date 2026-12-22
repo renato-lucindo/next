@@ -334,9 +334,10 @@ export function DefinitionEditor({
               </select>
             </label>
             <p>
-              Sem definição, novos períodos por transferência ou retorno ficam
-              bloqueados. As participações anteriores são preservadas. A mudança
-              só passa a valer depois de conferir e salvar o regulamento.
+              Sem definição, a troca de equipe fica bloqueada; o retorno à mesma
+              equipe é sempre permitido. As participações anteriores são
+              preservadas. A mudança só passa a valer depois de conferir e
+              salvar o regulamento.
             </p>
           </fieldset>
           <fieldset className="reg-setting">

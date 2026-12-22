@@ -113,8 +113,28 @@ describe("transferência e retorno sem reatribuição histórica", () => {
         ...s.context,
         regulation: { version: 0, transfers: "allowed" },
       }).success,
-    ).toBe(false);
+    ).toBe(true);
   });
+  it.each([null, "forbidden"] as const)(
+    "reabre na mesma equipe o vínculo encerrado com a regra %s, sem liberar a troca",
+    (transfers) => {
+      const s = fixture(),
+        source = s.context.memberships.find(
+          (m) => m.id === s.command.sourceEntryId,
+        )!;
+      s.context.regulation.transfers = transfers;
+      source.endedAt = source.startedAt;
+      expect(previewTransfer(s.command, s.context).ready).toBe(false);
+      s.command.destinationRegistrationId = source.registrationId;
+      s.command.expectedDestinationVersion = s.context.registrations.find(
+        (r) => r.id === source.registrationId,
+      )!.version;
+      expect(previewTransfer(s.command, s.context)).toMatchObject({
+        ready: true,
+        kind: "return",
+      });
+    },
+  );
   it.each(["source", "destination", "regulation", "context"] as const)(
     "mudança de %s exige nova conferência",
     (target) => {
