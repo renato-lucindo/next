@@ -94,6 +94,44 @@
   }
 }
 
+/* Shirt number before the team name (column, or second line on phones). */
+.public-site.statistics-public
+  .reference-explorer
+  .statistics-table
+  .team-cell {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+.public-site.statistics-public
+  .reference-explorer
+  .statistics-table
+  :is(.team-cell, .player-team-mobile)
+  .player-jersey {
+  flex: none;
+  min-width: 1.75rem;
+  margin: 0 0.25rem 0 0;
+}
+.public-site.statistics-public
+  .reference-explorer
+  .statistics-table
+  .team-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .public-site.statistics-public
+    .reference-explorer
+    .statistics-table
+    .reference-player
+    .player-team-mobile {
+    display: flex;
+    align-items: baseline;
+  }
+}
+
 /* Team names in athlete tables and in every team ranking. */
 .public-site.statistics-public
   .reference-explorer
@@ -156,4 +194,13 @@
 }
 .simple-statistics-table tbody th[scope="row"] + td > a {
   max-width: var(--bb-team-width);
+}
+
+/* The athlete table's team column also holds the shirt number. */
+.public-site.statistics-public
+  .reference-explorer
+  .statistics-table-scoresheet
+  :is(td.team-name, .team-column-header) {
+  width: calc(var(--bb-team-width) + 2rem);
+  max-width: calc(var(--bb-team-width) + 2rem);
 }

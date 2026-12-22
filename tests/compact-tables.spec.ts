@@ -168,3 +168,39 @@ test("botões de página acompanham os demais controles", async ({ page }) => {
     expect(box.width).toBe(height);
   }
 });
+
+// Paginação à direita da tabela e camisa junto da equipe (22/12/2026), para
+// sobrar mais espaço ao nome do atleta.
+test("paginação fica alinhada à direita da tabela", async ({ page }) => {
+  const players = await statisticsBrowserFixture(page);
+  await page.goto(players.url);
+  const next = page.getByRole("button", { name: "Próxima página" });
+  await expect(next).toBeVisible();
+  const table = (await page.locator(".statistics-table-wrap").boundingBox())!;
+  const button = (await next.boundingBox())!;
+  expect(
+    Math.abs(button.x + button.width - (table.x + table.width)),
+  ).toBeLessThanOrEqual(2);
+});
+test("camisa aparece antes do nome da equipe, não junto do atleta", async ({
+  page,
+}) => {
+  const players = await statisticsBrowserFixture(page);
+  await page.goto(players.url);
+  const row = page
+    .getByRole("table", { name: "Estatísticas dos atletas", exact: true })
+    .locator("tbody tr")
+    .first();
+  await expect(row).toBeVisible();
+  await expect(row.locator(".player-line .player-jersey")).toHaveCount(0);
+  const team = row.locator(
+    page.viewportSize()!.width <= 600 ? ".player-team-mobile" : ".team-name",
+  );
+  await expect(team.locator(".player-jersey")).toHaveText(/^(#|—)/);
+  await expect(team).toHaveText(/^(#[\d /]+|—)\s*\D/);
+  // A camisa não corta o nome da equipe.
+  const cut = await team
+    .locator(".team-label")
+    .evaluate((e) => e.scrollWidth - e.clientWidth);
+  expect(cut).toBeLessThanOrEqual(0);
+});

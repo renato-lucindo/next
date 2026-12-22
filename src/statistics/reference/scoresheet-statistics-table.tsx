@@ -263,19 +263,8 @@ export function ScoresheetStatisticsTable({
                       >
                         {publicPlayerHistoryName(row.names, row.nicknames)}
                       </a>{" "}
-                      {(!teamProfile || row.jerseys.length > 0) && (
-                        <span
-                          className="player-jersey"
-                          aria-label={
-                            row.jerseys.length
-                              ? `Camisa ${row.jerseys.join(" / ")}`
-                              : "Camisa não informada"
-                          }
-                        >
-                          {row.jerseys.length
-                            ? `#${row.jerseys.join(" / ")}`
-                            : "—"}
-                        </span>
+                      {teamProfile && row.jerseys.length > 0 && (
+                        <JerseyTag jerseys={row.jerseys} />
                       )}
                     </span>
                     {!showTeam && !teamProfile && (
@@ -284,23 +273,30 @@ export function ScoresheetStatisticsTable({
                         className="player-team-mobile"
                         title={row.registrationNames.join(" / ")}
                       >
-                        {row.registrationNames.join(" / ")}
+                        <JerseyTag jerseys={row.jerseys} />
+                        <span className="team-label">
+                          {row.registrationNames.join(" / ")}
+                        </span>
                       </span>
                     )}
                   </span>
                 </th>
                 {showTeam && (
                   <td className="team-name">
-                    <a
-                      href={publicDetailLink(
-                        `/equipe.html#${row.teamId}?disputeId=${data.disputeId}&registrationId=${row.registrationId}`,
-                        data.disputeId,
-                      )}
-                    >
-                      {row.registrationNames.length === 1
-                        ? row.registrationNames[0]
-                        : "var."}
-                    </a>
+                    <span className="team-cell">
+                      <JerseyTag jerseys={row.jerseys} />
+                      <a
+                        className="team-label"
+                        href={publicDetailLink(
+                          `/equipe.html#${row.teamId}?disputeId=${data.disputeId}&registrationId=${row.registrationId}`,
+                          data.disputeId,
+                        )}
+                      >
+                        {row.registrationNames.length === 1
+                          ? row.registrationNames[0]
+                          : "var."}
+                      </a>
+                    </span>
                   </td>
                 )}
                 {data.columns.map((key) => (
@@ -361,6 +357,22 @@ export function StatisticsLegend({ columns }: { columns: StatisticsMetric[] }) {
         ))}
       </dl>
     </section>
+  );
+}
+
+/** Shirt number(s); before the team name so the athlete name gets the space. */
+function JerseyTag({ jerseys }: { jerseys: string[] }) {
+  return (
+    <span
+      className="player-jersey"
+      aria-label={
+        jerseys.length
+          ? `Camisa ${jerseys.join(" / ")}`
+          : "Camisa não informada"
+      }
+    >
+      {jerseys.length ? `#${jerseys.join(" / ")}` : "—"}
+    </span>
   );
 }
 

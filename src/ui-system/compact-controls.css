@@ -179,3 +179,7 @@
 :root :has(> .bb-page-button) > span {
   font-size: var(--bb-control-type);
 }
+/* The pager sits at the right edge of its table. */
+:root :has(> .bb-page-button) {
+  justify-content: flex-end !important;
+}
