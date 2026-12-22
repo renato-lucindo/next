@@ -176,3 +176,6 @@
   inline-size: 1rem;
   block-size: 1rem;
 }
+:root :has(> .bb-page-button) > span {
+  font-size: var(--bb-control-type);
+}
