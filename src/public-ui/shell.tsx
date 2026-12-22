@@ -117,7 +117,11 @@ export function PublicHeader({
   // No celular e no tablet a busca faz parte da barra e a disputa vem logo abaixo dela.
   const below = searchInBar
     ? [
-        identity && <div className="public-context wrap">{identity}</div>,
+        identity && (
+          <section className="public-context wrap" aria-label="Disputa">
+            {identity}
+          </section>
+        ),
         contextualReturn,
       ]
     : [contextualReturn, search];
