@@ -161,13 +161,20 @@ function safe(value: string, font: PDFFont): string {
   return out;
 }
 
-/** Greedy word wrap for the observations field. */
-function wrap(font: PDFFont, text: string, size: number, max: number) {
+/** Greedy word wrap for the observations field, whose first line is shorter. */
+function wrap(
+  font: PDFFont,
+  text: string,
+  size: number,
+  firstMax: number,
+  max: number,
+) {
   const lines: string[] = [];
   let line = "";
   for (const word of safe(text, font).split(/\s+/u).filter(Boolean)) {
     const next = line ? `${line} ${word}` : word;
-    if (line && font.widthOfTextAtSize(next, size) > max) {
+    const limit = lines.length ? max : firstMax;
+    if (line && font.widthOfTextAtSize(next, size) > limit) {
       lines.push(line);
       line = word;
     } else line = next;
@@ -908,11 +915,13 @@ function footer(c: Canvas, m: PrintModel, y: number) {
   labelled(c, notesLabel, "", M + 4, ob, W - 2 * M - 8, 7.5, false, leftW);
   // The second line sits under its text, not through it.
   c.line(M + 4, ob + 17, W - M - 4, ob + 17, 0.4);
-  const notesX = M + 4 + leftW + 1;
-  wrap(c.f.bold, m.notes, 7, W - M - 6 - notesX)
+  // The text starts after the label and continues at the start of line two.
+  const notesX = [M + 4 + leftW + 1, M + 5];
+  const notesEnd = W - M - 6;
+  wrap(c.f.bold, m.notes, 7, notesEnd - notesX[0], notesEnd - notesX[1])
     .slice(0, 2)
     .forEach((text, i) =>
-      c.text(text, notesX, ob + i * 13, 7, { bold: true, color: FILL }),
+      c.text(text, notesX[i], ob + i * 13, 7, { bold: true, color: FILL }),
     );
   c.rect(M, oy, W - 2 * M, ob + 20 - oy, THICK);
 }

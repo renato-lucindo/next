@@ -653,6 +653,27 @@ describe("printable scoresheet model", () => {
     ).toBe(1);
   });
 
+  it("continues long notes at the start of the second line", async () => {
+    const { getDocumentProxy } = await import("unpdf");
+    const model = buildPrintModel(input([["home", 1, "4", "2"]]));
+    const bytes = await renderScoresheetPdf({
+      ...model,
+      notes: "observado ".repeat(30),
+    });
+    const page = await (
+      await getDocumentProxy(new Uint8Array(bytes))
+    ).getPage(1);
+    const { items } = await page.getTextContent();
+    const at = (prefix: string) =>
+      items.flatMap((i) =>
+        "str" in i && i.str.startsWith(prefix) ? [Number(i.transform[4])] : [],
+      );
+    const [label] = at("Observações:");
+    const [first, second] = at("observado");
+    expect(first).toBeGreaterThan(label + 40);
+    expect(second - label).toBeCloseTo(1, 1);
+  });
+
   it("embeds an organizer logo and ignores unusable bytes", async () => {
     const png = Uint8Array.from(
       atob(
