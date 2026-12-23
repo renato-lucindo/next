@@ -400,7 +400,7 @@
   color: var(--muted);
   text-decoration: none;
   cursor: help;
-  padding-block: 0.1875rem;
+  padding-block: 0.125rem;
 }
 .public-site.statistics-public .scroll-hint {
   display: none;

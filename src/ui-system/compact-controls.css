@@ -1,14 +1,14 @@
 /*
  * Controls next to the compact tables (Filtros, Colunas, Total/Por jogo, the
  * panels they open and the active filter chips) follow the table type
- * (requested on 22/12/2026): 14px beside 14px cells on desktop, 13px beside 11px
+ * (requested on 22/12/2026): 16px beside 16px cells on desktop, 13px beside 11px
  * cells on phones, a little taller than the rows to stay easy to click and touch. Text search fields keep the
  * shared 44px/16px size. `:root` makes these rules win over the per-page ones
  * whatever the order the stylesheets load in.
  */
 :root {
-  --bb-control-height: 2rem;
-  --bb-control-type: 0.875rem;
+  --bb-control-height: 2.25rem;
+  --bb-control-type: 1rem;
   --bb-chip-height: 1.625rem;
   --bb-chip-type: 0.75rem;
 }

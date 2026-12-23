@@ -865,7 +865,7 @@ body:has(.player-page) #metric-tooltip[hidden] {
     width: 4.5rem;
   }
   .player-games-table .player-game-points-col {
-    width: 2rem;
+    width: 2.75rem;
   }
   .player-games-table td {
     font-size: calc(0.75rem + 0.125rem);

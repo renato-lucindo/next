@@ -6,7 +6,7 @@ Atualizado em 22/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-3
 
 - A barra de navegação pública fica presa ao topo durante a rolagem. A busca global fica dentro dela, ao lado da marca, também no computador; o caminho da disputa vem abaixo e rola com a página.
 - O cabeçalho das tabelas e as abas do atleta se prendem logo abaixo da barra (`--public-bar-height`). Em telas muito baixas a barra rola junto.
-- A fonte das tabelas de estatística no computador passou de 12px para 14px, com linhas de 31px; o celular segue em 11px.
+- A fonte das tabelas de estatística no computador passou de 12px para 16px, com linhas de 35px; o celular segue em 11px.
 - A lista de atletas voltou para 50 linhas por página. O contrato ainda aceita 20, 30 e 100.
 - Testes em `tests/public-interface-cleanup.spec.ts` e `tests/player-statistics-boundaries.spec.ts`.
 

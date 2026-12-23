@@ -658,7 +658,7 @@ for (const width of [320, 390, 639, 640, 1366, 1920]) {
     expect(controls.length).toBeGreaterThanOrEqual(4);
     for (const control of controls) {
       // Search keeps 44px; controls follow the table type (22/12/2026).
-      const expected = control.search ? 44 : width <= 600 ? 36 : 32;
+      const expected = control.search ? 44 : 36;
       expect(Math.abs(control.height - expected)).toBeLessThan(1);
     }
     for (const field of await page.locator(".filters input").all())
