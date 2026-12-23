@@ -612,6 +612,47 @@ describe("printable scoresheet model", () => {
     expect(text).toMatch(/Representante:\s*Representante Silva/u);
   });
 
+  it("starts fields of the same kind at the same position", async () => {
+    const { getDocumentProxy } = await import("unpdf");
+    const model = buildPrintModel(
+      input([["home", 1, "4", "2"]], 4, {
+        officials: {
+          referee: "Nome Um",
+          umpire1: "Nome Dois",
+          umpire2: "Nome Tres",
+          scorer: "Nome Quatro",
+          timer: "Nome Cinco",
+          shotClock: "Nome Seis",
+          commissioner: "Nome Sete",
+        },
+      }),
+    );
+    const bytes = await renderScoresheetPdf({
+      ...model,
+      notes: "Nota de teste",
+    });
+    const page = await (
+      await getDocumentProxy(new Uint8Array(bytes))
+    ).getPage(1);
+    const { items } = await page.getTextContent();
+    const x = (value: string) => {
+      const item = items.find((i) => "str" in i && i.str === value);
+      if (!item || !("str" in item)) throw new Error(`${value} not printed`);
+      return Number(item.transform[4]).toFixed(2);
+    };
+    const starts = (...values: string[]) => new Set(values.map(x)).size;
+    expect(starts("Nome Um", "Nome Dois", "Nome Tres")).toBe(1);
+    expect(
+      starts(
+        "Nome Quatro",
+        "Nome Cinco",
+        "Nome Seis",
+        "Nome Sete",
+        "Nota de teste",
+      ),
+    ).toBe(1);
+  });
+
   it("embeds an organizer logo and ignores unusable bytes", async () => {
     const png = Uint8Array.from(
       atob(

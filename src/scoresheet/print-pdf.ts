@@ -196,6 +196,13 @@ function fit(
   return `${b.trimEnd()}.${tail}`;
 }
 
+/** Space taken by the longest label, so stacked fields start together. */
+function labelWidth(c: Canvas, labels: string[], size: number) {
+  return (
+    Math.max(...labels.map((l) => c.f.regular.widthOfTextAtSize(l, size))) + 3
+  );
+}
+
 function labelled(
   c: Canvas,
   label: string,
@@ -205,9 +212,9 @@ function labelled(
   width: number,
   size = 7,
   close = false,
+  lw = labelWidth(c, [label], size),
 ) {
   c.text(label, x, y, size);
-  const lw = c.f.regular.widthOfTextAtSize(label, size) + 3;
   c.line(x + lw, y + 4, x + width, y + 4, 0.4);
   if (!value && close) {
     // Closed field: a dark line through the empty space.
@@ -236,9 +243,13 @@ function header(
   c.line(M, 72, W - M, 72, 0.8, BLACK);
   const h = m.header,
     o = m.officials;
-  labelled(c, "Competição:", h.competition, M, 82, 300);
+  const competitionW = 300;
+  labelled(c, "Competição:", h.competition, M, 82, competitionW);
   labelled(c, "Data:", h.date, 330, 82, 90);
-  labelled(c, "Árbitro:", o.referee, 425, 82, W - M - 425);
+  const refereeW = labelWidth(c, ["Árbitro:", "Fiscal 1:", "Fiscal 2:"], 7);
+  const referee = (label: string, name: string, y: number, close: boolean) =>
+    labelled(c, label, name, 425, y, W - M - 425, 7, close, refereeW);
+  referee("Árbitro:", o.referee, 82, false);
   if (endTime && h.time && h.endTime) {
     // The scout shows start and end together: "15:00 / 16:45".
     labelled(c, "Horário:", "", M, 96, 100);
@@ -250,11 +261,12 @@ function header(
     c.text(h.endTime, x0 + w1 + 9, 96, 7.5, opts);
   } else labelled(c, "Horário:", h.time, M, 96, 100);
   labelled(c, "Categoria:", h.category, 125, 96, 120);
-  labelled(c, "Sexo:", h.gender, 250, 96, 75);
+  // Ends where the competition line above it ends.
+  labelled(c, "Sexo:", h.gender, 250, 96, M + competitionW - 250);
   labelled(c, "Jogo:", h.number, 330, 96, 90);
-  labelled(c, "Fiscal 1:", o.umpire1, 425, 96, W - M - 425, 7, true);
+  referee("Fiscal 1:", o.umpire1, 96, true);
   labelled(c, "Local:", h.venue, M, 110, 400);
-  labelled(c, "Fiscal 2:", o.umpire2, 425, 110, W - M - 425, 7, true);
+  referee("Fiscal 2:", o.umpire2, 110, true);
   c.line(M, 118, W - M, 118, 0.8, BLACK);
 }
 
@@ -866,19 +878,41 @@ function footer(c: Canvas, m: PrintModel, y: number) {
     ["Fiscal 2:", !o.umpire2],
     ["Ass. do Capitão em Caso de Protesto:", !m.partial],
   ];
+  // Fields of the same kind start together, after the longest label. The
+  // notes sit right below the table officials and follow their alignment;
+  // the captain's signature label is too long to set the referees' start.
+  const notesLabel = "Observações:";
+  const leftW = labelWidth(c, [...left.map(([l]) => l), notesLabel], 7.5);
+  const refereeW = labelWidth(
+    c,
+    right.slice(0, 3).map(([l]) => l),
+    7.5,
+  );
   left.forEach(([label, value, close], i) =>
-    labelled(c, label, value, M + 4, oy + 12 + i * 15, 246, 7.5, close),
+    labelled(c, label, value, M + 4, oy + 12 + i * 15, 246, 7.5, close, leftW),
   );
   right.forEach(([label, close], i) =>
-    labelled(c, label, "", 296, oy + 12 + i * 15, W - M - 300, 7.5, close),
+    labelled(
+      c,
+      label,
+      "",
+      296,
+      oy + 12 + i * 15,
+      W - M - 300,
+      7.5,
+      close,
+      i < 3 ? refereeW : undefined,
+    ),
   );
   const ob = oy + 12 + 4 * 15;
-  labelled(c, "Observações:", "", M + 4, ob, W - 2 * M - 8, 7.5);
-  c.line(M + 4, ob + 14, W - M - 4, ob + 14, 0.4);
-  wrap(c.f.bold, m.notes, 7, W - 2 * M - 70)
+  labelled(c, notesLabel, "", M + 4, ob, W - 2 * M - 8, 7.5, false, leftW);
+  // The second line sits under its text, not through it.
+  c.line(M + 4, ob + 17, W - M - 4, ob + 17, 0.4);
+  const notesX = M + 4 + leftW + 1;
+  wrap(c.f.bold, m.notes, 7, W - M - 6 - notesX)
     .slice(0, 2)
     .forEach((text, i) =>
-      c.text(text, M + 54, ob + i * 14, 7, { bold: true, color: FILL }),
+      c.text(text, notesX, ob + i * 13, 7, { bold: true, color: FILL }),
     );
   c.rect(M, oy, W - 2 * M, ob + 20 - oy, THICK);
 }
