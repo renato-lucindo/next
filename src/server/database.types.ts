@@ -820,6 +820,10 @@ export type Database = {
         Args: { p_dispute_id?: string | null };
         Returns: Json;
       };
+      list_public_organizer_championships: {
+        Args: { p_organizer_id: string };
+        Returns: Json;
+      };
       confirm_achievements: { Args: { p_command: Json }; Returns: Json };
       confirm_game_stages: { Args: { p_command: Json }; Returns: Json };
       confirm_player_profile: { Args: { p_command: Json }; Returns: Json };
