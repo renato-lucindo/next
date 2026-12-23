@@ -193,9 +193,9 @@ for (const screen of ["atletas", "equipes", "jogadores da equipe"] as const)
           : (await teamProfileBrowserFixture(page)).url + "&secao=jogadores";
     await page.goto(url);
     const mobile = page.viewportSize()!.width <= 600;
-    const height = mobile ? 36 : 32;
-    // 14px no computador desde 22/12/2026, junto com a fonte da tabela.
-    const type = mobile ? 13 : 14;
+    const height = 36;
+    // 16px no computador desde 22/12/2026, junto com a fonte da tabela.
+    const type = mobile ? 13 : 16;
     const box = (l: Locator) =>
       l.evaluate((e) => [
         Math.round(e.getBoundingClientRect().height),

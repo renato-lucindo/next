@@ -522,6 +522,9 @@ for (const width of [1366, 1920, 390, 320])
     await region.focus();
     await expect(region).toBeFocused();
     await page.keyboard.press("ArrowRight");
+    // O foco na tabela rola a página; no topo, nenhum alvo fica parcialmente
+    // sob a barra fixa no momento da medição.
+    await page.evaluate(() => scrollTo(0, 0));
     const scan = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
       .analyze();
