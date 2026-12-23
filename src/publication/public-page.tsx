@@ -10,7 +10,6 @@ import { PublicHeader, PublicFooter } from "../public-ui/shell";
 import { api } from "../competition/api";
 import { publicResultSchema, type PublicResult } from "./pdf-contract";
 import { STATISTICS_METRICS } from "../statistics/metrics";
-import { parseFoul } from "../domain/scoresheet";
 import { GameHint } from "./game-hint";
 import {
   gameRows,
@@ -20,6 +19,7 @@ import {
   periodName,
   periodShort,
   disciplineName,
+  publishedFoul,
   type GamePlayer,
   type Period,
   type Side,
@@ -145,6 +145,11 @@ export function PublicGameView({ result: r }: { result: PublicResult }) {
             .filter(Boolean)
             .join(" · ") || "Data, horário e local não informados"}
         </p>
+        {"sheetUrl" in r && r.sheetUrl && (
+          <p>
+            <a href={r.sheetUrl}>Súmula oficial e lance a lance</a>
+          </p>
+        )}
       </section>
       <section className="period-section" aria-label="Parciais">
         {periods ? (
@@ -621,16 +626,8 @@ export function PublicGameView({ result: r }: { result: PublicResult }) {
                       <h3>{g.name}</h3>
                       <ol className="foul-codes">
                         {g.events.map((e, i) => {
-                          const foul = parseFoul(e.code, e.jersey)!;
-                          const name = {
-                            P: "Falta pessoal",
-                            T: "Falta técnica",
-                            U: "Falta antidesportiva",
-                            D: "Falta desqualificante",
-                            B: "Falta de banco",
-                            C: "Falta do técnico",
-                            F: "Desqualificante por briga",
-                          }[foul.kind];
+                          const foul = publishedFoul(e.code);
+                          const { name } = foul;
                           const penalty = foul.compensated
                             ? "Penalidade compensada"
                             : foul.freeThrows
@@ -673,7 +670,12 @@ export function PublicGameView({ result: r }: { result: PublicResult }) {
                     <dd>{selected.technical}</dd>
                   </div>
                   <div>
-                    <dt>Antidesportivas (U)</dt>
+                    <dt>
+                      {r.source.kind === "sheet" &&
+                      r.source.rulesVersion === "FIBA_2026"
+                        ? "Flagrantes (FL)"
+                        : "Antidesportivas (U)"}
+                    </dt>
                     <dd>{selected.unsportsmanlike}</dd>
                   </div>
                 </dl>

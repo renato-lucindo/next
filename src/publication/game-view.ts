@@ -149,3 +149,24 @@ export const disciplineName = (p: GamePlayer) =>
     : p.status === "GD" || p.status === "D"
       ? "Desqualificado"
       : null;
+
+const foulNames = {
+  P: "Falta pessoal",
+  T: "Falta técnica",
+  U: "Falta antidesportiva",
+  DI: "Falta disruptiva",
+  FL: "Falta flagrante",
+  D: "Falta desqualificante",
+  F: "Desqualificante por briga",
+} as const;
+/** Player foul as published: FIBA 2024 codes and the DI and FL of FIBA 2026. */
+export function publishedFoul(code: string) {
+  const [, kind, suffix] = /^(DI|FL|[PTUDF])([123C]?)$/u.exec(code) ?? [];
+  const known = (kind ?? "P") as keyof typeof foulNames;
+  return {
+    kind: known,
+    name: foulNames[known],
+    freeThrows: suffix === "C" ? 0 : Number(suffix || 0),
+    compensated: suffix === "C",
+  };
+}

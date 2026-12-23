@@ -58,7 +58,7 @@ export const gameDetailSchema = z
             side: z.enum(["home", "away"]),
             jersey: z.string().regex(/^(00|0|[1-9][0-9]?)$/u),
             period: z.number().int().min(1).max(12),
-            code: z.string().regex(/^(?:[PTUD][123C]?|F[2C]?)$/u),
+            code: z.string().regex(/^(?:(?:[PTUD]|DI|FL)[123C]?|F[2C]?)$/u),
           })
           .strict(),
       )

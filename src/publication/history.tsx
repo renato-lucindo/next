@@ -16,7 +16,11 @@ type Props = {
   inDialog?: boolean;
 };
 const sourceName = (s: string) =>
-  s === "sheet" ? "Súmula manual" : s === "pdf" ? "PDF" : "Não publicar";
+  ({
+    sheet: "Súmula manual",
+    pdf: "PDF",
+    sumula: "Súmula eletrônica",
+  })[s] ?? "Não publicar";
 export function PublicationHistory(p: Props) {
   const [opened, setOpened] = useState(false),
     [offset, setOffset] = useState(0),

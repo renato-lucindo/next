@@ -108,17 +108,25 @@ const playerFacts = z
     status: z.enum(["eligible", "excluded", "GD", "D"]),
   })
   .strict();
+/** A coach written on the electronic scoresheet may not be registered here. */
+const staffPerson = person.extend({ id: z.uuid().nullable() });
+const rulesVersion = z.enum(["FIBA_2024", "FIBA_2026"]);
 const staff = z
   .object({
     captain: person.nullable(),
-    coach: person.nullable(),
-    assistant: person.nullable(),
+    coach: staffPerson.nullable(),
+    assistant: staffPerson.nullable(),
     captainIsCoach: z.boolean(),
   })
   .strict();
 export const publicGameSchema = z
   .object({
     details: gameDetailSchema.nullable().optional(),
+    /** Signed scoresheet of a game received from the electronic scoresheet. */
+    sheetUrl: z
+      .url({ protocol: /^https$/u })
+      .max(300)
+      .optional(),
     id: z.uuid(),
     disputeId: z.uuid(),
     version,
@@ -153,13 +161,13 @@ export const publicGameSchema = z
       .object({
         kind: z.literal("sheet"),
         version,
-        rulesVersion: z.literal("FIBA_2024"),
+        rulesVersion,
       })
       .strict(),
     staff: z.object({ home: staff, away: staff }).strict(),
     facts: z
       .object({
-        rulesVersion: z.literal("FIBA_2024"),
+        rulesVersion,
         periods: z.number().int().min(4).max(12),
         teams: z.object({ home: teamFacts, away: teamFacts }).strict(),
         players: z.array(playerFacts).min(10).max(24),
