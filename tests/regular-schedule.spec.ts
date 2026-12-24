@@ -17,7 +17,7 @@ test("gera ida e volta e troca mando somente em Editar jogo", async ({
     .selectOption("2");
   await page
     .getByRole("checkbox", {
-      name: "Gerar confrontos da fase regular automaticamente",
+      name: "Gerar jogos da fase classificatória",
     })
     .check();
   await expect(
@@ -162,7 +162,7 @@ test("conserva comandos após resposta perdida e não repete itens já confirmad
   ).toBeVisible();
   await page
     .getByRole("checkbox", {
-      name: "Gerar confrontos da fase regular automaticamente",
+      name: "Gerar jogos da fase classificatória",
     })
     .check();
   await page
@@ -186,7 +186,7 @@ test("conserva comandos após resposta perdida e não repete itens já confirmad
     page.getByRole("combobox", { name: "Turnos", exact: true }),
   ).toBeDisabled();
   await expect(
-    page.getByRole("combobox", { name: "Organização", exact: true }),
+    page.getByRole("combobox", { name: "Grupos", exact: true }),
   ).toBeDisabled();
   await page
     .getByRole("button", { name: "Repetir envio dos confrontos", exact: true })
@@ -209,7 +209,7 @@ test("valida quantidade e distribuição e protege a prévia ao sair", async ({
   await page.goto(path);
   await page
     .getByRole("checkbox", {
-      name: "Gerar confrontos da fase regular automaticamente",
+      name: "Gerar jogos da fase classificatória",
     })
     .check();
   await page.getByLabel("Quantidade de equipes", { exact: true }).fill("");
@@ -228,7 +228,7 @@ test("valida quantidade e distribuição e protege a prévia ao sair", async ({
   ).toBeVisible();
   await page.getByLabel("Quantidade de equipes", { exact: true }).fill("2");
   await page
-    .getByRole("combobox", { name: "Organização", exact: true })
+    .getByRole("combobox", { name: "Grupos", exact: true })
     .selectOption("2");
   await page
     .getByRole("button", { name: "Gerar confrontos", exact: true })
@@ -237,7 +237,7 @@ test("valida quantidade e distribuição e protege a prévia ao sair", async ({
     page.getByRole("alert").filter({ hasText: "Distribua todas" }),
   ).toBeVisible();
   await page
-    .getByRole("combobox", { name: "Organização", exact: true })
+    .getByRole("combobox", { name: "Grupos", exact: true })
     .selectOption("1");
   await page
     .getByRole("button", { name: "Gerar confrontos", exact: true })
@@ -248,7 +248,7 @@ test("valida quantidade e distribuição e protege a prévia ao sair", async ({
   });
   await page
     .getByRole("checkbox", {
-      name: "Gerar confrontos da fase regular automaticamente",
+      name: "Gerar jogos da fase classificatória",
     })
     .click();
   await expect(

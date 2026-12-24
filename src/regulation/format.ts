@@ -303,10 +303,7 @@ export async function buildCompetitionDefinition(
     const missing = context.registrationIds.filter(
       (id) => !groups.some((g) => g.registrationIds.includes(id)),
     );
-    if (missing.length)
-      warnings.push(
-        `${missing.length} equipe(s) sem grupo. Os resultados continuam disponíveis.`,
-      );
+    if (missing.length) warnings.push(`${missing.length} equipe(s) sem grupo.`);
   }
   if (setup.knockoutSize) {
     definition.qualificationPools = [

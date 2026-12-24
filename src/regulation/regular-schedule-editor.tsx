@@ -256,7 +256,7 @@ export function RegularScheduleEditor(props: Props) {
             }
           }}
         />
-        Gerar confrontos da fase regular automaticamente
+        Gerar jogos da fase classificatória
       </label>
       {enabled && (
         <>

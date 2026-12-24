@@ -4,7 +4,7 @@ Leia os [padrões comuns](PADROES.md), os [componentes e comportamentos administ
 
 ## Percursos
 
-Formato e classificação: formulário, fases e classificação atual em uma tela, com FIBA e formato comum preenchidos; **Salvar** fica no topo durante a rolagem. Grupos, vagas extras, séries por fase e escolhas manuais são opcionais; cada opção fica em uma linha recolhida que mostra o valor em uso. Finalizar/corrigir jogo ou concluir importação atualiza resultados e classificação, com comentário opcional. Desempate da tabela exige justificativa privada. Rascunhos incompletos permanecem privados e pendências de organização não bloqueiam jogos. [ADR022](../decisoes/022-campeonato-flexivel.md) substitui o percurso de publicação separada no novo Worker; rollout/aceite real ficam em PROGRESSO.
+Formato e classificação: formulário, resumo da configuração e classificação atual em uma tela, com FIBA e formato comum preenchidos; **Salvar** fica no topo durante a rolagem. Grupos, vagas extras, séries por fase e escolhas manuais são opcionais; cada opção fica em uma linha recolhida que mostra o valor em uso. Finalizar/corrigir jogo ou concluir importação atualiza resultados e classificação, com comentário opcional. Desempate da tabela exige justificativa privada. Rascunhos incompletos permanecem privados e pendências de organização não bloqueiam jogos. [ADR022](../decisoes/022-campeonato-flexivel.md) substitui o percurso de publicação separada no novo Worker; rollout/aceite real ficam em PROGRESSO.
 
 Antes de escolher componentes, explicite **entrada → edição → validação → confirmação/feedback → retorno**, incluindo cancelamento, falha de salvamento, reautenticação e conflito de versão.
 

@@ -17,16 +17,11 @@ import { definitionKey } from "./draft-contract";
 import { SetupOptions } from "./setup-options";
 import { TiePanel } from "./tie-panel";
 import { SetupStandings } from "./setup-standings";
+import { SetupSummary } from "./setup-summary";
+import { extraLabel, seriesFormatLabels } from "./setup-labels";
 import { LegacySetupEditor } from "./setup-legacy-editor";
 import { RegularScheduleEditor } from "./regular-schedule-editor";
 import "./setup.css";
-export const seriesFormatLabels = {
-  single: "Jogo único",
-  two_leg: "Ida e volta",
-  best_of_3: "Melhor de 3",
-  best_of_5: "Melhor de 5",
-  best_of_7: "Melhor de 7",
-};
 type Props = {
   disputeId: string;
   enabled: boolean;
@@ -39,13 +34,6 @@ const automatic = (d: CompetitionSetup) => ({
   extra: d.groupCount ? d.knockoutSize % d.groupCount : 0,
 });
 const numberValue = (n: number) => (Number.isFinite(n) ? n : "");
-function extraLabel(position: number) {
-  return position === 3
-    ? "terceiros"
-    : position === 2
-      ? "segundos"
-      : `${position}º colocados`;
-}
 export function CompetitionSetupWorkspace(props: Props) {
   const [view, setView] = useState<CompetitionSetupView | null>(null),
     [document, setDocument] = useState<CompetitionSetup | null>(null),
@@ -344,7 +332,7 @@ export function CompetitionSetupWorkspace(props: Props) {
                     ? "Alterações não salvas"
                     : view.version
                       ? "Configuração salva"
-                      : "Padrão aplicado")}
+                      : "Formato padrão")}
           </p>
           <div>
             {dirty && !uncertain && (
@@ -381,246 +369,185 @@ export function CompetitionSetupWorkspace(props: Props) {
         </div>
         <div className="setup-layout">
           <div className="setup-editor">
-            {custom && (
-              <div className="setup-notice">
-                <p>
-                  O formato existente foi preservado. Para editá-lo, abra
-                  “Formato personalizado”.
-                </p>
-                <button
-                  type="button"
-                  className="setup-link"
-                  disabled={formLocked || draftLocked}
-                  onClick={() =>
-                    change((d) => {
-                      const next = defaultCompetitionSetup();
-                      next.occurrenceRules = d.occurrenceRules;
-                      Object.assign(d, next);
-                    })
-                  }
+            <div className="setup-main">
+              {custom && (
+                <div className="setup-notice">
+                  <p>Este campeonato usa um formato personalizado.</p>
+                  <button
+                    type="button"
+                    className="setup-link"
+                    disabled={formLocked || draftLocked}
+                    onClick={() =>
+                      change((d) => {
+                        const next = defaultCompetitionSetup();
+                        next.occurrenceRules = d.occurrenceRules;
+                        Object.assign(d, next);
+                      })
+                    }
+                  >
+                    Usar formato simples
+                  </button>
+                </div>
+              )}
+              <div className="setup-phases" hidden={custom}>
+                <fieldset
+                  disabled={locked || custom || draftLocked}
+                  className="setup-section"
                 >
-                  Usar formato simples
-                </button>
-              </div>
-            )}
-            <div className="setup-phases" hidden={custom}>
-              <fieldset
-                disabled={locked || custom || draftLocked}
-                className="setup-section"
-              >
-                <legend>Fase classificatória</legend>
-                <div className="setup-fields">
-                  <label className="setup-field">
-                    Organização
-                    <select
-                      value={customGroups ? "custom" : document.groupCount}
-                      disabled={scheduleLocked}
-                      onChange={(e) => {
-                        if (formLocked) return;
-                        if (e.target.value === "custom") {
-                          setCustomGroups(true);
-                          return;
-                        }
-                        setCustomGroups(false);
-                        structure((d) => {
-                          d.groupCount = Number(e.target.value);
-                        });
-                      }}
-                    >
-                      <option value="1">Grupo único</option>
-                      {[2, 3, 4, 8].map((n) => (
-                        <option key={n} value={n}>
-                          {n} grupos
-                        </option>
-                      ))}
-                      <option value="custom">Outro número de grupos</option>
-                      <option value="0">Sem fase classificatória</option>
-                    </select>
-                  </label>
-                  {document.groupCount > 0 && (
+                  <legend>Fase classificatória</legend>
+                  <div className="setup-fields">
                     <label className="setup-field">
-                      Turnos
+                      Grupos
                       <select
-                        value={document.turns}
+                        value={customGroups ? "custom" : document.groupCount}
                         disabled={scheduleLocked}
-                        onChange={(e) =>
-                          change((d) => {
-                            d.turns = Number(e.target.value) as 1 | 2;
-                          })
-                        }
-                      >
-                        <option value="1">Turno único</option>
-                        <option value="2">Ida e volta</option>
-                      </select>
-                    </label>
-                  )}
-                  {customGroups && (
-                    <label className="setup-field">
-                      Quantidade de grupos
-                      <input
-                        type="number"
-                        required
-                        min={1}
-                        max={32}
-                        value={numberValue(document.groupCount)}
-                        disabled={scheduleLocked}
-                        onChange={(e) =>
+                        onChange={(e) => {
+                          if (formLocked) return;
+                          if (e.target.value === "custom") {
+                            setCustomGroups(true);
+                            return;
+                          }
+                          setCustomGroups(false);
                           structure((d) => {
-                            d.groupCount = e.target.valueAsNumber;
-                          })
-                        }
-                      />
-                    </label>
-                  )}
-                </div>
-                {document.groupCount > 1 && document.knockoutSize > 0 && (
-                  <div className="setup-vacancies">
-                    <label className="setup-field">
-                      Classificados por grupo
-                      <input
-                        type="number"
-                        required
-                        min={0}
-                        max={1000}
-                        value={numberValue(document.directPerGroup)}
-                        disabled={scheduleLocked}
-                        onChange={(e) =>
-                          change((d) => {
-                            d.directPerGroup = e.target.valueAsNumber;
-                          })
-                        }
-                      />
-                    </label>
-                    <label className="setup-field">
-                      Vagas extras
-                      <input
-                        type="number"
-                        required
-                        min={0}
-                        max={1000}
-                        value={numberValue(document.extras[0]?.count ?? 0)}
-                        disabled={scheduleLocked}
-                        onChange={(e) =>
-                          change((d) => {
-                            const count = e.target.valueAsNumber;
-                            d.extras =
-                              count === 0
-                                ? d.extras.slice(1)
-                                : [
-                                    {
-                                      position:
-                                        d.extras[0]?.position ??
-                                        d.directPerGroup + 1,
-                                      count,
-                                    },
-                                    ...d.extras.slice(1),
-                                  ];
-                          })
-                        }
-                      />
-                    </label>
-                    <p className="setup-hint">
-                      {document.extras[0] &&
-                      Number.isFinite(document.extras[0].count)
-                        ? `${document.extras[0].count} melhores ${extraLabel(document.extras[0].position)}`
-                        : "Sem vagas extras"}
-                    </p>
-                  </div>
-                )}
-              </fieldset>
-              <fieldset
-                disabled={formLocked || custom || draftLocked}
-                className="setup-section"
-              >
-                <legend>Eliminatórias</legend>
-                <div className="setup-fields">
-                  <label className="setup-field">
-                    Começar em
-                    <select
-                      value={document.knockoutSize}
-                      onChange={(e) =>
-                        structure((d) => {
-                          d.knockoutSize = Number(
-                            e.target.value,
-                          ) as CompetitionSetup["knockoutSize"];
-                        })
-                      }
-                    >
-                      {[2, 4, 8, 16, 32, 64].map((n) => (
-                        <option key={n} value={n}>
-                          {knockoutPhaseNames[n]} · {n} equipes
-                        </option>
-                      ))}
-                      <option value="0">Sem eliminatórias</option>
-                    </select>
-                  </label>
-                  {document.knockoutSize > 0 && (
-                    <label className="setup-field">
-                      {perRound ? "Formato padrão" : "Formato das séries"}
-                      <select
-                        value={document.seriesFormat}
-                        onChange={(e) =>
-                          change((d) => {
-                            d.seriesFormat = e.target
-                              .value as CompetitionSetup["seriesFormat"];
-                            d.roundFormats = {};
-                          })
-                        }
-                      >
-                        {Object.entries(seriesFormatLabels).map(
-                          ([value, label]) => (
-                            <option key={value} value={value}>
-                              {label}
-                            </option>
-                          ),
-                        )}
-                      </select>
-                    </label>
-                  )}
-                </div>
-                {document.knockoutSize > 0 && (
-                  <div className="setup-inline-actions">
-                    {document.groupCount === 0 && (
-                      <span className="setup-hint">
-                        Escolha os participantes em Classificados e cruzamentos
-                        manuais.
-                      </span>
-                    )}
-                    {rounds.length > 1 && (
-                      <button
-                        type="button"
-                        className="setup-link"
-                        aria-expanded={perRound}
-                        onClick={() => {
-                          setPerRound(!perRound);
-                          if (perRound)
-                            change((d) => {
-                              d.roundFormats = {};
-                            });
+                            d.groupCount = Number(e.target.value);
+                          });
                         }}
                       >
-                        {perRound
-                          ? "Usar o mesmo em todas"
-                          : "Definir por fase"}
-                      </button>
-                    )}
-                  </div>
-                )}
-                {perRound && (
-                  <div className="setup-fields setup-round-formats">
-                    {rounds.map((n) => (
-                      <label key={n} className="setup-field">
-                        {knockoutPhaseNames[n]}
+                        <option value="1">Grupo único</option>
+                        {[2, 3, 4, 8].map((n) => (
+                          <option key={n} value={n}>
+                            {n} grupos
+                          </option>
+                        ))}
+                        <option value="custom">Outro número de grupos</option>
+                        <option value="0">Sem fase classificatória</option>
+                      </select>
+                    </label>
+                    {document.groupCount > 0 && (
+                      <label className="setup-field">
+                        Turnos
                         <select
-                          aria-label={`Formato: ${knockoutPhaseNames[n]}`}
-                          value={
-                            document.roundFormats[String(n)] ??
-                            document.seriesFormat
-                          }
+                          value={document.turns}
+                          disabled={scheduleLocked}
                           onChange={(e) =>
                             change((d) => {
-                              d.roundFormats[String(n)] = e.target
+                              d.turns = Number(e.target.value) as 1 | 2;
+                            })
+                          }
+                        >
+                          <option value="1">Turno único</option>
+                          <option value="2">Ida e volta</option>
+                        </select>
+                      </label>
+                    )}
+                    {customGroups && (
+                      <label className="setup-field">
+                        Quantidade de grupos
+                        <input
+                          type="number"
+                          required
+                          min={1}
+                          max={32}
+                          value={numberValue(document.groupCount)}
+                          disabled={scheduleLocked}
+                          onChange={(e) =>
+                            structure((d) => {
+                              d.groupCount = e.target.valueAsNumber;
+                            })
+                          }
+                        />
+                      </label>
+                    )}
+                  </div>
+                  {document.groupCount > 1 && document.knockoutSize > 0 && (
+                    <div className="setup-vacancies">
+                      <label className="setup-field">
+                        Classificados por grupo
+                        <input
+                          type="number"
+                          required
+                          min={0}
+                          max={1000}
+                          value={numberValue(document.directPerGroup)}
+                          disabled={scheduleLocked}
+                          onChange={(e) =>
+                            change((d) => {
+                              d.directPerGroup = e.target.valueAsNumber;
+                            })
+                          }
+                        />
+                      </label>
+                      <label className="setup-field">
+                        Melhores{" "}
+                        {extraLabel(
+                          document.extras[0]?.position ??
+                            document.directPerGroup + 1,
+                        )}
+                        <input
+                          type="number"
+                          required
+                          min={0}
+                          max={1000}
+                          value={numberValue(document.extras[0]?.count ?? 0)}
+                          disabled={scheduleLocked}
+                          onChange={(e) =>
+                            change((d) => {
+                              const count = e.target.valueAsNumber;
+                              d.extras =
+                                count === 0
+                                  ? d.extras.slice(1)
+                                  : [
+                                      {
+                                        position:
+                                          d.extras[0]?.position ??
+                                          d.directPerGroup + 1,
+                                        count,
+                                      },
+                                      ...d.extras.slice(1),
+                                    ];
+                            })
+                          }
+                        />
+                      </label>
+                    </div>
+                  )}
+                </fieldset>
+                <fieldset
+                  disabled={formLocked || custom || draftLocked}
+                  className="setup-section"
+                >
+                  <legend>Eliminatórias</legend>
+                  <div className="setup-fields">
+                    <label className="setup-field">
+                      Fase inicial
+                      <select
+                        value={document.knockoutSize}
+                        onChange={(e) =>
+                          structure((d) => {
+                            d.knockoutSize = Number(
+                              e.target.value,
+                            ) as CompetitionSetup["knockoutSize"];
+                          })
+                        }
+                      >
+                        {[2, 4, 8, 16, 32, 64].map((n) => (
+                          <option key={n} value={n}>
+                            {knockoutPhaseNames[n]} · {n} equipes
+                          </option>
+                        ))}
+                        <option value="0">Sem eliminatórias</option>
+                      </select>
+                    </label>
+                    {document.knockoutSize > 0 && !perRound && (
+                      <label className="setup-field">
+                        Jogos por confronto
+                        <select
+                          value={document.seriesFormat}
+                          onChange={(e) =>
+                            change((d) => {
+                              d.seriesFormat = e.target
                                 .value as CompetitionSetup["seriesFormat"];
+                              d.roundFormats = {};
                             })
                           }
                         >
@@ -633,116 +560,95 @@ export function CompetitionSetupWorkspace(props: Props) {
                           )}
                         </select>
                       </label>
-                    ))}
+                    )}
                   </div>
-                )}
+                  {document.knockoutSize > 0 && (
+                    <div className="setup-inline-actions">
+                      {document.groupCount === 0 && (
+                        <span className="setup-hint">
+                          Escolha as equipes em Confrontos das eliminatórias.
+                        </span>
+                      )}
+                      {rounds.length > 1 && (
+                        <button
+                          type="button"
+                          className="setup-link"
+                          aria-expanded={perRound}
+                          onClick={() => {
+                            setPerRound(!perRound);
+                            if (perRound)
+                              change((d) => {
+                                d.roundFormats = {};
+                              });
+                          }}
+                        >
+                          {perRound
+                            ? "Usar o mesmo em todas"
+                            : "Definir por fase"}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {perRound && (
+                    <div className="setup-fields setup-round-formats">
+                      {rounds.map((n) => (
+                        <label key={n} className="setup-field">
+                          {knockoutPhaseNames[n]}
+                          <select
+                            aria-label={`Formato: ${knockoutPhaseNames[n]}`}
+                            value={
+                              document.roundFormats[String(n)] ??
+                              document.seriesFormat
+                            }
+                            onChange={(e) =>
+                              change((d) => {
+                                d.roundFormats[String(n)] = e.target
+                                  .value as CompetitionSetup["seriesFormat"];
+                              })
+                            }
+                          >
+                            {Object.entries(seriesFormatLabels).map(
+                              ([value, label]) => (
+                                <option key={value} value={value}>
+                                  {label}
+                                </option>
+                              ),
+                            )}
+                          </select>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                </fieldset>
+              </div>
+              <fieldset
+                className="setup-section setup-schedule"
+                hidden={custom || document.groupCount === 0}
+                disabled={locked || custom || draftLocked}
+              >
+                <legend className="sr-only">Confrontos da fase regular</legend>
+                <RegularScheduleEditor
+                  setup={document}
+                  view={view}
+                  dirty={dirty}
+                  disabled={locked || custom || draftLocked}
+                  guard={scheduleGuard}
+                  onLock={setScheduleLocked}
+                  onSessionLost={props.onSessionLost}
+                  onSaved={async () => {
+                    props.onSaved();
+                    await reload();
+                  }}
+                />
               </fieldset>
             </div>
-            <fieldset
-              className="setup-section setup-schedule"
-              hidden={custom}
-              disabled={locked || custom || draftLocked}
-            >
-              <legend className="sr-only">Confrontos da fase regular</legend>
-              <RegularScheduleEditor
-                setup={document}
-                view={view}
-                dirty={dirty}
-                disabled={locked || custom || draftLocked}
-                guard={scheduleGuard}
-                onLock={setScheduleLocked}
-                onSessionLost={props.onSessionLost}
-                onSaved={async () => {
-                  props.onSaved();
-                  await reload();
-                }}
-              />
-            </fieldset>
-            <aside className="setup-summary" aria-label="Resumo do formato">
-              <h4>Como fica o campeonato</h4>
-              <div className="setup-stages">
-                {definition.groupPhases.map((p) =>
-                  p.groups.length === 1 ? (
-                    <div key={p.phaseId} className="setup-stage">
-                      <h5>{p.groups[0].name}</h5>
-                      {!custom && (
-                        <span>
-                          {document.turns === 1 ? "Turno único" : "Ida e volta"}
-                        </span>
-                      )}
-                      <p>Todos contra todos.</p>
-                      {!custom && document.knockoutSize > 0 && (
-                        <strong className="setup-seeds">
-                          {document.knockoutSize} classificados
-                        </strong>
-                      )}
-                    </div>
-                  ) : (
-                    <div key={p.phaseId} className="setup-stage">
-                      <h5>{p.groups.length} grupos</h5>
-                      {!custom && (
-                        <span>
-                          {document.turns === 1 ? "Turno único" : "Ida e volta"}
-                        </span>
-                      )}
-                      {!custom && (
-                        <p>
-                          {document.directPerGroup} por grupo
-                          {document.extras.length
-                            ? ` + ${document.extras.reduce((n, e) => n + e.count, 0)} vagas extras`
-                            : ""}
-                          .
-                        </p>
-                      )}
-                    </div>
-                  ),
-                )}
-                {definition.knockoutPhases.map((phase, index) => {
-                  const series = definition.series.filter(
-                    (s) => s.phaseId === phase.id,
-                  );
-                  return (
-                    <div className="setup-stage" key={phase.id}>
-                      <h5>{phase.name}</h5>
-                      <span>
-                        {series[0]
-                          ? seriesFormatLabels[series[0].format]
-                          : "A definir"}
-                      </span>
-                      {index === 0 ? (
-                        <div className="setup-pairings">
-                          {series.slice(0, 4).map((s) => (
-                            <span key={s.id}>
-                              {s.home.kind === "qualification_rank"
-                                ? `${s.home.position}º`
-                                : s.home.kind === "registration"
-                                  ? names.get(s.home.registrationId)
-                                  : "A definir"}{" "}
-                              ×{" "}
-                              {s.away.kind === "qualification_rank"
-                                ? `${s.away.position}º`
-                                : s.away.kind === "registration"
-                                  ? names.get(s.away.registrationId)
-                                  : "A definir"}
-                            </span>
-                          ))}
-                          {series.length > 4 && (
-                            <small>Mais {series.length - 4} confrontos</small>
-                          )}
-                        </div>
-                      ) : (
-                        <p>Vencedores da fase anterior.</p>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-              {compiled?.warnings.map((warning, i) => (
-                <p key={i} className="setup-hint setup-pending">
-                  {warning}
-                </p>
-              ))}
-            </aside>
+            <SetupSummary
+              document={document}
+              definition={definition}
+              teams={view.registrations.length}
+              names={names}
+              warnings={compiled?.warnings ?? []}
+            />
             <fieldset className="setup-advanced" disabled={formLocked}>
               <legend className="sr-only">Outras opções</legend>
               {custom ? (
@@ -770,38 +676,32 @@ export function CompetitionSetupWorkspace(props: Props) {
                 />
               )}
               {!custom && (
-                <details>
-                  <summary>
-                    <span>Estrutura livre</span>
-                  </summary>
-                  <button
-                    type="button"
-                    className="setup-link"
-                    onClick={() =>
-                      change((d) => {
-                        d.mode = "custom";
-                        d.customDefinition = {
-                          registrationIds: view.registrations.map((r) => r.id),
-                          occurrenceRules: d.occurrenceRules,
-                          ...(d.transfers ? { transfers: d.transfers } : {}),
-                          groupPhases: [],
-                          knockoutPhases: [],
-                          series: [],
-                        };
-                      })
-                    }
-                  >
-                    Configurar estrutura livre
-                  </button>
-                </details>
+                <button
+                  type="button"
+                  className="setup-link"
+                  onClick={() =>
+                    change((d) => {
+                      d.mode = "custom";
+                      d.customDefinition = {
+                        registrationIds: view.registrations.map((r) => r.id),
+                        occurrenceRules: d.occurrenceRules,
+                        ...(d.transfers ? { transfers: d.transfers } : {}),
+                        groupPhases: [],
+                        knockoutPhases: [],
+                        series: [],
+                      };
+                    })
+                  }
+                >
+                  Montar formato personalizado
+                </button>
               )}
             </fieldset>
             <section className="setup-standings" aria-labelledby={standingsId}>
               <h4 id={standingsId}>Classificação atual</h4>
               {dirty && (
                 <p className="setup-hint">
-                  Salve as alterações de formato para atualizar esta
-                  classificação.
+                  Salve para atualizar a classificação.
                 </p>
               )}
               <fieldset

@@ -8,29 +8,29 @@ test("configura três grupos, vagas extras e séries por fase com um único salv
 }) => {
   const f = await competitionSetupFixture(page);
   await page.goto(path);
-  await expect(
-    page.getByRole("heading", { name: "Como fica o campeonato" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Resumo" })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Conferir impacto", exact: true }),
   ).toHaveCount(0);
   await page
-    .getByRole("combobox", { name: "Organização", exact: true })
+    .getByRole("combobox", { name: "Grupos", exact: true })
     .selectOption("3");
   await page
-    .getByRole("combobox", { name: "Começar em", exact: true })
+    .getByRole("combobox", { name: "Fase inicial", exact: true })
     .selectOption("8");
   await expect(
     page.getByLabel("Classificados por grupo", { exact: true }),
   ).toHaveValue("2");
-  await expect(page.getByLabel("Vagas extras", { exact: true })).toHaveValue(
-    "2",
-  );
   await expect(
-    page.getByText("2 melhores terceiros", { exact: true }),
+    page.getByLabel("Melhores terceiros", { exact: true }),
+  ).toHaveValue("2");
+  await expect(
+    page.getByText("Classificados: 2 por grupo + 2 melhores terceiros", {
+      exact: true,
+    }),
   ).toBeVisible();
   await page
-    .getByRole("combobox", { name: "Formato das séries", exact: true })
+    .getByRole("combobox", { name: "Jogos por confronto", exact: true })
     .selectOption("best_of_5");
   await page
     .getByRole("button", { name: "Definir por fase", exact: true })
@@ -60,9 +60,8 @@ test("configura três grupos, vagas extras e séries por fase com um único salv
 test("permissão de transferência é salva com o formato", async ({ page }) => {
   const f = await competitionSetupFixture(page);
   await page.goto(path);
-  await page.getByText("Transferências de atletas", { exact: true }).click();
   await page
-    .getByLabel("Transferências entre equipes", { exact: true })
+    .getByLabel("Transferências de atletas", { exact: true })
     .selectOption("allowed");
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(
@@ -95,7 +94,7 @@ test("campo numérico vazio não vira zero nem é salvo", async ({ page }) => {
   const f = await competitionSetupFixture(page);
   await page.goto(path);
   await page
-    .getByText("Regras de classificação", { exact: false })
+    .getByText("Pontuação e desempate", { exact: false })
     .first()
     .click();
   const points = page.getByRole("spinbutton", {
@@ -117,14 +116,12 @@ test("formato e opções manuais têm leitura e foco nos tamanhos de aceite", as
 }, info) => {
   await competitionSetupFixture(page);
   await page.goto(path);
-  await expect(
-    page.getByRole("heading", { name: "Como fica o campeonato" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Resumo" })).toBeVisible();
   await page
-    .getByRole("combobox", { name: "Organização", exact: true })
+    .getByRole("combobox", { name: "Grupos", exact: true })
     .selectOption("3");
   await page
-    .getByRole("combobox", { name: "Começar em", exact: true })
+    .getByRole("combobox", { name: "Fase inicial", exact: true })
     .selectOption("8");
   if (!isMobile) {
     for (const width of [1366, 1920]) {
@@ -135,11 +132,9 @@ test("formato e opções manuais têm leitura e foco nos tamanhos de aceite", as
       await scanAccessibility(page, info, `competition-setup-${width}`);
     }
   } else await scanAccessibility(page, info, "competition-setup-mobile");
+  await page.getByText("Confrontos das eliminatórias", { exact: true }).click();
   await page
-    .getByText("Classificados e cruzamentos manuais", { exact: true })
-    .click();
-  await page
-    .getByRole("checkbox", { name: "Escolher classificados manualmente" })
+    .getByRole("checkbox", { name: "Definir a ordem dos classificados" })
     .check();
   await page
     .getByRole("combobox", { name: "Classificado 1", exact: true })
@@ -209,9 +204,8 @@ test("estrutura livre incompleta é privada e repete o mesmo rascunho", async ({
 }) => {
   const f = await competitionSetupFixture(page);
   await page.goto(path);
-  await page.getByText("Estrutura livre", { exact: true }).click();
   await page
-    .getByRole("button", { name: "Configurar estrutura livre", exact: true })
+    .getByRole("button", { name: "Montar formato personalizado", exact: true })
     .click();
   await page
     .getByRole("button", { name: "Adicionar pontos corridos", exact: true })
@@ -245,35 +239,41 @@ test("meia tela mostra formato, valores em uso e classificação sem cliques", a
   await competitionSetupFixture(page);
   await page.goto(path);
   const organization = page.getByRole("combobox", {
-      name: "Organização",
+      name: "Grupos",
       exact: true,
     }),
-    size = page.getByRole("combobox", { name: "Começar em", exact: true }),
+    size = page.getByRole("combobox", { name: "Fase inicial", exact: true }),
     standings = page.getByRole("region", { name: "Classificação atual" });
   await expect(standings.getByRole("table").first()).toBeVisible();
   await expect(
     standings.getByRole("columnheader", { name: "Pontos de classificação" }),
   ).toBeVisible();
   const row = (name: string) => page.locator("summary", { hasText: name });
-  await expect(row("Classificados e cruzamentos manuais")).toContainText(
-    "Automático",
-  );
-  await expect(row("Transferências de atletas")).toContainText("Não definido");
-  await expect(row("Regras de classificação")).toContainText("Padrão FIBA");
+  await expect(row("Confrontos das eliminatórias")).toContainText("Automático");
+  await expect(
+    page.getByLabel("Transferências de atletas", { exact: true }),
+  ).toHaveValue("");
+  await expect(
+    page.getByRole("complementary", { name: "Resumo do formato" }),
+  ).toContainText("1º × 4º");
+  await expect(row("Pontuação e desempate")).toContainText("Padrão FIBA");
   if (!isMobile) {
-    const [a, b, table] = await Promise.all([
+    // O resumo fica ao lado dos campos, no mesmo topo.
+    const [field, initial, summary, table] = await Promise.all([
       organization.boundingBox(),
       size.boundingBox(),
+      page.locator(".setup-summary").boundingBox(),
       standings.getByRole("table").first().boundingBox(),
     ]);
-    expect(Math.abs(a!.y - b!.y)).toBeLessThan(2);
-    expect(a!.height).toBeLessThan(40);
+    expect(summary!.x).toBeGreaterThan(field!.x + field!.width);
+    expect(summary!.y).toBeLessThan(initial!.y);
+    expect(field!.height).toBeLessThan(40);
     expect(table!.y + table!.height).toBeLessThan(945);
   }
   await organization.selectOption("3");
-  await expect(row("Equipes e grupos")).toContainText("sem grupo");
+  await expect(row("Equipes por grupo")).toContainText("sem grupo");
   // Salvar continua à vista no fim da página.
-  await row("Regras de classificação").click();
+  await row("Pontuação e desempate").click();
   await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
   await expect(
     page.getByRole("button", { name: "Salvar", exact: true }),
@@ -283,5 +283,6 @@ test("meia tela mostra formato, valores em uso e classificação sem cliques", a
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+  await page.evaluate(() => scrollTo(0, 0));
   await scanAccessibility(page, info, "competition-setup-half");
 });
