@@ -79,7 +79,7 @@ export function SetupOptions({
       {d.groupCount > 1 && (
         <details>
           <summary>
-            <span>Equipes e grupos</span>{" "}
+            <span>Equipes por grupo</span>{" "}
             <span
               className={withoutGroup ? "setup-count pending" : "setup-count"}
             >
@@ -176,7 +176,7 @@ export function SetupOptions({
       {d.knockoutSize > 0 && (
         <details>
           <summary>
-            <span>Classificados e cruzamentos manuais</span>{" "}
+            <span>Confrontos das eliminatórias</span>{" "}
             <span className="setup-count">
               {manual ? "Manual" : "Automático"}
             </span>
@@ -194,7 +194,7 @@ export function SetupOptions({
                 })
               }
             />
-            Escolher classificados manualmente
+            Definir a ordem dos classificados
           </label>
           {d.manualOrder.length > 0 && (
             <div className="setup-members">
@@ -224,17 +224,10 @@ export function SetupOptions({
             </div>
           )}
           <p className="setup-hint">
-            Uma escolha manual permanece até você alterá-la ou voltar ao
-            automático. A tabela dos grupos é preservada.
+            Uma escolha manual vale até voltar para Automático.
           </p>
-          {definition.series.map((s) => (
-            <details
-              key={s.id}
-              className="setup-match"
-              // Up to the quarterfinals every match is shown at once.
-              open={definition.series.length <= 8}
-            >
-              <summary>{s.name}</summary>
+          {definition.series.map((s) => {
+            const teams = (
               <div className="setup-fields">
                 {(["home", "away"] as const).map((side, i) => (
                   <SetupPicker
@@ -255,180 +248,37 @@ export function SetupOptions({
                   />
                 ))}
               </div>
-            </details>
-          ))}
+            );
+            // Up to the quarterfinals every match is shown at once.
+            return definition.series.length <= 8 ? (
+              <div key={s.id} className="setup-match">
+                {teams}
+              </div>
+            ) : (
+              <details key={s.id} className="setup-match">
+                <summary>{s.name}</summary>
+                {teams}
+              </details>
+            );
+          })}
         </details>
       )}
-      <details>
-        <summary>
-          <span>Transferências de atletas</span>{" "}
-          <span className="setup-count">
-            {d.transfers === "allowed"
-              ? "Permitidas"
-              : d.transfers === "forbidden"
-                ? "Proibidas"
-                : "Não definido"}
-          </span>
-        </summary>
-        <label className="setup-field">
-          Transferências entre equipes
-          <select
-            aria-label="Transferências entre equipes"
-            value={d.transfers ?? ""}
-            disabled={disabled}
-            onChange={(e) =>
-              change((v) => {
-                if (e.target.value === "") delete v.transfers;
-                else v.transfers = e.target.value as "allowed" | "forbidden";
-              })
-            }
-          >
-            <option value="">Não definido</option>
-            <option value="allowed">Permitidas</option>
-            <option value="forbidden">Proibidas</option>
-          </select>
-        </label>
-        <p className="setup-hint">
-          Sem definição, o atleta não pode trocar de equipe neste campeonato. O
-          retorno à mesma equipe é sempre permitido.
-        </p>
-      </details>
-      <details>
-        <summary>
-          <span>Associação dos jogos</span>{" "}
-          <span
-            className={pendingGames ? "setup-count pending" : "setup-count"}
-          >
-            {pendingGames
-              ? `${pendingGames} pendente${pendingGames > 1 ? "s" : ""}`
-              : "Nenhum pendente"}
-          </span>
-        </summary>
-        <label className="setup-field bb-query-field">
-          <span className="bb-query-label">Buscar jogo</span>
-          <SearchInput
-            placeholder="Buscar jogo…"
-            type="search"
-            value={gameQuery}
-            onChange={(e) => {
-              setGameQuery(e.target.value);
-              setGameOffset(0);
-            }}
-          />
-        </label>
-        {games.slice(gameOffset, gameOffset + 20).map((g) => {
-          const a = d.assignments.find((a) => a.gameId === g.id),
-            value =
-              a?.kind === "series"
-                ? `s:${a.seriesId}`
-                : a?.kind === "group"
-                  ? `g:${a.groupId}`
-                  : a?.kind === "unassigned"
-                    ? "none"
-                    : "";
-          return (
-            <div key={g.id} className="setup-game-assignment">
-              <SetupPicker
-                label={`${g.number ? `Jogo ${g.number}: ` : ""}${names.get(g.homeRegistrationId)} × ${names.get(g.awayRegistrationId)}`}
-                value={value}
-                empty="Associar automaticamente"
-                options={[
-                  { value: "none", label: "Manter sem associação" },
-                  ...targets,
-                ]}
-                disabled={disabled}
-                onChange={(target) =>
-                  change((v) => {
-                    v.assignments = v.assignments.filter(
-                      (a) => a.gameId !== g.id,
-                    );
-                    if (target === "none")
-                      v.assignments.push({ kind: "unassigned", gameId: g.id });
-                    else if (target.startsWith("g:"))
-                      v.assignments.push({
-                        kind: "group",
-                        gameId: g.id,
-                        groupId: target.slice(2),
-                      });
-                    else if (target.startsWith("s:")) {
-                      const seriesId = target.slice(2),
-                        used = new Set(
-                          v.assignments.flatMap((a) =>
-                            a.kind === "series" && a.seriesId === seriesId
-                              ? [a.slot]
-                              : [],
-                          ),
-                        );
-                      v.assignments.push({
-                        kind: "series",
-                        gameId: g.id,
-                        seriesId,
-                        slot:
-                          [1, 2, 3, 4, 5, 6, 7].find((n) => !used.has(n)) ?? 1,
-                      });
-                    }
-                  })
-                }
-              />
-              {a?.kind === "series" && (
-                <label className="setup-field">
-                  Partida na série
-                  <input
-                    type="number"
-                    required
-                    min={1}
-                    max={7}
-                    value={numberValue(a.slot)}
-                    disabled={disabled}
-                    onChange={(e) =>
-                      change((v) => {
-                        const assignment = v.assignments.find(
-                          (a) => a.gameId === g.id,
-                        );
-                        if (assignment?.kind === "series")
-                          assignment.slot = e.target.valueAsNumber;
-                      })
-                    }
-                  />
-                </label>
-              )}
-            </div>
-          );
-        })}
-        <div className="setup-inline-actions">
-          {gameOffset > 0 && (
-            <button
-              type="button"
-              className="setup-link"
-              onClick={() => setGameOffset((i) => Math.max(0, i - 20))}
-            >
-              Jogos anteriores
-            </button>
-          )}
-          {gameOffset + 20 < games.length && (
-            <button
-              type="button"
-              className="setup-link"
-              onClick={() => setGameOffset((i) => i + 20)}
-            >
-              Próximos jogos
-            </button>
-          )}
-        </div>
-      </details>
       {d.groupCount > 1 && (
         <details>
           <summary>
-            <span>Comparação entre grupos</span>
+            <span>Comparação entre grupos</span>{" "}
+            <span className="setup-count">
+              {comparisonLabels[d.comparison[0]]}
+            </span>
           </summary>
           <p className="setup-hint">
-            Usada para ordenar classificados e escolher vagas extras. Médias
-            consideram apenas jogos válidos para a classificação.
+            Ordena os classificados de grupos diferentes e escolhe os melhores
+            colocados.
           </p>
           {d.extras.map((e, i) => (
             <div key={i} className="setup-fields">
               <label className="setup-field">
-                Posição comparada na vaga extra {i + 1}
+                Posição no grupo (regra {i + 1})
                 <input
                   type="number"
                   required
@@ -443,7 +293,7 @@ export function SetupOptions({
                 />
               </label>
               <label className="setup-field">
-                Quantidade de vagas extras na regra {i + 1}
+                Vagas (regra {i + 1})
                 <input
                   type="number"
                   required
@@ -467,7 +317,7 @@ export function SetupOptions({
                   })
                 }
               >
-                Retirar regra de vaga extra {i + 1}
+                Retirar regra {i + 1}
               </button>
             </div>
           ))}
@@ -555,14 +405,14 @@ export function SetupOptions({
                 })
               }
             >
-              Adicionar outra regra de vaga extra
+              Adicionar regra de vagas
             </button>
           </div>
         </details>
       )}
       <details className="setup-rules">
         <summary>
-          <span>Regras de classificação</span>{" "}
+          <span>Pontuação e desempate</span>{" "}
           <span className={customRules ? "setup-badge custom" : "setup-badge"}>
             {customRules ? "Personalizadas" : "Padrão FIBA"}
           </span>
@@ -711,6 +561,149 @@ export function SetupOptions({
           </button>
         </div>
       </details>
+      <details>
+        <summary>
+          <span>Fase de cada jogo</span>{" "}
+          <span
+            className={pendingGames ? "setup-count pending" : "setup-count"}
+          >
+            {pendingGames ? `${pendingGames} sem fase` : "Automático"}
+          </span>
+        </summary>
+        <label className="setup-field bb-query-field">
+          <span className="bb-query-label">Buscar jogo</span>
+          <SearchInput
+            placeholder="Buscar jogo…"
+            type="search"
+            value={gameQuery}
+            onChange={(e) => {
+              setGameQuery(e.target.value);
+              setGameOffset(0);
+            }}
+          />
+        </label>
+        {games.slice(gameOffset, gameOffset + 20).map((g) => {
+          const a = d.assignments.find((a) => a.gameId === g.id),
+            value =
+              a?.kind === "series"
+                ? `s:${a.seriesId}`
+                : a?.kind === "group"
+                  ? `g:${a.groupId}`
+                  : a?.kind === "unassigned"
+                    ? "none"
+                    : "";
+          return (
+            <div key={g.id} className="setup-game-assignment">
+              <SetupPicker
+                label={`${g.number ? `Jogo ${g.number}: ` : ""}${names.get(g.homeRegistrationId)} × ${names.get(g.awayRegistrationId)}`}
+                value={value}
+                empty="Automático"
+                options={[{ value: "none", label: "Sem fase" }, ...targets]}
+                disabled={disabled}
+                onChange={(target) =>
+                  change((v) => {
+                    v.assignments = v.assignments.filter(
+                      (a) => a.gameId !== g.id,
+                    );
+                    if (target === "none")
+                      v.assignments.push({ kind: "unassigned", gameId: g.id });
+                    else if (target.startsWith("g:"))
+                      v.assignments.push({
+                        kind: "group",
+                        gameId: g.id,
+                        groupId: target.slice(2),
+                      });
+                    else if (target.startsWith("s:")) {
+                      const seriesId = target.slice(2),
+                        used = new Set(
+                          v.assignments.flatMap((a) =>
+                            a.kind === "series" && a.seriesId === seriesId
+                              ? [a.slot]
+                              : [],
+                          ),
+                        );
+                      v.assignments.push({
+                        kind: "series",
+                        gameId: g.id,
+                        seriesId,
+                        slot:
+                          [1, 2, 3, 4, 5, 6, 7].find((n) => !used.has(n)) ?? 1,
+                      });
+                    }
+                  })
+                }
+              />
+              {a?.kind === "series" && (
+                <label className="setup-field">
+                  Número do jogo no confronto
+                  <input
+                    type="number"
+                    required
+                    min={1}
+                    max={7}
+                    value={numberValue(a.slot)}
+                    disabled={disabled}
+                    onChange={(e) =>
+                      change((v) => {
+                        const assignment = v.assignments.find(
+                          (a) => a.gameId === g.id,
+                        );
+                        if (assignment?.kind === "series")
+                          assignment.slot = e.target.valueAsNumber;
+                      })
+                    }
+                  />
+                </label>
+              )}
+            </div>
+          );
+        })}
+        <div className="setup-inline-actions">
+          {gameOffset > 0 && (
+            <button
+              type="button"
+              className="setup-link"
+              onClick={() => setGameOffset((i) => Math.max(0, i - 20))}
+            >
+              Jogos anteriores
+            </button>
+          )}
+          {gameOffset + 20 < games.length && (
+            <button
+              type="button"
+              className="setup-link"
+              onClick={() => setGameOffset((i) => i + 20)}
+            >
+              Próximos jogos
+            </button>
+          )}
+        </div>
+      </details>
+      <div className="setup-row">
+        <label>
+          <span>Transferências de atletas</span>
+          <select
+            aria-label="Transferências de atletas"
+            value={d.transfers ?? ""}
+            disabled={disabled}
+            onChange={(e) =>
+              change((v) => {
+                if (e.target.value === "") delete v.transfers;
+                else v.transfers = e.target.value as "allowed" | "forbidden";
+              })
+            }
+          >
+            <option value="">Não definido</option>
+            <option value="allowed">Permitidas</option>
+            <option value="forbidden">Proibidas</option>
+          </select>
+        </label>
+        {!d.transfers && (
+          <p className="setup-hint">
+            Enquanto não for definido, o atleta não pode trocar de equipe.
+          </p>
+        )}
+      </div>
     </div>
   );
 }

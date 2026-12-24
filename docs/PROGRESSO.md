@@ -5,7 +5,9 @@ Atualizado em 24/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-3
 ## Formato e classificação — 24/12/2026
 
 - Pedido: melhorar também esta aba, na linha das demais telas do admin.
-- Fase classificatória e eliminatórias lado a lado a partir de 640px; as fases aparecem em sequência logo abaixo, e **Salvar** fica preso no topo.
+- **Resumo** de toda a configuração ao lado dos campos (`src/regulation/setup-summary.tsx`): fases em sequência, classificados, confrontos, pontos, desempate e avisos. **Salvar** fica preso no topo.
+- Nomes trocados: Organização → **Grupos**; Começar em → **Fase inicial**; Formato das séries → **Jogos por confronto**; Vagas extras → **Melhores terceiros** (ou a posição escolhida); Regras de classificação → **Pontuação e desempate**; Classificados e cruzamentos manuais → **Confrontos das eliminatórias**; Associação dos jogos → **Fase de cada jogo**; Estrutura livre → **Formato personalizado**.
+- Transferências de atletas é escolhida na própria linha, sem abrir nada.
 - **Classificação atual** visível direto na aba, em tabela compacta (`src/regulation/setup-standings.tsx`).
 - Saiu o nível **Opções avançadas**: cada opção é uma linha que já mostra o valor em uso.
 - Sem mudança de banco nem de regra. Testes em `tests/competition-setup.spec.ts`.

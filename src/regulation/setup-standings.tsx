@@ -165,13 +165,6 @@ export function SetupStandings({
           ))}
         </ul>
       )}
-      {series.length > known.length && (
-        <p className="setup-hint">
-          {known.length
-            ? "Os demais confrontos das eliminatórias ainda não têm equipes definidas."
-            : "As equipes das eliminatórias aparecem aqui quando forem definidas."}
-        </p>
-      )}
       {!value.groupPhases.length && !value.series.length && (
         <p className="setup-hint">Nenhuma fase ou confronto configurado.</p>
       )}

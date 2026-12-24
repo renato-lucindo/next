@@ -44,7 +44,7 @@ export function generateRegularSchedule({
     const index = setup.groupCount === 1 ? 0 : setup.memberships[id];
     if (index == null || !groups[index])
       throw Error(
-        "Distribua todas as equipes nos grupos, em Equipes e grupos.",
+        "Distribua todas as equipes nos grupos, em Equipes por grupo.",
       );
     groups[index].push(id);
   }
