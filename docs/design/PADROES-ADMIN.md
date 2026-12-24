@@ -66,6 +66,9 @@ Aplicar o [padrão compartilhado de consultas e métricas](PADROES.md#consultas-
 - Ações destrutivas (excluir, arquivar) com confirmação contextual; não esconder em menu de três pontos quando forem frequentes.
 - Na edição de Disputas, o botão de saída mantém o rótulo **Descartar alterações** em todos os estados. Use preenchimento vermelho e texto branco, assim como no botão **X**, que tem ícone branco. Com alterações pendentes, ambos pedem confirmação de descarte. Com o formulário limpo, fecham diretamente. **Cancelar disputa** fica na seção **Situação da disputa**, com contorno vermelho, motivo obrigatório e confirmação própria.
 - **Equipes e elencos (24/12/2026):** uma ação principal visível (**Adicionar atleta**). O nome abre a edição, e a camisa é editada na própria célula. Ações raras ficam no menu **…** ([`ActionMenu`](../../src/ui-system/action-menu.tsx)), com as destrutivas em vermelho, separadas e com confirmação. O uso em meia tela, com a foto da súmula ao lado, é cenário de conferência obrigatório (936px e 683px).
+- **Jogos (24/12/2026):** o confronto inteiro (nomes e placar) é um só link azul, sem negrito, que abre a súmula; o lápis da linha edita o jogo. Ações raras da página e da súmula ficam no menu **…**.
+- **Topo do campeonato (24/12/2026):** volta, nome, categoria e **Sair** em uma linha, abas abaixo e links públicos em **Ver no site**. A súmula substitui esse topo pela própria barra. Em meia tela com mouse vale a densidade de computador; no celular e no toque, 44px.
+- **Preparação da súmula:** o número de registro fica sempre visível; quando falta espaço, só o nome é abreviado, com o texto completo ao passar o mouse.
 - Ação de lote (selecionar todos, exportar): toolbar secundária aparece ao selecionar, não ocupa espaço fixo.
 
 ---

@@ -43,6 +43,8 @@ test("busca mantém a opção ativa visível ao navegar pela lista com teclado",
   await expect(field).toHaveValue(longName);
   await field.press("Tab");
   await field.focus();
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+  await field.press("ArrowDown");
   await expect(
     page.getByRole("option", { name: longName, exact: true }),
   ).toBeVisible();
@@ -240,7 +242,7 @@ test("rodada inválida mantém edição e jogo regular salva sem etapa nem rodad
   await round.fill("");
   await page.getByRole("button", { name: "Salvar jogo", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Preparar súmula", exact: true }),
+    page.getByRole("button", { name: "Abrir súmula", exact: true }),
   ).toBeEnabled();
   expect([...f.games.values()][0]).toMatchObject({
     stageKind: "round_robin",
@@ -275,8 +277,8 @@ test("campos na mesma linha mantêm mesma altura e alinhamento sem textos redund
 
   const tabItems = page
     .getByRole("navigation", { name: "Áreas do campeonato", exact: true })
-    .locator("button, a");
-  await expect(tabItems).toHaveCount(5);
+    .locator("button:visible, a:visible");
+  await expect(tabItems).toHaveCount(4);
   const tabBoxes = await tabItems.evaluateAll((els) =>
     els.map((el) => {
       const r = el.getBoundingClientRect();
@@ -293,7 +295,7 @@ test("campos na mesma linha mantêm mesma altura e alinhamento sem textos redund
     page.getByRole("combobox", { name: "Equipe", exact: true }),
     page.getByRole("combobox", { name: "Situação", exact: true }),
     page.getByLabel("Data", { exact: true }),
-    page.getByRole("button", { name: "Importar PDFs", exact: true }),
+    page.getByRole("button", { name: "Mais ações dos jogos", exact: true }),
     page.getByRole("button", { name: "Novo jogo", exact: true }),
   ]);
 
@@ -355,10 +357,13 @@ test("lista equipes sem exigir 2 letras, busca sem acento, aceita Enter/Tab e li
   await expect(searchGames).toHaveValue("");
   await expect(clearFilters).toHaveCount(0);
 
-  // Novo jogo: lista equipes imediatamente sem exigir 2 caracteres
+  // Novo jogo: a lista abre ao clicar no campo, sem exigir 2 caracteres
   await page.getByRole("button", { name: "Novo jogo", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Novo jogo", exact: true });
   const home = dialog.getByLabel("Inscrição mandante", { exact: true });
+  await expect(home).toBeFocused();
+  await expect(dialog.getByRole("option")).toHaveCount(0);
+  await home.click();
   await expect(
     dialog.getByRole("option", { name: "Álvares Cabral", exact: true }),
   ).toBeVisible();

@@ -13,6 +13,10 @@
   font-size: 1.125rem;
   margin-top: 1.75rem;
 }
+/* An empty announcement area takes no room. */
+.competition-workspace p[role="status"]:empty {
+  margin: 0;
+}
 .competition-title,
 .competition-actions {
   display: flex;
@@ -158,17 +162,6 @@
   color: #172033;
   border-color: #74839b;
 }
-.competition-public-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  padding: 0.5625rem 1.125rem;
-  border: 1px solid #74839b;
-  border-radius: 0.25rem;
-  background: #fff;
-  color: #172033;
-  text-decoration: none;
-}
 @media (max-width: 650px) {
   .competition-workspace {
     padding: 1rem 0;
@@ -190,92 +183,131 @@
   }
 }
 
+/* Top of an open championship: return, name, category and exit share one line,
+   with the areas below (approved on 24/12/2026). */
 .competition-context-header {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.5rem;
-  margin-bottom: 0.625rem;
-  padding-bottom: 0.5rem;
+  margin-bottom: 0.5rem;
   border-bottom: 1px solid var(--bb-line);
 }
-.competition-workspace .competition-context-header .competition-tabs {
-  flex: none;
-  width: 100%;
-  align-items: center;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.competition-context-selection .competition-back {
-  border: 1px solid var(--bb-control-line);
-  border-radius: var(--bb-radius);
-  color: var(--bb-text);
-  background: var(--bb-surface);
-  min-width: 0;
-  white-space: normal;
-  overflow-wrap: anywhere;
+/* The scoresheet has its own bar, with the way back to the games. */
+.competition-workspace:has(.game-sheet) > .competition-context-header {
+  display: none;
 }
 .competition-context-selection {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(12rem, 18rem) max-content;
+  display: flex;
   align-items: center;
-  gap: 0.75rem;
-  width: 100%;
+  gap: 0.5rem;
   min-width: 0;
 }
-.competition-context-selection h2 {
-  min-width: 0;
-  margin: 0;
-  overflow-wrap: anywhere;
-  padding-block: 0.25rem;
+.competition-workspace .competition-context-selection h2 {
+  flex: 0 1 auto;
+  min-width: 3rem;
+  overflow: hidden;
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.competition-context-header .competition-destination {
-  display: grid;
-  gap: 0.25rem;
-  margin: 0;
+.competition-context-selection .competition-destination {
+  flex: 0 1 auto;
   min-width: 0;
+  margin: 0;
+}
+.competition-workspace .competition-context-selection select {
+  width: auto;
+  max-width: 100%;
+  min-height: 2rem;
+  padding: 0.25rem 0.5rem;
   font-size: 0.875rem;
 }
-.competition-context-header .competition-destination select {
-  width: 100%;
-  min-width: 0;
-}
-
-@media (max-width: 639px) {
-  .competition-context-selection {
-    width: 100%;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 42%);
-  }
-  .competition-context-selection h2 {
-    grid-column: 1 / -1;
-  }
-}
-
-@media (max-width: 359px) {
-  .competition-context-selection {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .competition-context-selection .competition-back {
-    justify-self: start;
-    max-width: 100%;
-  }
-}
-
-.competition-context-header .competition-context-selection h2 {
-  font-size: calc(var(--bb-font-heading) + 0.125rem);
-}
-.competition-context-header .competition-tabs > :is(button, a),
-.competition-context-header .competition-back {
-  min-height: 2.25rem;
-  font-size: calc(var(--bb-font-body) + 0.125rem);
-  padding-block: 0.375rem;
-}
-/* O retorno fica na linha do seletor de disputa (consulta de 44px). */
-.competition-context-header .competition-context-selection .competition-back {
-  min-height: 2.75rem;
-}
-.competition-context-header .competition-tabs > a {
+.competition-workspace
+  .competition-context-selection
+  > :is(.competition-back, .competition-exit) {
   display: inline-flex;
+  flex: none;
   align-items: center;
+  gap: 0.25rem;
+  min-height: 2rem;
+  padding: 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--bb-blue);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.competition-workspace .competition-context-selection > .competition-exit {
+  margin-inline-start: auto;
+  color: var(--bb-muted);
+}
+.competition-context-selection > .competition-back svg {
+  width: 1rem;
+  height: 1rem;
+}
+.competition-tabs {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.competition-workspace
+  .competition-tabs
+  :is(button, .action-menu-trigger):not([role="menuitem"]) {
+  min-height: 2rem;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-bottom: 0.125rem solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--bb-muted);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+.competition-workspace
+  .competition-tabs
+  > button[aria-current="page"]:not([role="menuitem"]) {
+  border-bottom-color: var(--bb-blue);
+  background: var(--bb-blue-soft);
+  color: var(--bb-blue);
+  font-weight: 700;
+}
+.competition-tabs > .action-menu {
+  margin-inline-start: auto;
+}
+@media (max-width: 639px), (pointer: coarse) {
+  .competition-workspace
+    :is(.competition-context-selection, .competition-tabs)
+    :is(button, select):not([role="menuitem"]) {
+    min-height: 2.75rem;
+  }
+  .competition-workspace .competition-context-selection > .competition-back {
+    min-width: 2.75rem;
+    justify-content: center;
+  }
+}
+@media (max-width: 639px) {
+  .competition-workspace .competition-context-selection h2 {
+    min-width: 0;
+    max-width: 45%;
+  }
+  .competition-context-selection .competition-destination {
+    flex: 1 1 5rem;
+  }
+  .competition-context-selection > .competition-back span,
+  .competition-tab-rest {
+    display: none;
+  }
+  .competition-site {
+    display: inline-block;
+  }
+  .competition-site::first-letter {
+    text-transform: uppercase;
+  }
+  .competition-context-selection {
+    /* One line, unless the text is enlarged. */
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+  .competition-tabs {
+    gap: 0;
+  }
 }

@@ -263,7 +263,8 @@ test("disputa salva oferece estatísticas em outra aba sem substituir edição a
   await page.goto(
     `http://127.0.0.1:5174/foundation.html#campeonato/${tid(1)}/${tid(3)}/regulamento`,
   );
-  const link = page.getByRole("link", {
+  await page.getByRole("button", { name: "Ver no site", exact: true }).click();
+  const link = page.getByRole("menuitem", {
     name: "Estatísticas publicadas",
     exact: true,
   });
@@ -274,7 +275,7 @@ test("disputa salva oferece estatísticas em outra aba sem substituir edição a
   await expect(link).toHaveAttribute("target", "_blank");
   await expect(link).toHaveAttribute("rel", /noopener/u);
   await expect(
-    page.getByRole("link", { name: "Equipes publicadas", exact: true }),
+    page.getByRole("menuitem", { name: "Equipes publicadas", exact: true }),
   ).toHaveAttribute("href", `/equipes.html#${tid(3)}?scope=all`);
 });
 

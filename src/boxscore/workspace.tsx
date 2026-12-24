@@ -229,6 +229,7 @@ export function PdfSourcesWorkspace(props: PdfWorkspaceProps) {
           Importar PDFs
         </h3>
         <button
+          className="secondary"
           disabled={busy || batchBusy}
           onClick={() => {
             if (mayLeave()) props.onBack();
@@ -238,39 +239,40 @@ export function PdfSourcesWorkspace(props: PdfWorkspaceProps) {
         </button>
       </div>
       <div hidden={selected !== null}>
-        <p>
-          FIBA / Genius Sports ou Basketball Site. Até 10 MiB e 1 a 4 páginas
-          por PDF. Arquivos são tratados individualmente; salvar uma revisão não
-          publica resultado.
-        </p>
-        <PdfContextPicker
-          label="Destino padrão dos PDFs"
-          value={destination}
-          contexts={contexts}
-          onContexts={addContexts}
-          onChange={(id) => {
-            if (batchGuard.current()) {
-              setDestination(id);
-              setOffset(0);
-            }
-          }}
-          disabled={busy || batchBusy || !props.enabled}
-          onSessionLost={props.onSessionLost}
-        />
-        <label>
-          Selecionar PDFs
-          <input
-            aria-label="Selecionar PDFs"
-            type="file"
-            accept="application/pdf,.pdf"
-            multiple
-            disabled={busy || batchBusy || !props.enabled}
-            onChange={(e) => {
-              select(e.target.files);
-              e.currentTarget.value = "";
+        <div className="pdf-send">
+          <PdfContextPicker
+            label="Destino padrão dos PDFs"
+            value={destination}
+            contexts={contexts}
+            onContexts={addContexts}
+            onChange={(id) => {
+              if (batchGuard.current()) {
+                setDestination(id);
+                setOffset(0);
+              }
             }}
+            disabled={busy || batchBusy || !props.enabled}
+            onSessionLost={props.onSessionLost}
           />
-        </label>
+          <label className="pdf-choose">
+            Selecionar PDFs
+            <input
+              aria-label="Selecionar PDFs"
+              type="file"
+              accept="application/pdf,.pdf"
+              multiple
+              disabled={busy || batchBusy || !props.enabled}
+              onChange={(e) => {
+                select(e.target.files);
+                e.currentTarget.value = "";
+              }}
+            />
+          </label>
+        </div>
+        <p className="pdf-help">
+          FIBA / Genius Sports ou Basketball Site. Até 10 MiB e 1 a 4 páginas
+          por PDF. Salvar uma revisão não publica o resultado.
+        </p>
         <p role="status">
           {busy
             ? "Enviando arquivos, um por vez…"
@@ -285,6 +287,7 @@ export function PdfSourcesWorkspace(props: PdfWorkspaceProps) {
               <p>{j.message}</p>
               {j.state === "done" && j.duplicate && (
                 <button
+                  className="secondary"
                   disabled={busy || batchBusy || !props.enabled}
                   onClick={() => {
                     if (batchGuard.current()) setSelected(j.sourceId);
@@ -295,6 +298,7 @@ export function PdfSourcesWorkspace(props: PdfWorkspaceProps) {
               )}
               {["uncertain", "queued"].includes(j.state) && (
                 <button
+                  className="secondary"
                   disabled={busy || batchBusy || !props.enabled}
                   onClick={() => void run([j])}
                 >
@@ -311,27 +315,34 @@ export function PdfSourcesWorkspace(props: PdfWorkspaceProps) {
         )}
         <div className="competition-actions">
           <button
+            className="secondary"
             disabled={busy || batchBusy || !props.enabled}
             onClick={() => setEpoch((v) => v + 1)}
           >
             Atualizar documentos
           </button>
-          <button
-            disabled={!offset || busy || batchBusy}
-            onClick={() => {
-              if (batchGuard.current()) setOffset(Math.max(0, offset - 20));
-            }}
-          >
-            Documentos anteriores
-          </button>
-          <button
-            disabled={!list.hasMore || busy || batchBusy}
-            onClick={() => {
-              if (batchGuard.current()) setOffset(offset + 20);
-            }}
-          >
-            Mais documentos
-          </button>
+          {(offset > 0 || list.hasMore) && (
+            <>
+              <button
+                className="secondary"
+                disabled={!offset || busy || batchBusy}
+                onClick={() => {
+                  if (batchGuard.current()) setOffset(Math.max(0, offset - 20));
+                }}
+              >
+                Documentos anteriores
+              </button>
+              <button
+                className="secondary"
+                disabled={!list.hasMore || busy || batchBusy}
+                onClick={() => {
+                  if (batchGuard.current()) setOffset(offset + 20);
+                }}
+              >
+                Mais documentos
+              </button>
+            </>
+          )}
         </div>
         <ul className="competition-list">
           {list.items.map((s) => (
@@ -344,6 +355,7 @@ export function PdfSourcesWorkspace(props: PdfWorkspaceProps) {
               </p>
               {s.ready ? (
                 <button
+                  className="secondary"
                   disabled={busy || batchBusy}
                   onClick={() => {
                     if (batchGuard.current()) setSelected(s.id);

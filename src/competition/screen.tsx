@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { ActionMenu } from "../ui-system/action-menu";
+import { Icon } from "../ui-system/components";
 import { TeamsWorkspace } from "../teams/screen";
 import { GamesWorkspace } from "../games/workspace";
 import { PdfSourcesWorkspace } from "../boxscore/workspace";
@@ -36,13 +38,18 @@ export function CompetitionWorkspace({
   role = "admin",
   guard,
   onSessionLost,
-  onCompactChange,
+  onOpenChange,
+  onLogout,
+  leaving = false,
 }: {
   enabled: boolean;
   role?: AccessRole;
   guard: { current: () => boolean };
   onSessionLost: () => void;
-  onCompactChange?: (value: boolean) => void;
+  /** Tells the shell that a championship is open and shows its own top bar. */
+  onOpenChange?: (value: boolean) => void;
+  onLogout?: () => void;
+  leaving?: boolean;
 }) {
   const isAdmin = role === "admin";
   const [competition, setCompetition] = useState<CompetitionSnapshot | null>(
@@ -65,7 +72,6 @@ export function CompetitionWorkspace({
   const errorRef = useRef<HTMLParagraphElement>(null);
   const restored = useRef(false);
   const competitionId = competition?.id;
-  const compact = enabled && (!competition || area !== "pdfs");
   const contexts =
     competition?.seasons.flatMap((season) =>
       season.disputes.map((dispute) => ({
@@ -74,6 +80,10 @@ export function CompetitionWorkspace({
       })),
     ) ?? [];
   const context = contexts.find((dispute) => dispute.id === selected);
+
+  const regulationLabel = flexibleCompetitionEnabled()
+    ? "Formato e classificação"
+    : "Regulamento";
 
   function mayLeave() {
     return (
@@ -97,8 +107,8 @@ export function CompetitionWorkspace({
     if (enabled && error) errorRef.current?.focus();
   }, [enabled, error]);
   useEffect(() => {
-    onCompactChange?.(compact);
-  }, [compact, onCompactChange]);
+    onOpenChange?.(!!competitionId);
+  }, [competitionId, onOpenChange]);
 
   useEffect(() => {
     if (!enabled || !competitionId) return;
@@ -200,7 +210,7 @@ export function CompetitionWorkspace({
 
   return (
     <section
-      className={`competition-workspace${compact ? " compact-pilot" : ""}`}
+      className={`competition-workspace${enabled ? " compact-pilot" : ""}`}
       aria-busy={opening}
     >
       {opening && <p role="status">Abrindo campeonato…</p>}
@@ -224,10 +234,19 @@ export function CompetitionWorkspace({
         <>
           <div className="competition-context-header">
             <div className="competition-context-selection">
-              <h2 ref={heading} tabIndex={-1}>
+              <button
+                type="button"
+                className="competition-back"
+                aria-label="Voltar aos campeonatos"
+                onClick={back}
+              >
+                <Icon name="back" />
+                <span>Campeonatos</span>
+              </button>
+              <h2 ref={heading} tabIndex={-1} title={competition.name}>
                 {competition.name}
               </h2>
-              <label className="competition-destination bb-query-field">
+              <label className="competition-destination">
                 <span className="bb-query-label">Campeonato atual</span>
                 <select
                   aria-label="Campeonato atual"
@@ -245,22 +264,26 @@ export function CompetitionWorkspace({
                   ))}
                 </select>
               </label>
-              <button
-                type="button"
-                className="secondary competition-back"
-                onClick={back}
-              >
-                Voltar aos campeonatos
-              </button>
+              {onLogout && (
+                <button
+                  type="button"
+                  className="competition-exit"
+                  disabled={leaving}
+                  onClick={onLogout}
+                >
+                  Sair
+                </button>
+              )}
             </div>
             <nav className="competition-tabs" aria-label="Áreas do campeonato">
               <button
                 type="button"
                 className="secondary"
+                aria-label="Equipes e elencos"
                 aria-current={area === "teams" ? "page" : undefined}
                 onClick={() => changeArea("teams")}
               >
-                Equipes e elencos
+                Equipes<span className="competition-tab-rest"> e elencos</span>
               </button>
               <button
                 type="button"
@@ -274,30 +297,36 @@ export function CompetitionWorkspace({
                 <button
                   type="button"
                   className="secondary"
+                  aria-label={regulationLabel}
                   aria-current={area === "regulation" ? "page" : undefined}
                   onClick={() => changeArea("regulation")}
                 >
-                  {flexibleCompetitionEnabled()
-                    ? "Formato e classificação"
-                    : "Regulamento"}
+                  {regulationLabel.split(" ")[0]}
+                  <span className="competition-tab-rest">
+                    {regulationLabel.slice(
+                      regulationLabel.split(" ")[0].length,
+                    )}
+                  </span>
                 </button>
               )}
-              <a
-                className="competition-public-link"
-                href={`/estatisticas.html#${context.id}?scope=all`}
-                target="_blank"
-                rel="noopener noreferrer"
+              <ActionMenu
+                label="Ver no site"
+                actions={[
+                  {
+                    label: "Estatísticas publicadas",
+                    href: `/estatisticas.html#${context.id}?scope=all`,
+                  },
+                  {
+                    label: "Equipes publicadas",
+                    href: `/equipes.html#${context.id}?scope=all`,
+                  },
+                ]}
               >
-                Estatísticas publicadas
-              </a>
-              <a
-                className="competition-public-link"
-                href={`/equipes.html#${context.id}?scope=all`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Equipes publicadas
-              </a>
+                <span>
+                  <span className="competition-tab-rest">Ver no </span>
+                  <span className="competition-site">site</span>
+                </span>
+              </ActionMenu>
             </nav>
           </div>
           {isAdmin && (
@@ -362,7 +391,6 @@ export function CompetitionWorkspace({
               key={context.id}
               disputeId={context.id}
               role={role}
-              contextLabel={competition.name + " · " + context.label}
               gender={context.gender}
               enabled={enabled && area === "games"}
               guard={gamesGuard}

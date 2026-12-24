@@ -6,7 +6,9 @@ export type MenuAction = {
   label: string;
   /** Names the target when the same action repeats in a list. */
   ariaLabel?: string;
-  onSelect: () => void;
+  onSelect?: () => void;
+  /** Opens this address in a new tab instead of running an action. */
+  href?: string;
   disabled?: boolean;
   danger?: boolean;
   /** Draws a divider above this action. */
@@ -101,13 +103,11 @@ export function ActionMenu({
         }}
         onKeyDown={(event) => {
           const items = Array.from(
-            event.currentTarget.querySelectorAll<HTMLButtonElement>(
+            event.currentTarget.querySelectorAll<HTMLElement>(
               "[role=menuitem]:not(:disabled)",
             ),
           );
-          const index = items.indexOf(
-            document.activeElement as HTMLButtonElement,
-          );
+          const index = items.indexOf(document.activeElement as HTMLElement);
           const next = {
             ArrowDown: (index + 1) % items.length,
             ArrowUp: (index - 1 + items.length) % items.length,
@@ -123,28 +123,43 @@ export function ActionMenu({
           } else if (event.key === "Tab") close();
         }}
       >
-        {actions.map((action) => (
-          <button
-            key={action.label}
-            type="button"
-            role="menuitem"
-            tabIndex={-1}
-            className={
+        {actions.map((action) => {
+          const shared = {
+            role: "menuitem",
+            tabIndex: -1,
+            className:
               [action.danger && "is-danger", action.separated && "is-separated"]
                 .filter(Boolean)
-                .join(" ") || undefined
-            }
-            aria-label={action.ariaLabel}
-            disabled={action.disabled}
-            onClick={() => {
-              // Focus goes back first, so a dialog returns it to this button.
-              close();
-              action.onSelect();
-            }}
-          >
-            {action.label}
-          </button>
-        ))}
+                .join(" ") || undefined,
+            "aria-label": action.ariaLabel,
+          };
+          return action.href ? (
+            <a
+              key={action.label}
+              {...shared}
+              href={action.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={close}
+            >
+              {action.label}
+            </a>
+          ) : (
+            <button
+              key={action.label}
+              {...shared}
+              type="button"
+              disabled={action.disabled}
+              onClick={() => {
+                // Focus goes back first, so a dialog returns it to this button.
+                close();
+                action.onSelect?.();
+              }}
+            >
+              {action.label}
+            </button>
+          );
+        })}
       </div>
     </span>
   );

@@ -146,7 +146,17 @@ function AthletePicker({
   const showRegistration = query === null && !!registration;
   return (
     <div className="sheet-athlete-picker">
-      <div className="sheet-athlete-field">
+      <div
+        className="sheet-athlete-field"
+        onMouseEnter={({ currentTarget }) => {
+          const input = currentTarget.querySelector("input");
+          if (input && input.scrollWidth > input.clientWidth)
+            currentTarget.title = input.value;
+        }}
+        onMouseLeave={({ currentTarget }) =>
+          currentTarget.removeAttribute("title")
+        }
+      >
         <SearchInput
           role="combobox"
           aria-label={label}
@@ -157,9 +167,6 @@ function AthletePicker({
             query !== null && active <= matches.length
               ? `${listId}-${active}`
               : undefined
-          }
-          className={
-            showRegistration ? "sheet-athlete-input-with-reg" : undefined
           }
           disabled={disabled}
           value={query ?? value}
@@ -527,6 +534,7 @@ export function SheetPreparation({
                     className="sheet-source-choice"
                     role="group"
                     aria-label={`Preencher equipe ${letter} com`}
+                    title={sourceLabel}
                   >
                     {(
                       [
@@ -585,7 +593,9 @@ export function SheetPreparation({
                   <th scope="col">Nº</th>
                   <th scope="col">Atleta</th>
                   <th scope="col">Titular</th>
-                  <th scope="col">Capitão</th>
+                  <th scope="col" aria-label="Capitão" title="Capitão">
+                    Cap.
+                  </th>
                   <th scope="col">Entrou</th>
                   <th scope="col">
                     <span className="sr-only">Remover</span>
@@ -853,18 +863,20 @@ export function SheetPreparation({
               <button
                 type="button"
                 disabled={disabled || !!snapshot?.confirmed}
+                aria-label={`Adicionar atleta ${letter}`}
                 onClick={() => setAdding({ side, name: "" })}
               >
-                Adicionar atleta {letter}
+                Adicionar atleta
               </button>
               {onManage && (
                 <button
                   id={`sheet-manage-${side}`}
                   type="button"
+                  aria-label={`Editar elenco ${letter} aqui`}
                   disabled={disabled}
                   onClick={() => onManage(side)}
                 >
-                  Editar elenco {letter} aqui
+                  Editar elenco
                 </button>
               )}
             </div>

@@ -54,7 +54,7 @@ export function AccessScreen() {
   const [initialRecovery] = useState(readPasswordFragment);
   const [authenticated, setAuthenticated] = useState(false);
   const [role, setRole] = useState<AccessRole>("admin");
-  const [compact, setCompact] = useState(false);
+  const [inCompetition, setInCompetition] = useState(false);
   const [loading, setLoading] = useState(!initialRecovery.fragment);
   const [saving, setSaving] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
@@ -253,23 +253,26 @@ export function AccessScreen() {
       <a className="access-skip" href="#conteudo">
         Pular para o conteúdo
       </a>
-      <header
-        className={`access-header${authenticated && compact ? " compact-header" : ""}`}
-      >
-        <span>Base do Basquete</span>
-        {authenticated && compact && (
-          <button
-            className="secondary"
-            disabled={saving}
-            onClick={() => void logout()}
-          >
-            Sair
-          </button>
-        )}
-      </header>
+      {/* An open championship brings its own bar, with the exit in it. */}
+      {!(authenticated && inCompetition) && (
+        <header
+          className={`access-header${authenticated ? " compact-header" : ""}`}
+        >
+          <span>Base do Basquete</span>
+          {authenticated && (
+            <button
+              className="secondary"
+              disabled={saving}
+              onClick={() => void logout()}
+            >
+              Sair
+            </button>
+          )}
+        </header>
+      )}
       <main
         id="conteudo"
-        className={`access-main${authenticated && compact ? " compact-main" : ""}`}
+        className={`access-main${authenticated ? " compact-main" : ""}`}
       >
         {loading ? (
           <p role="status">Verificando acesso…</p>
@@ -281,26 +284,18 @@ export function AccessScreen() {
           </section>
         ) : authenticated ? (
           <section className="access-home">
-            <div className="access-title">
-              <h1
-                ref={headingRef}
-                tabIndex={-1}
-                className={compact ? "admin-visually-hidden" : undefined}
-              >
-                Área administrativa
-              </h1>
-              {!compact && (
-                <button disabled={saving} onClick={() => void logout()}>
-                  Sair
-                </button>
-              )}
-            </div>
+            <h1
+              ref={headingRef}
+              tabIndex={-1}
+              className="admin-visually-hidden"
+            >
+              Área administrativa
+            </h1>
             {error && (
               <p className="access-error" role="alert">
                 {error}
               </p>
             )}
-            {!compact && <p>Você está conectado.</p>}
           </section>
         ) : mode === "set-password" ? (
           <section className="access-card">
@@ -476,7 +471,9 @@ export function AccessScreen() {
             role={role}
             guard={workspaceGuard}
             onSessionLost={sessionLost}
-            onCompactChange={setCompact}
+            onOpenChange={setInCompetition}
+            onLogout={() => void logout()}
+            leaving={saving}
           />
         </div>
       </main>

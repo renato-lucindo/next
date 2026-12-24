@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, ApiFailure, isSessionFailure } from "../competition/api";
 import type { Side } from "../domain/scoresheet";
 import {
@@ -451,7 +451,6 @@ export function SheetWalkover(props: BannerProps) {
 
 type PublicationProps = {
   controller: SheetWalkoverController;
-  draftAction: ReactNode;
   disabled: boolean;
 };
 
@@ -461,7 +460,6 @@ type PublicationProps = {
  */
 export function WalkoverPublicationPanel({
   controller,
-  draftAction,
   disabled,
 }: PublicationProps) {
   const { state, busy, error, otherDecision, published, publish } = controller;
@@ -481,7 +479,6 @@ export function WalkoverPublicationPanel({
         </p>
       )}
       <div className="competition-actions sheet-save-commands">
-        {draftAction}
         <button
           type="button"
           className="primary"

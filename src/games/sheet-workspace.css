@@ -1,19 +1,6 @@
 .game-sheet {
   min-width: 0;
 }
-.sheet-navigation {
-  padding: 0.3125rem 0;
-  background: var(--bb-surface);
-  border-bottom: 1px solid var(--bb-line);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-}
-.sheet-navigation .competition-actions {
-  margin: 0;
-}
 .access-main:has(.game-sheet) {
   max-width: 97.5rem;
   padding-top: 1.25rem;
@@ -26,27 +13,6 @@
 .game-sheet .sheet-preparation-table td button {
   min-height: 1.5rem;
   line-height: 1.25rem;
-}
-.sheet-preparation-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.25rem 0.75rem;
-  margin-block: 0.5rem 0.25rem;
-}
-.sheet-preparation-meta {
-  margin: 0;
-  color: var(--bb-muted);
-  font-size: var(--sheet-detail);
-  font-variant-numeric: tabular-nums;
-}
-.sheet-preparation-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0.625rem 0 0.75rem;
 }
 .sheet-preparation-blocker {
   margin: 0;
@@ -204,18 +170,16 @@
   display: flex;
   align-items: center;
 }
-.game-sheet .sheet-preparation-table input.sheet-athlete-input-with-reg {
-  padding-inline-end: 4.5rem !important;
+.sheet-athlete-field > .bb-query-search {
+  flex: 1 1 0;
 }
+/* The registration keeps its room at any width: only the name is shortened. */
 .sheet-athlete-reg {
-  position: absolute;
-  inset-inline-end: 0.5rem;
-  top: 50%;
-  transform: translateY(-50%);
+  flex: none;
+  padding-inline: 0.25rem;
+  color: var(--bb-muted);
   font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
-  color: var(--bb-muted);
-  pointer-events: none;
   white-space: nowrap;
 }
 .sheet-athlete-options {
@@ -626,16 +590,13 @@
   }
 }
 
-/* Keep each team readable when desktop users zoom to 200% (narrow CSS viewport). */
-@media (max-width: 999px) {
+/* Side by side down to half a screen; narrower keeps one team per row. */
+@media (max-width: 799px) {
   .game-sheet .sheet-desktop-teams:not(.sheet-launch-teams) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 999px) and (hover: hover) and (pointer: fine) {
-  .game-sheet .sheet-desktop-teams {
-    grid-template-columns: minmax(0, 1fr);
-  }
+@media (max-width: 999px) {
   .game-sheet .sheet-team-card:has(.sheet-live-table),
   .game-sheet .sheet-team-score {
     overflow-x: auto;
@@ -726,7 +687,6 @@
 }
 
 .game-sheet .sheet-section-heading,
-.game-sheet .sheet-entry-title,
 .game-sheet .admin-dialog .admin-dialog-header h3 {
   font-size: var(--sheet-section);
   font-weight: 700;
@@ -824,61 +784,15 @@
   padding: 0.375rem 0.625rem 0.5rem;
   border-radius: var(--bb-radius);
 }
-.game-sheet .sheet-entry-title {
-  margin-block-end: 0.375rem;
-}
-.sheet-navigation-links button,
 .competition-workspace .game-sheet button.sheet-info-trigger,
 .sheet-row-actions button {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
 }
-.competition-workspace .game-sheet .sheet-navigation-links > button {
-  min-height: 2.25rem;
-}
 .competition-workspace .game-sheet button.sheet-info-trigger {
   color: var(--bb-blue);
   border-color: transparent;
-}
-.sheet-input .competition-fields {
-  display: grid;
-  grid-template-columns:
-    minmax(0, 1.35fr) minmax(9.625rem, 1fr) minmax(6.25rem, 0.8fr)
-    minmax(3.55rem, 0.6fr) max-content;
-  align-items: end;
-  margin-bottom: 0.375rem;
-  gap: 0.375rem;
-}
-.sheet-input .competition-fields :is(input, select) {
-  min-width: 0;
-  width: 100%;
-}
-.sheet-input .competition-fields label {
-  min-width: 0;
-}
-.sheet-input .competition-fields > button {
-  min-height: 2.25rem;
-}
-.sheet-entry-controls {
-  gap: 0.375rem;
-  align-items: end;
-}
-.game-sheet .sheet-entry-controls label {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.375rem;
-  margin-inline-start: auto;
-}
-.game-sheet .sheet-entry-controls select {
-  width: auto;
-}
-.sheet-status-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.375rem;
 }
 .game-sheet .sheet-draft-status {
   margin: 0;
@@ -887,9 +801,6 @@
 }
 .game-sheet .sheet-draft-status:empty {
   display: none;
-}
-.game-sheet .sheet-entry-controls button {
-  font-size: var(--sheet-detail);
 }
 .competition-workspace
   .game-sheet
@@ -951,7 +862,7 @@
   line-height: 1.18;
 }
 .sheet-live-table th:nth-child(7) {
-  width: 3.75rem;
+  width: 4.25rem;
   white-space: nowrap;
 }
 .game-sheet .sheet-live-table input {
@@ -1102,28 +1013,11 @@
   }
 }
 @media (max-width: 1199px) {
-  .game-sheet .sheet-input .competition-fields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .sheet-input .competition-fields > button {
-    grid-column: 1 / -1;
-    justify-self: start;
-  }
-}
-@media (min-width: 1000px) {
-  .competition-workspace .game-sheet .sheet-entry-controls :is(button, select) {
-    min-height: 1.875rem;
-  }
-  .game-sheet .sheet-entry-controls select {
-    font-size: var(--sheet-detail);
+  .sheet-entry-pair {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 639px) {
-  .competition-workspace
-    .game-sheet
-    :is(.sheet-input .primary, .sheet-navigation button) {
-    min-height: 2.75rem;
-  }
   .sheet-history-filters label,
   .sheet-history-filters label:last-child {
     flex: 1 1 calc(50% - 0.5rem);
@@ -1180,5 +1074,287 @@
     border: 0;
     border-inline-start: 1px solid var(--bb-line);
     border-radius: 0;
+  }
+}
+
+.sheet-preparation-table :is(th, td) {
+  padding: 0.0625rem 0.125rem;
+}
+.sheet-preparation-table thead th {
+  padding: 0.1875rem 0.125rem;
+  font-size: 0.75rem;
+}
+.sheet-preparation-table th:nth-child(1) {
+  width: 2.5rem;
+}
+.sheet-preparation-table th:is(:nth-child(3), :nth-child(5)) {
+  width: 2.875rem;
+}
+.sheet-preparation-table th:nth-child(4) {
+  width: 2.25rem;
+}
+.sheet-preparation-table th:last-child {
+  width: 1.75rem;
+}
+.sheet-athlete-field .bb-query-search:not(:focus-within) > svg {
+  display: none;
+}
+.sheet-staff-footer {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.375rem;
+  padding: 0.375rem 0.5rem;
+}
+.game-sheet .sheet-staff-footer label {
+  min-width: 0;
+  font-size: 0.8125rem;
+}
+.game-sheet .sheet-athlete-field input:not(:focus) {
+  padding-inline-start: 0.375rem !important;
+  text-overflow: ellipsis;
+}
+
+/* Barra da súmula: volta, jogo, situação e ações em uma linha. */
+.sheet-navigation {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  padding-block-end: 0.375rem;
+  border-bottom: 1px solid var(--bb-line);
+}
+.sheet-navigation-game {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.sheet-navigation-game > .sheet-draft-status {
+  flex: 0 100 auto;
+  min-width: 4.5rem;
+  line-height: 1.2;
+}
+.competition-workspace .game-sheet button.sheet-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding-inline: 0.125rem 0.25rem;
+  border-color: transparent;
+  color: var(--bb-blue);
+  font-weight: 600;
+}
+.competition-workspace .sheet-navigation .sheet-matchup {
+  flex: 0 1 auto;
+  min-width: 7rem;
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.sheet-game-summary {
+  margin: 0;
+  color: var(--bb-muted);
+  font-size: var(--sheet-detail);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sheet-navigation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  margin-inline-start: auto;
+}
+.competition-workspace .game-sheet .sheet-navigation button {
+  flex: none;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+.sheet-navigation-actions > .primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.competition-workspace .game-sheet button.sheet-icon-action {
+  width: 2.25rem;
+  padding: 0;
+  font-size: 1.125rem;
+  line-height: 1;
+}
+.sheet-periods-dialog {
+  width: min(22rem, calc(100vw - 2rem));
+}
+
+/* Lançamento: equipe, quarto, camisa, ação e registrar em uma linha. */
+.sheet-input .competition-fields {
+  display: flex;
+  align-items: end;
+  gap: 0.375rem;
+  margin: 0;
+}
+.sheet-input .competition-fields > label {
+  flex: 0 1 5.5rem;
+  min-width: 0;
+  white-space: nowrap;
+}
+.sheet-input .competition-fields > .sheet-entry-team {
+  flex: 1 1 9rem;
+}
+.sheet-input .competition-fields > button {
+  flex: none;
+  min-height: 2.25rem;
+}
+.sheet-input .sheet-entry-error {
+  margin: 0.375rem 0 0;
+}
+@media (min-width: 1200px) {
+  .sheet-entry-pair > .sheet-input {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+  }
+}
+@media (min-width: 640px) and (pointer: fine) {
+  .sheet-team-score :is(th, td) {
+    padding-block: 0.0625rem;
+  }
+  .sheet-team-score thead th {
+    height: 1.5rem;
+  }
+  .sheet-launch-teams .sheet-team-card h4 {
+    min-block-size: 1.5rem;
+    padding-block: 0.125rem;
+  }
+  .sheet-live-table tbody tr {
+    height: 1.25rem;
+  }
+  .sheet-live-table :is(th, td) {
+    padding-block: 0;
+  }
+
+  /* Preparação: nomes sem caixa, editáveis ao clicar. */
+  .sheet-source {
+    flex-direction: row-reverse;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding-block: 0.1875rem;
+  }
+  .sheet-source-metrics {
+    flex: 1 1 0;
+    column-gap: 0.4375rem;
+    font-size: 0.75rem;
+  }
+  .sheet-source-heading {
+    min-height: 1.625rem;
+  }
+  .competition-workspace .game-sheet .sheet-source-choice button {
+    min-height: 1.5rem;
+    padding-inline: 0.25rem;
+    font-size: 0.75rem;
+  }
+  .game-sheet
+    .sheet-preparation-table
+    input:not([type="checkbox"]):not([type="radio"]) {
+    min-height: 1.75rem;
+    padding: 0.125rem 0.25rem;
+    font-size: 0.8125rem;
+  }
+  .competition-workspace
+    .game-sheet
+    .sheet-athlete-field:not(:hover)
+    input:not(:focus) {
+    border-color: transparent;
+    background: none;
+  }
+  .competition-workspace
+    .game-sheet
+    .sheet-preparation-table
+    td:last-child
+    button {
+    display: block;
+    margin-inline: auto;
+    border-color: transparent;
+    background: none;
+    line-height: 1;
+  }
+  .game-sheet .sheet-staff-footer select,
+  .competition-workspace .game-sheet .sheet-staff-footer > button {
+    min-height: 1.875rem;
+    padding-block: 0.125rem;
+    font-size: 0.8125rem;
+  }
+}
+@media (max-width: 799px) {
+  .sheet-navigation {
+    flex-wrap: wrap;
+  }
+  .sheet-navigation-game {
+    flex-basis: 100%;
+  }
+}
+/* Half a screen: the pressed choice already tells where the lineup came from. */
+@media (min-width: 640px) and (max-width: 1599px) and (pointer: fine) {
+  .sheet-source-origin {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@media (max-width: 639px), (pointer: coarse) {
+  .competition-workspace
+    .game-sheet
+    :is(.sheet-navigation, .sheet-input)
+    :is(button, input, select):not([role="menuitem"]) {
+    min-height: 2.75rem;
+  }
+  .competition-workspace .game-sheet button.sheet-icon-action {
+    width: 2.75rem;
+  }
+}
+@media (max-width: 639px) {
+  .sheet-navigation-game {
+    flex-wrap: wrap;
+  }
+  .competition-workspace .sheet-navigation .sheet-matchup {
+    flex: 1 1 0;
+  }
+  .sheet-navigation-actions {
+    width: 100%;
+    margin: 0;
+  }
+  .sheet-input .competition-fields {
+    flex-wrap: wrap;
+  }
+  .sheet-navigation-actions {
+    gap: 0.25rem;
+  }
+  .sheet-navigation-actions > .primary svg {
+    display: none;
+  }
+  .competition-workspace
+    .game-sheet
+    .sheet-navigation-actions
+    button.sheet-icon-action {
+    width: 2.5rem;
+  }
+  .sheet-input .competition-fields > label {
+    flex: 1 1 3.5rem;
+  }
+  /* The registration goes under the name. */
+  .sheet-athlete-field {
+    flex-wrap: wrap;
+  }
+  .sheet-athlete-field > .bb-query-search {
+    flex-basis: 100%;
+  }
+  .sheet-athlete-reg {
+    padding-inline-start: 0.4375rem;
+  }
+  .sheet-input .competition-fields > .sheet-entry-team {
+    flex-basis: calc(100% - 7rem);
   }
 }

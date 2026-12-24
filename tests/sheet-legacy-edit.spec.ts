@@ -1,3 +1,4 @@
+import { chooseAction } from "./fixtures/action-menu";
 import { test, expect } from "@playwright/test";
 import {
   desktopSheetFixture,
@@ -79,7 +80,7 @@ for (const version of [undefined, 2] as const)
   }) => {
     const f = await seed(page, version, false, true);
     await openDesktopSheet(page);
-    await page.getByRole("button", { name: "Revisar preparação" }).click();
+    await chooseAction(page, "Revisar preparação");
     const coach = page.getByLabel("Técnico A", { exact: true });
     await expect(coach.locator(`option[value="${tid(300)}"]`)).toHaveCount(
       version ? 1 : 0,
@@ -113,8 +114,8 @@ for (const version of [undefined, 2] as const)
     await page
       .getByRole("button", { name: "Editar jogo Lobos × Lobos B" })
       .click();
-    await page.getByRole("button", { name: "Preparar súmula" }).click();
-    await page.getByRole("button", { name: "Revisar preparação" }).click();
+    await page.getByRole("button", { name: "Abrir súmula" }).click();
+    await chooseAction(page, "Revisar preparação");
     await expect(coach).toHaveValue(version ? tid(300) : tid(301));
     await expect(assistant).toHaveValue(version ? tid(301) : tid(300));
   });
@@ -132,7 +133,7 @@ test("a jersey remains editable after scoring and its previous actions follow th
   await page.keyboard.press("Enter");
   await page.getByLabel("Ação", { exact: true }).fill("2");
   await page.keyboard.press("Enter");
-  await page.getByRole("button", { name: /Revisar preparação/ }).click();
+  await chooseAction(page, "Revisar preparação");
   await expect(
     page.getByLabel("Camisa de Jogador A 1", { exact: true }),
   ).toBeEnabled();
@@ -148,7 +149,7 @@ for (const version of [undefined, 2] as const)
       await expect(
         page.getByLabel("Tempos debitados da equipe A"),
       ).toContainText("Não informados");
-    await page.getByRole("button", { name: "Revisar preparação" }).click();
+    await chooseAction(page, "Revisar preparação");
     const shirt = page.getByLabel("Camisa de Jogador A 1", { exact: true });
     await shirt.fill("17");
     await shirt.press("Enter");
@@ -207,12 +208,12 @@ for (const version of [undefined, 2] as const)
     await page
       .getByRole("button", { name: "Editar jogo Lobos × Lobos B" })
       .click();
-    await page.getByRole("button", { name: "Preparar súmula" }).click();
+    await page.getByRole("button", { name: "Abrir súmula" }).click();
     await expect(points).toContainText("#17");
     await expect(page.getByLabel("Tempos debitados da equipe A")).toContainText(
       "Q1 3′",
     );
-    await page.getByRole("button", { name: "Revisar preparação" }).click();
+    await chooseAction(page, "Revisar preparação");
     await shirt.fill("18");
     await shirt.press("Enter");
     f.conflictNextSheetSave();
@@ -222,8 +223,8 @@ for (const version of [undefined, 2] as const)
     await expect(page.getByRole("alert")).toContainText("mudou no servidor");
     await expect(shirt).toBeDisabled();
     page.once("dialog", (d) => d.accept());
-    await page.getByRole("button", { name: "Recarregar súmula" }).click();
-    await page.getByRole("button", { name: "Revisar preparação" }).click();
+    await chooseAction(page, "Recarregar súmula");
+    await chooseAction(page, "Revisar preparação");
     await expect(shirt).toHaveValue("17");
     await shirt.fill("19");
     await shirt.press("Enter");
@@ -344,8 +345,8 @@ test("confirmed v1 game: actual times and officiating can be saved; jersey corre
     path: `.preview-artifacts/legacy-game-times-after-${info.project.name}.png`,
     fullPage: true,
   });
-  await page.getByRole("button", { name: "Preparar súmula" }).click();
-  await page.getByRole("button", { name: "Revisar preparação" }).click();
+  await page.getByRole("button", { name: "Abrir súmula" }).click();
+  await chooseAction(page, "Revisar preparação");
   const shirt = page.getByLabel("Camisa de Jogador A 1", { exact: true });
   await shirt.fill("17");
   await shirt.press("Enter");

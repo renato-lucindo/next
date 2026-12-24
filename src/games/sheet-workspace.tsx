@@ -27,6 +27,7 @@ import {
 } from "./sheet-walkover";
 import { AdminDialog } from "../competition/admin-dialog";
 import { Icon } from "../ui-system/components";
+import { ActionMenu, type MenuAction } from "../ui-system/action-menu";
 import { AdminToast } from "../ui-system/admin-toast";
 import { projectSheet } from "../scoresheet/projection";
 import {
@@ -125,6 +126,7 @@ export function GameSheetWorkspace(props: Props) {
     [editing, setEditing] = useState<string | null>(null),
     [deleting, setDeleting] = useState<string | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [periodsOpen, setPeriodsOpen] = useState(false);
   /** Refused entry: shown beside its field, which keeps the cursor. */
   const [entryError, setEntryError] = useState<{
     field: "target" | "code";
@@ -439,7 +441,8 @@ export function GameSheetWorkspace(props: Props) {
       locked ||
       deleting ||
       preparationOpen ||
-      helpOpen
+      helpOpen ||
+      periodsOpen
     )
       return;
     const shortcut = (e: KeyboardEvent) => {
@@ -473,6 +476,7 @@ export function GameSheetWorkspace(props: Props) {
     deleting,
     preparationOpen,
     helpOpen,
+    periodsOpen,
   ]);
   function mutate(
     next: PersistedSheet,
@@ -1056,6 +1060,70 @@ export function GameSheetWorkspace(props: Props) {
   function viewPdf() {
     window.open(`/api/games/${gameId}/sheet.pdf`, "_blank", "noopener");
   }
+  function undo() {
+    const last = history?.past.at(-1);
+    setEntryError(null);
+    if (history && last && d)
+      setHistory({
+        present: last,
+        past: history.past.slice(0, -1),
+        future: [...history.future, d],
+      });
+  }
+  function redo() {
+    const last = history?.future.at(-1);
+    setEntryError(null);
+    if (history && last && d)
+      setHistory({
+        present: last,
+        past: [...history.past, d].slice(-50),
+        future: history.future.slice(0, -1),
+      });
+  }
+  const matchup = `${props.game.home.name} × ${props.game.away.name}`;
+  const gameSummary = [
+    props.game.number !== null ? `Jogo ${props.game.number}` : null,
+    props.game.date?.split("-").slice(1).reverse().join("/"),
+    props.game.time,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const menuActions: MenuAction[] = [
+    {
+      label: "Editar jogo",
+      onSelect: () => {
+        if (mayLeave()) props.onBack();
+      },
+    },
+  ];
+  if (d && !auxiliary) {
+    if (!preparationOpen)
+      menuActions.push(
+        {
+          label: "Revisar preparação",
+          disabled: locked || !!editing || !!deleting,
+          onSelect: () => setPreparationOpen(true),
+        },
+        {
+          label: "Períodos",
+          disabled: locked || !!editing || !!deleting,
+          onSelect: () => setPeriodsOpen(true),
+        },
+      );
+    if (version > 0)
+      menuActions.push({
+        label: dirty
+          ? "Visualizar súmula (PDF): salve antes"
+          : "Visualizar súmula (PDF)",
+        disabled: busy || dirty,
+        onSelect: viewPdf,
+      });
+    menuActions.push({
+      label: "Recarregar súmula",
+      disabled: publicationLocked,
+      onSelect: () => void reload(),
+    });
+  }
   return (
     <section className="game-sheet" aria-busy={busy}>
       <AdminToast
@@ -1070,27 +1138,18 @@ export function GameSheetWorkspace(props: Props) {
         role="group"
         aria-label="Navegação da súmula"
       >
-        <div className="competition-actions sheet-navigation-links">
+        <div className="sheet-navigation-game">
           <button
             type="button"
-            className="secondary"
+            className="sheet-back"
+            aria-label="Lista de jogos"
             disabled={busy}
             onClick={props.onBackToGames}
           >
-            <Icon name="back" /> Lista de jogos
+            <Icon name="back" /> Jogos
           </button>
-          <button
-            type="button"
-            className="secondary"
-            disabled={busy}
-            onClick={() => {
-              if (mayLeave()) props.onBack();
-            }}
-          >
-            Editar jogo
-          </button>
-        </div>
-        <div className="sheet-status-controls">
+          <h3 className="sheet-matchup">{matchup}</h3>
+          {gameSummary && <p className="sheet-game-summary">{gameSummary}</p>}
           <p role="status" className="sheet-draft-status">
             {busy
               ? "Aguarde…"
@@ -1109,29 +1168,36 @@ export function GameSheetWorkspace(props: Props) {
                         : status || autosaveNote}
           </p>
         </div>
-        <div className="competition-actions sheet-navigation-links">
-          {d && !auxiliary && version > 0 && (
-            <button
-              type="button"
-              className="sheet-text-action"
-              disabled={busy || dirty}
-              title={
-                dirty ? "Salve a súmula antes de visualizar o PDF." : undefined
-              }
-              onClick={() => viewPdf()}
-            >
-              <Icon name="file" /> Visualizar súmula (PDF)
-            </button>
-          )}
-          {d && !auxiliary && (
-            <button
-              type="button"
-              className="sheet-text-action"
-              disabled={busy || publicationLocked}
-              onClick={() => void reload()}
-            >
-              <Icon name="refresh" /> Recarregar súmula
-            </button>
+        <div className="sheet-navigation-actions">
+          {d && preparationOpen && !auxiliary && !awaitingAbsent && (
+            <>
+              <button
+                type="button"
+                className="sheet-icon-action"
+                aria-label="Desfazer ajuste na preparação"
+                title="Desfazer"
+                disabled={locked || !history.past.length}
+                onClick={() => {
+                  undo();
+                  setError("");
+                }}
+              >
+                ↶
+              </button>
+              <button
+                type="button"
+                className="sheet-icon-action"
+                aria-label="Refazer ajuste na preparação"
+                title="Refazer"
+                disabled={locked || !history.future.length}
+                onClick={() => {
+                  redo();
+                  setError("");
+                }}
+              >
+                ↷
+              </button>
+            </>
           )}
           {!preparationOpen && !auxiliary && (
             <button
@@ -1140,6 +1206,39 @@ export function GameSheetWorkspace(props: Props) {
               onClick={() => setHelpOpen(true)}
             >
               <Icon name="info" /> Instruções
+            </button>
+          )}
+          <ActionMenu
+            label="Mais ações da súmula"
+            disabled={busy}
+            actions={menuActions}
+          />
+          {d && !auxiliary && !awaitingAbsent && (
+            <button
+              type="button"
+              className="secondary"
+              disabled={
+                readOnly ||
+                busy ||
+                conflict ||
+                (absent
+                  ? walkoverLocked
+                  : publicationLocked || !!editing || !!deleting)
+              }
+              onClick={() => void save()}
+            >
+              {uncertain ? "Repetir envio da súmula" : "Salvar rascunho"}
+            </button>
+          )}
+          {d && preparationOpen && !auxiliary && !awaitingAbsent && !absent && (
+            <button
+              type="button"
+              className="primary"
+              aria-label="Concluir preparação e lançar ações"
+              disabled={locked || candidatesLoading || !context}
+              onClick={() => void save(true)}
+            >
+              Lançar ações <Icon name="chevron" />
             </button>
           )}
         </div>
@@ -1188,33 +1287,13 @@ export function GameSheetWorkspace(props: Props) {
         <>
           {preparationOpen && (
             <>
-              <div className="sheet-preparation-header">
-                <h4 className="sheet-section-heading">
-                  {choosingAbsent
-                    ? "Registrar W.O."
-                    : "Preparar relacionados e comissão"}
-                </h4>
-                {(props.game.number !== null ||
-                  props.game.date ||
-                  props.game.time) && (
-                  <p className="sheet-preparation-meta">
-                    {[
-                      props.game.number !== null
-                        ? `Jogo #${props.game.number}`
-                        : null,
-                      props.game.date
-                        ? props.game.date.replace(
-                            /^(\d{4})-(\d{2})-(\d{2})$/u,
-                            "$3/$2/$1",
-                          )
-                        : null,
-                      props.game.time,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
-                )}
-              </div>
+              <h4
+                className={choosingAbsent ? "sheet-section-heading" : "sr-only"}
+              >
+                {choosingAbsent
+                  ? "Registrar W.O."
+                  : "Preparar relacionados e comissão"}
+              </h4>
               {choosingAbsent ? (
                 <WalkoverChoice
                   game={props.game}
@@ -1260,86 +1339,24 @@ export function GameSheetWorkspace(props: Props) {
                   absent={absent}
                 />
               )}
-              <div
-                className="competition-actions sheet-preparation-actions"
-                hidden={awaitingAbsent}
-              >
-                {!absent && (
-                  <button
-                    type="button"
-                    className="primary"
-                    disabled={locked || candidatesLoading || !context}
-                    onClick={() => void save(true)}
-                  >
-                    Concluir preparação e lançar ações
-                  </button>
-                )}
-                <button
-                  type="button"
-                  aria-label="Desfazer ajuste na preparação"
-                  disabled={locked || !history.past.length}
-                  onClick={() => {
-                    const last = history.past.at(-1);
-                    if (last) {
-                      setHistory({
-                        present: last,
-                        past: history.past.slice(0, -1),
-                        future: [...history.future, d],
-                      });
-                      setError("");
-                    }
-                  }}
-                >
-                  Desfazer
-                </button>
-                <button
-                  type="button"
-                  aria-label="Refazer ajuste na preparação"
-                  disabled={locked || !history.future.length}
-                  onClick={() => {
-                    const last = history.future.at(-1);
-                    if (last) {
-                      setHistory({
-                        present: last,
-                        past: [...history.past, d].slice(-50),
-                        future: history.future.slice(0, -1),
-                      });
-                      setError("");
-                    }
-                  }}
-                >
-                  Refazer
-                </button>
-                {preparationJerseyError(d, "lançar ações") && (
-                  <p className="sheet-preparation-blocker">
-                    {preparationJerseyError(d, "lançar ações")}
-                  </p>
-                )}
-              </div>
+              {!awaitingAbsent && preparationJerseyError(d, "lançar ações") && (
+                <p className="sheet-preparation-blocker">
+                  {preparationJerseyError(d, "lançar ações")}
+                </p>
+              )}
             </>
           )}
           <div hidden={preparationOpen}>
             <div className="sheet-layout-pair sheet-entry-pair">
-              {projection && (
-                <SheetPartials
-                  document={d}
-                  projection={projection}
-                  game={props.game}
-                  period={period}
-                />
-              )}
               <fieldset
                 aria-hidden={!!editing || undefined}
                 disabled={locked || !!deleting || !!editing}
                 className="sheet-input"
               >
                 <legend className="sr-only">Lançar ações</legend>
-                <h4 className="sheet-entry-title" aria-hidden="true">
-                  Lançar ações
-                </h4>
                 <div className="competition-fields">
-                  <label>
-                    Equipe da ação
+                  <label className="sheet-entry-team">
+                    Equipe
                     <select
                       aria-label="Equipe da ação"
                       value={side}
@@ -1350,7 +1367,7 @@ export function GameSheetWorkspace(props: Props) {
                     </select>
                   </label>
                   <label>
-                    Quarto ou prorrogação
+                    Quarto
                     <select
                       aria-label="Quarto ou prorrogação"
                       ref={periodRef}
@@ -1365,9 +1382,10 @@ export function GameSheetWorkspace(props: Props) {
                     </select>
                   </label>
                   <label>
-                    Camisa ou alvo
+                    Camisa
                     <input
                       ref={targetRef}
+                      aria-label="Camisa ou alvo"
                       value={target}
                       maxLength={2}
                       autoComplete="off"
@@ -1391,10 +1409,15 @@ export function GameSheetWorkspace(props: Props) {
                   </label>
                   <label>
                     {isTimeoutTarget(target)
-                      ? "Minuto decorrido (1–10, PR: 1–5)"
+                      ? `Min. (1–${period > 4 ? 5 : 10})`
                       : "Ação"}
                     <input
                       ref={codeRef}
+                      aria-label={
+                        isTimeoutTarget(target)
+                          ? "Minuto decorrido (1–10, PR: 1–5)"
+                          : "Ação"
+                      }
                       value={code}
                       maxLength={3}
                       autoComplete="off"
@@ -1411,8 +1434,33 @@ export function GameSheetWorkspace(props: Props) {
                       }}
                     />
                   </label>
-                  <button type="button" className="primary" onClick={addAction}>
-                    Registrar ação
+                  <button
+                    type="button"
+                    className="primary"
+                    aria-label="Registrar ação"
+                    onClick={addAction}
+                  >
+                    Registrar
+                  </button>
+                  <button
+                    type="button"
+                    className="sheet-icon-action"
+                    aria-label="Desfazer ação ou ajuste"
+                    title="Desfazer"
+                    disabled={!history.past.length || !!editing}
+                    onClick={undo}
+                  >
+                    ↶
+                  </button>
+                  <button
+                    type="button"
+                    className="sheet-icon-action"
+                    aria-label="Refazer ação ou ajuste"
+                    title="Refazer"
+                    disabled={!history.future.length || !!editing}
+                    onClick={redo}
+                  >
+                    ↷
                   </button>
                 </div>
                 {!editing && entryErrorText}
@@ -1435,67 +1483,45 @@ export function GameSheetWorkspace(props: Props) {
                       </select>
                     </label>
                   )}
-                <div className="competition-actions sheet-entry-controls">
-                  <button
-                    aria-label="Desfazer ação ou ajuste"
-                    disabled={!history.past.length || !!editing}
-                    onClick={() => {
-                      const last = history.past.at(-1);
-                      setEntryError(null);
-                      if (last)
-                        setHistory({
-                          present: last,
-                          past: history.past.slice(0, -1),
-                          future: [...history.future, d],
-                        });
-                    }}
-                  >
-                    Desfazer
-                  </button>
-                  <button
-                    aria-label="Refazer ação ou ajuste"
-                    disabled={!history.future.length || !!editing}
-                    onClick={() => {
-                      const last = history.future.at(-1);
-                      setEntryError(null);
-                      if (last)
-                        setHistory({
-                          present: last,
-                          past: [...history.past, d].slice(-50),
-                          future: history.future.slice(0, -1),
-                        });
-                    }}
-                  >
-                    Refazer
-                  </button>
-                  <button
-                    type="button"
-                    className="secondary"
-                    onClick={() => setPreparationOpen(true)}
-                  >
-                    Revisar preparação
-                  </button>
-                  <label>
-                    Períodos
-                    <select
-                      aria-label="Períodos da súmula"
-                      value={d.periods}
-                      onChange={(e) => {
-                        const periods = Number(e.target.value);
-                        if (mutate({ ...d, periods }))
-                          setPeriod((p) => Math.min(p, periods));
-                      }}
-                    >
-                      {Array.from({ length: 9 }, (_, i) => (
-                        <option key={i + 4} value={i + 4}>
-                          {i + 4} períodos
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
               </fieldset>
+              {projection && (
+                <SheetPartials
+                  document={d}
+                  projection={projection}
+                  game={props.game}
+                  period={period}
+                />
+              )}
             </div>
+            <AdminDialog
+              title="Períodos da súmula"
+              open={periodsOpen}
+              busy={false}
+              iconClose
+              onClose={() => setPeriodsOpen(false)}
+              className="sheet-periods-dialog"
+            >
+              <label>
+                Quantidade de períodos
+                <select
+                  aria-label="Períodos da súmula"
+                  value={d.periods}
+                  disabled={locked}
+                  onChange={(e) => {
+                    const periods = Number(e.target.value);
+                    if (mutate({ ...d, periods }))
+                      setPeriod((p) => Math.min(p, periods));
+                  }}
+                >
+                  {Array.from({ length: 9 }, (_, i) => (
+                    <option key={i + 4} value={i + 4}>
+                      {i + 4} períodos
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p>Quatro quartos mais as prorrogações (até 8).</p>
+            </AdminDialog>
             <AdminDialog
               title="Instruções"
               open={helpOpen}
@@ -1863,18 +1889,6 @@ export function GameSheetWorkspace(props: Props) {
               {absent ? (
                 <WalkoverPublicationPanel
                   controller={walkover}
-                  draftAction={
-                    <button
-                      type="button"
-                      className="secondary"
-                      disabled={readOnly || busy || conflict || walkoverLocked}
-                      onClick={() => void save()}
-                    >
-                      {uncertain
-                        ? "Repetir envio da súmula"
-                        : "Salvar rascunho"}
-                    </button>
-                  }
                   disabled={
                     readOnly ||
                     !props.enabled ||
@@ -1895,25 +1909,6 @@ export function GameSheetWorkspace(props: Props) {
                   alreadyPublished={!!publicationForGame?.alreadyPublished}
                   onAcknowledged={() =>
                     setPublicationRefresh((count) => count + 1)
-                  }
-                  draftAction={
-                    <button
-                      type="button"
-                      className="secondary"
-                      disabled={
-                        readOnly ||
-                        busy ||
-                        publicationLocked ||
-                        conflict ||
-                        !!editing ||
-                        !!deleting
-                      }
-                      onClick={() => void save()}
-                    >
-                      {uncertain
-                        ? "Repetir envio da súmula"
-                        : "Salvar rascunho"}
-                    </button>
                   }
                   reason={reason}
                   onReason={setReason}

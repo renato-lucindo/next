@@ -220,10 +220,9 @@ export function GamePicker(props: Props) {
                 ? "Ex.: 3…"
                 : "Selecione ou digite…"
           }
-          onFocus={() => {
-            setOpen(true);
-            setOffset(0);
-          }}
+          // The focus alone (opening the window, tabbing) keeps the list closed.
+          onFocus={() => setOffset(0)}
+          onClick={() => setOpen(true)}
           onChange={(event) => {
             const value = event.target.value;
             setQuery(value);

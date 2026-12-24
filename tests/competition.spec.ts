@@ -363,6 +363,11 @@ test("filtros sem títulos mantêm nomes acessíveis e limpar preserva a ordena�
   await table.getByRole("button", { name: "Campeonato", exact: true }).click();
   await expect.poll(() => state.queries.at(-1)?.sort).toBe("championship");
   await expect(clear).toHaveCount(0);
+  const toggle = page.getByRole("button", { name: /^Filtrar/ });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByLabel("Ano", { exact: true })).toBeHidden();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
   const search = page.getByRole("searchbox", { name: "Buscar", exact: true });
   await expect(search).toHaveAttribute("placeholder", "Nome ou categoria…");
   await expect(page.locator(".dispute-search > .bb-query-label")).toHaveCSS(
@@ -380,6 +385,7 @@ test("filtros sem títulos mantêm nomes acessíveis e limpar preserva a ordena�
   ]) {
     await page.getByLabel(label, { exact: true }).selectOption(value);
     await expect(clear).toBeVisible();
+    await expect(toggle).toHaveText("Filtrar · 1");
     await clear.click();
     await expect(clear).toHaveCount(0);
     await expect
@@ -542,7 +548,7 @@ test("protege a identificação no diálogo e administra a visibilidade pela lis
     .getByRole("table", { name: "Campeonatos" })
     .locator("tbody tr")
     .first();
-  await expect(row.locator("time")).toHaveText("23/10/26 08:00");
+  await expect(row.locator("time")).toHaveAttribute("title", "23/10/26 08:00");
   await expect(page.getByText("1 campeonato", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Anterior", exact: true }),
@@ -717,7 +723,7 @@ for (const width of [1366, 1920]) {
       list.getByRole("columnheader", { name: "Ações", exact: true }),
     ).toBeVisible();
     await expect(
-      list.getByRole("columnheader", { name: "Última alteração", exact: true }),
+      list.getByRole("columnheader", { name: "Alterado", exact: true }),
     ).toHaveAttribute("aria-sort", "descending");
     const layout = await list.evaluate((table) => ({
       visible: Array.from(table.querySelectorAll("tbody tr")).filter(
@@ -730,6 +736,7 @@ for (const width of [1366, 1920]) {
     await expect(page.locator(".dispute-catalog button.primary")).toHaveCount(
       1,
     );
+    await page.getByRole("button", { name: "Filtrar", exact: true }).click();
     const filterSizes = await page
       .locator(
         ".dispute-list-filters > label :is(input,select), .dispute-list-filters summary",
@@ -960,6 +967,7 @@ test("keeps multiple championship checkboxes and opens the selected dispute in G
     "Liga Nacional",
   ]);
   await dialog.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await page.getByRole("button", { name: "Filtrar", exact: true }).click();
   await page
     .locator("summary")
     .filter({ hasText: /^Todos os campeonatos$/ })

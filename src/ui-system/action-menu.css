@@ -31,7 +31,7 @@
   background: var(--bb-surface);
   box-shadow: 0 0.375rem 1rem #17203326;
 }
-.action-menu-items > button[role="menuitem"] {
+.action-menu-items > [role="menuitem"] {
   display: block;
   width: 100%;
   min-height: 2.25rem;
@@ -43,26 +43,26 @@
   font-size: 0.875rem;
   text-align: left;
 }
-.action-menu-items > button[role="menuitem"]:is(:hover, :focus-visible) {
+.action-menu-items > [role="menuitem"]:is(:hover, :focus-visible) {
   background: var(--bb-blue-soft);
 }
-.action-menu-items > button[role="menuitem"]:focus-visible {
+.action-menu-items > [role="menuitem"]:focus-visible {
   outline-offset: -0.1875rem;
 }
-.action-menu-items > button.is-danger {
+.action-menu-items > .is-danger {
   color: #b51d09;
 }
-.action-menu-items > button.is-separated {
+.action-menu-items > .is-separated {
   margin-top: 0.5rem;
 }
-.action-menu-items > button.is-separated::before {
+.action-menu-items > .is-separated::before {
   content: "";
   display: block;
   margin: -0.625rem -0.625rem 0.5625rem;
   border-top: 1px solid var(--bb-line);
 }
 @media (max-width: 639px), (pointer: coarse) {
-  .action-menu-items > button[role="menuitem"] {
+  .action-menu-items > [role="menuitem"] {
     min-height: 2.75rem;
   }
 }

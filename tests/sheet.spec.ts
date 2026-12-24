@@ -1,3 +1,4 @@
+import { chooseAction } from "./fixtures/action-menu";
 import { publishedSheet } from "./fixtures/published-game";
 import { publicationSheetResultSchema } from "../src/publication/data-contract";
 import { publishSheetSchema } from "../src/publication/contract";
@@ -243,9 +244,7 @@ async function open(page: Page) {
   await page
     .getByRole("button", { name: "Editar jogo Lobos × Lobos B", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Preparar súmula", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Abrir súmula", exact: true }).click();
   await expect(
     page.getByRole("group", { name: "Navegação da súmula", exact: true }),
   ).toBeVisible();
@@ -341,9 +340,7 @@ test("relaciona pessoas reais, lança por teclado e retoma rascunho sem publicar
   expect(f.snapshot()?.confirmed).toBe(false);
   await page.reload();
   await page.getByRole("button", { name: /Editar jogo Lobos/ }).click();
-  await page
-    .getByRole("button", { name: "Preparar súmula", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Abrir súmula", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Editar ação 2", exact: true }),
   ).toBeVisible();
@@ -365,15 +362,28 @@ test("visualiza a súmula salva em nova aba, sem baixar o arquivo", async ({
     route.fulfill({ contentType: "text/plain", body: "PDF aberto" }),
   );
   await open(page);
-  const view = page.getByRole("button", {
+  const menu = page.getByRole("button", {
+    name: "Mais ações da súmula",
+    exact: true,
+  });
+  const view = page.getByRole("menuitem", {
     name: "Visualizar súmula (PDF)",
     exact: true,
   });
+  await menu.click();
+  await expect(
+    page.getByRole("menuitem", { name: "Recarregar súmula", exact: true }),
+  ).toBeVisible();
   await expect(view).toHaveCount(0);
+  await page.keyboard.press("Escape");
   await relate(page);
   await page
     .getByRole("button", { name: "Salvar rascunho", exact: true })
     .click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Rascunho da súmula salvo" }),
+  ).toBeVisible();
+  await menu.click();
   await expect(view).toBeEnabled();
   await page.screenshot({ path: ".preview-artifacts/sumula-visualizar.png" });
   const opened = context.waitForEvent("page");
@@ -386,7 +396,13 @@ test("visualiza a súmula salva em nova aba, sem baixar o arquivo", async ({
   await page.keyboard.press("Enter");
   await page.keyboard.type("2");
   await page.keyboard.press("Enter");
-  await expect(view).toBeDisabled();
+  await menu.click();
+  await expect(
+    page.getByRole("menuitem", {
+      name: "Visualizar súmula (PDF): salve antes",
+      exact: true,
+    }),
+  ).toBeDisabled();
 });
 
 test("ordena camisas, exige escolha dos titulares e condiciona assistente ao técnico próprio", async ({
@@ -509,7 +525,7 @@ test("edita e exclui ação individual, ordena por quarto, desfaz e preserva gua
     .click();
   await expect(page.locator(".sheet-history tbody tr")).toHaveCount(2);
   page.once("dialog", (d) => d.dismiss());
-  await page.getByRole("button", { name: "Editar jogo", exact: true }).click();
+  await chooseAction(page, "Editar jogo");
   await expect(page.getByLabel("Ação", { exact: true })).toBeVisible();
 });
 test("retorna do elenco ao ponto de origem e não oferece vínculo recém-inativado", async ({
@@ -524,9 +540,7 @@ test("retorna do elenco ao ponto de origem e não oferece vínculo recém-inativ
   await expect(
     page.getByRole("status").filter({ hasText: "Rascunho da súmula salvo" }),
   ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Revisar preparação", exact: true })
-    .click();
+  await chooseAction(page, "Revisar preparação");
   await page
     .getByRole("button", { name: "Editar elenco A aqui", exact: true })
     .click();
@@ -553,9 +567,7 @@ test("recupera envio incerto, conflito e reautenticação sem substituir o docum
   const f = await fixture(page);
   await open(page);
   await relate(page);
-  await page
-    .getByRole("button", { name: "Revisar preparação", exact: true })
-    .click();
+  await chooseAction(page, "Revisar preparação");
   f.uncertain();
   await page
     .getByRole("button", { name: "Salvar rascunho", exact: true })
@@ -577,9 +589,7 @@ test("recupera envio incerto, conflito e reautenticação sem substituir o docum
     page.getByLabel("Titular Atleta home 5", { exact: true }),
   ).toBeChecked();
   page.once("dialog", (d) => d.accept());
-  await page
-    .getByRole("button", { name: "Recarregar súmula", exact: true })
-    .click();
+  await chooseAction(page, "Recarregar súmula");
   await expect(
     page.getByLabel("Titular Atleta home 5", { exact: true }),
   ).not.toBeChecked();
@@ -1126,9 +1136,7 @@ test("manual publication confirms identities, keeps participation editable and r
   await expect(
     page.getByRole("status").filter({ hasText: "Resultado publicado" }),
   ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Revisar preparação", exact: true })
-    .click();
+  await chooseAction(page, "Revisar preparação");
   await expect(
     page.getByLabel("Camisa de Atleta home 0", { exact: true }),
   ).toBeEnabled();
@@ -1231,9 +1239,13 @@ test("manual fallback requires an explicit decision and uncertain publication re
   await expect(
     page.getByRole("button", { name: "Repetir publicação", exact: true }),
   ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Mais ações da súmula", exact: true })
+    .click();
   await expect(
-    page.getByRole("button", { name: "Revisar preparação", exact: true }),
+    page.getByRole("menuitem", { name: "Revisar preparação", exact: true }),
   ).toBeDisabled();
+  await page.keyboard.press("Escape");
   await page
     .getByRole("button", { name: "Repetir publicação", exact: true })
     .click();
@@ -1300,15 +1312,11 @@ test("two tabs keep a stale publication draft until explicit reload", async ({
   ).toBeDisabled();
   expect(f.source().version).toBe(2);
   second.once("dialog", (d) => d.accept());
-  await second
-    .getByRole("button", { name: "Recarregar súmula", exact: true })
-    .click();
+  await chooseAction(second, "Recarregar súmula");
   await expect(
     second.getByLabel("Entrou Atleta home 5", { exact: true }),
   ).not.toBeChecked();
-  await second
-    .getByRole("button", { name: "Revisar preparação", exact: true })
-    .click();
+  await chooseAction(second, "Revisar preparação");
   await expect(
     second.getByLabel("Atleta A vaga 1", { exact: true }),
   ).toBeDisabled();

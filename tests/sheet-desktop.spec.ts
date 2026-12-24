@@ -1,3 +1,4 @@
+import { chooseAction, setSheetPeriods } from "./fixtures/action-menu";
 import { test, expect } from "@playwright/test";
 import { tid } from "./fixtures/text-import";
 import {
@@ -42,12 +43,12 @@ test.describe("desktop scoresheet MVP", () => {
     await help.press("Escape");
     await expect(helpButton).toBeFocused();
     await expect(
-      page.getByRole("button", { name: "Importar PDFs", exact: true }),
+      page.getByRole("button", { name: "Mais ações dos jogos", exact: true }),
     ).toBeHidden();
     await expect(
       page.getByRole("button", { name: "Novo jogo", exact: true }),
     ).toBeHidden();
-    await page.getByLabel("Períodos da súmula").selectOption("7");
+    await setSheetPeriods(page, "7");
     const add = async (period: number, minute: string) => {
       await page
         .getByLabel("Quarto ou prorrogação", { exact: true })
@@ -106,7 +107,7 @@ test.describe("desktop scoresheet MVP", () => {
     await page
       .getByRole("button", { name: "Editar jogo Lobos × Lobos B" })
       .click();
-    await page.getByRole("button", { name: "Preparar súmula" }).click();
+    await page.getByRole("button", { name: "Abrir súmula" }).click();
     await expect(page.getByLabel("Tempos debitados da equipe A")).toContainText(
       "PR1 4′",
     );
@@ -135,17 +136,20 @@ test.describe("desktop scoresheet MVP", () => {
       })
       .click();
     await page.setViewportSize({ width: 1366, height: 768 });
-    const championship = await page
-      .getByRole("heading", { name: "Liga de teste" })
-      .boundingBox();
-    const dispute = await page
-      .getByRole("combobox", { name: "Campeonato atual" })
-      .boundingBox();
-    expect(championship!.x + championship!.width).toBeLessThan(dispute!.x);
-    const back = await page
-      .getByRole("button", { name: "Voltar aos campeonatos", exact: true })
-      .boundingBox();
-    expect(back!.x).toBeGreaterThan(dispute!.x + dispute!.width);
+    // The scoresheet bar replaces the championship header.
+    await expect(
+      page.getByRole("combobox", { name: "Campeonato atual" }),
+    ).toBeHidden();
+    const back = (await page
+      .getByRole("button", { name: "Lista de jogos", exact: true })
+      .boundingBox())!;
+    const matchup = (await page.locator(".sheet-matchup").boundingBox())!;
+    const save = (await page
+      .getByRole("button", { name: "Salvar rascunho", exact: true })
+      .boundingBox())!;
+    expect(back.x + back.width).toBeLessThanOrEqual(matchup.x);
+    expect(matchup.x + matchup.width).toBeLessThan(save.x);
+    expect(save.y).toBeLessThan(back.y + back.height);
     await page.evaluate(() => window.scrollTo(0, 0));
     const register = page.getByRole("button", {
       name: "Registrar ação",
@@ -153,7 +157,7 @@ test.describe("desktop scoresheet MVP", () => {
     });
     await expect(register).toHaveCSS("background-color", "rgb(7, 95, 202)");
     await expect(
-      page.getByRole("button", { name: "Revisar preparação", exact: true }),
+      page.getByRole("button", { name: "Mais ações da súmula", exact: true }),
     ).toHaveCSS("background-color", "rgb(255, 255, 255)");
     await expect(page.getByLabel("Camisa ou alvo", { exact: true })).toHaveCSS(
       "font-size",
@@ -374,9 +378,7 @@ test.describe("desktop scoresheet MVP", () => {
         exact: true,
       })
       .click();
-    await page
-      .getByLabel("Períodos da súmula", { exact: true })
-      .selectOption("6");
+    await setSheetPeriods(page, "6");
     const add = async (
       side: "home" | "away",
       period: number,
@@ -498,7 +500,7 @@ test.describe("desktop scoresheet MVP", () => {
       .getByRole("button", { name: "Editar jogo Lobos × Lobos B", exact: true })
       .click();
     await page
-      .getByRole("button", { name: "Preparar súmula", exact: true })
+      .getByRole("button", { name: "Abrir súmula", exact: true })
       .click();
     await expect(
       page.getByLabel("Camisa de Jogador A 1", { exact: true }),
@@ -579,8 +581,8 @@ test.describe("desktop scoresheet MVP", () => {
     await page
       .getByRole("button", { name: "Editar jogo Lobos × Lobos B" })
       .click();
-    await page.getByRole("button", { name: "Preparar súmula" }).click();
-    await page.getByRole("button", { name: "Revisar preparação" }).click();
+    await page.getByRole("button", { name: "Abrir súmula" }).click();
+    await chooseAction(page, "Revisar preparação");
     await expect(page.getByLabel("Técnico A", { exact: true })).toHaveValue(
       tid(300),
     );
@@ -980,12 +982,16 @@ test("scoresheet reflows at CSS widths equivalent to 200% desktop zoom", async (
     const boxes = await grid.locator(".sheet-team-card").evaluateAll((nodes) =>
       nodes.map((node) => {
         const rect = node.getBoundingClientRect();
-        return { top: rect.top, bottom: rect.bottom };
+        const { top, bottom, left, right } = rect;
+        return { top, bottom, left, right };
       }),
     );
     expect(boxes).toHaveLength(2);
     for (const box of boxes) expect(box.bottom).toBeGreaterThan(box.top);
-    expect(boxes[1].top).toBeGreaterThanOrEqual(boxes[0].bottom - 1);
+    // Preparation goes side by side from 800px; the live tables are wider.
+    if (phase === "preparation" && source === "1920x1080")
+      expect(boxes[1].left).toBeGreaterThanOrEqual(boxes[0].right);
+    else expect(boxes[1].top).toBeGreaterThanOrEqual(boxes[0].bottom - 1);
     const overflow = await grid.evaluate((node) => ({
       width: node.clientWidth,
       content: node.scrollWidth,

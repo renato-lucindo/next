@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { z } from "zod";
 import { api, ApiFailure, isSessionFailure } from "../competition/api";
 import { gameSnapshotSchema, type GameSnapshot } from "../games/contract";
@@ -29,7 +29,6 @@ export type SheetPublicationProps = {
   gameVersion: number;
   confirmed: boolean;
   alreadyPublished: boolean;
-  draftAction: ReactNode;
   onAcknowledged: () => void;
   reason: string;
   onReason: (v: string) => void;
@@ -294,7 +293,6 @@ export function SheetPublicationPanel(p: SheetPublicationProps) {
         </label>
       )}
       <div className="competition-actions sheet-save-commands">
-        {p.draftAction}
         <button
           type="button"
           className="primary"

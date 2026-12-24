@@ -31,6 +31,15 @@ const activityFormat = new Intl.DateTimeFormat("pt-BR", {
   hourCycle: "h23",
 });
 
+const activityLabel = (value: string) =>
+  activityFormat.format(new Date(value)).replace(", ", " ");
+/** Day and time in the current year; older changes show the year instead. */
+function shortActivity(value: string) {
+  const [day, time] = activityLabel(value).split(" ");
+  const [today] = activityLabel(new Date().toISOString()).split(" ");
+  return day.slice(6) === today.slice(6) ? `${day.slice(0, 5)} ${time}` : day;
+}
+
 const visibilityOptions = [
   {
     value: "public",
@@ -260,6 +269,8 @@ export function DisputeCatalog({
   const [reload, setReload] = useState(0);
   const [create, setCreate] = useState<DisputeFormTarget | null>(null);
   const [actionError, setActionError] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtersId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const scroll = useRef(0);
   const lastRow = useRef<string | null>(null);
@@ -357,43 +368,31 @@ export function DisputeCatalog({
     setReload((value) => value + 1);
   }
 
+  const hasDivision = page.items.some((row) => row.division);
   const columns = [
-    ["activity", "Última alteração"],
+    ["activity", "Alterado"],
     ["championship", "Campeonato"],
     ["organizer", "Organizador"],
     ["category", "Categoria"],
-    ["gender", "Naipe"],
-    ["division", "Divisão"],
+    ...(hasDivision ? ([["division", "Divisão"]] as const) : []),
     ["year", "Ano"],
     ["status", "Situação"],
     ["visibility", "Visibilidade"],
   ] as const;
-  const filtered = !!(
-    query.q.trim() ||
-    query.year ||
-    query.gender ||
-    query.status ||
-    query.visibility ||
-    query.championshipIds.length
-  );
+  const activeFilters = [
+    query.year,
+    query.gender,
+    query.status,
+    query.visibility,
+    query.championshipIds.length,
+  ].filter(Boolean).length;
+  const filtered = !!query.q.trim() || activeFilters > 0;
   return (
     <div className="dispute-catalog" data-active={enabled || undefined}>
       <div className="dispute-list-heading">
         <h2 ref={heading} tabIndex={-1}>
           Campeonatos
         </h2>
-        {isAdmin && (
-          <button
-            type="button"
-            className="primary dispute-add"
-            disabled={!!error || (loading && !page.championships.length)}
-            onClick={() => add({ mode: "add" })}
-          >
-            <Icon name="plus" /> Adicionar
-          </button>
-        )}
-      </div>
-      <div className="dispute-list-filters">
         <label className="dispute-search bb-query-field">
           <span className="bb-query-label">Buscar</span>
           <SearchInput
@@ -405,6 +404,39 @@ export function DisputeCatalog({
             onChange={(e) => filter({ q: e.target.value })}
           />
         </label>
+        <span role="status" className="dispute-list-count">
+          {loading
+            ? "Carregando…"
+            : page.total + " campeonato" + (page.total === 1 ? "" : "s")}
+        </span>
+        <button
+          type="button"
+          className="secondary dispute-filter-toggle"
+          aria-expanded={filtersOpen}
+          aria-controls={filtersId}
+          data-active={activeFilters > 0 || undefined}
+          onClick={() => setFiltersOpen((value) => !value)}
+        >
+          Filtrar{activeFilters > 0 && ` · ${activeFilters}`}
+        </button>
+        {isAdmin && (
+          <button
+            type="button"
+            className="primary dispute-add"
+            disabled={!!error || (loading && !page.championships.length)}
+            onClick={() => add({ mode: "add" })}
+          >
+            <Icon name="plus" /> Adicionar
+          </button>
+        )}
+      </div>
+      <div
+        id={filtersId}
+        className="dispute-list-filters"
+        role="group"
+        aria-label="Filtros dos campeonatos"
+        hidden={!filtersOpen}
+      >
         <div className="dispute-championship-filter">
           <span className="bb-query-label">Campeonatos</span>
           <details
@@ -533,18 +565,13 @@ export function DisputeCatalog({
           </select>
         </label>
       </div>
-      <div className="dispute-list-options">
-        {filtered && (
+      {filtered && (
+        <div className="dispute-list-options">
           <button type="button" className="dispute-text-action" onClick={reset}>
             Limpar filtros
           </button>
-        )}
-        <span role="status">
-          {loading
-            ? "Carregando…"
-            : page.total + " campeonato" + (page.total === 1 ? "" : "s")}
-        </span>
-      </div>
+        </div>
+      )}
       {error ? (
         <div role="alert" className="error-text">
           {error}{" "}
@@ -632,10 +659,11 @@ export function DisputeCatalog({
                   <tr key={a.disputeId}>
                     <td className="dispute-activity">
                       {row.lastActivityAt ? (
-                        <time dateTime={row.lastActivityAt}>
-                          {activityFormat
-                            .format(new Date(row.lastActivityAt))
-                            .replace(", ", " ")}
+                        <time
+                          dateTime={row.lastActivityAt}
+                          title={activityLabel(row.lastActivityAt)}
+                        >
+                          {shortActivity(row.lastActivityAt)}
                         </time>
                       ) : (
                         <span aria-label="Sem edição registrada">—</span>
@@ -663,11 +691,11 @@ export function DisputeCatalog({
                       </span>
                     </td>
                     <td className="dispute-organizer-column">{organizer}</td>
-                    <td>{row.category}</td>
                     <td>
+                      {row.category}{" "}
                       {row.gender === "masculino" ? "Masculino" : "Feminino"}
                     </td>
-                    <td>{row.division ?? "—"}</td>
+                    {hasDivision && <td>{row.division ?? "—"}</td>}
                     <td className="dispute-year">{row.year}</td>
                     <td>
                       <span className="dispute-status" data-status={a.status}>
