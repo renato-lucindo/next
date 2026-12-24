@@ -2,6 +2,13 @@
 
 Atualizado em 23/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
 
+## Jogos da súmula eletrônica — 23/12/2026
+
+- A Base recebe o jogo oficial do projeto separado `sml` já com placar, estatísticas e faltas prontos ([ADR 024](decisoes/024-jogos-da-sumula-eletronica.md)). Uma correção vira nova publicação do mesmo jogo, e o painel não edita jogo que veio de lá.
+- Também atende busca de atleta por nome e cadastro de atleta novo, com aviso de nomes parecidos.
+- Entrada só por ligação interna entre Workers (`Sumula`, em `src/server/admin-worker.ts`). **Fica desligada** até existir o segredo `SUMULA_KEY` no `admin` e o hash dele em `private.sumula_keys`.
+- Ordem para ligar: migration `sumula_integration`, `admin`, `preview` (o site publicado precisa conhecer `FIBA_2026`, senão recusa as estatísticas do campeonato) e só então a chave.
+
 ## Campeonatos públicos por organizadora — 23/12/2026
 
 - Função pública nova `list_public_organizer_championships(p_organizer_id)`: devolve só os ids dos campeonatos da organizadora que têm alguma disputa visível. O site da FECABA usa para mostrar campeonato novo sem lista fixa; campeonato de outra organizadora (como "Teste") fica de fora.

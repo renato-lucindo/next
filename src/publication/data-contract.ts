@@ -3,16 +3,18 @@ import { persistedSheetSchema } from "../games/sheet-contract";
 import { pdfReviewDocumentSchema } from "../boxscore/source-contract";
 import { pdfSupplementSchema } from "./pdf-selection";
 import { pdfAuthoritySchema } from "./pdf-authority";
+import { sumulaGameSchema } from "../sumula/contract";
 import { publishPdfSchema, publicResultSchema } from "./pdf-contract";
 const version = z.number().int().min(1).max(2147483647),
   stamp = z.iso.datetime({ offset: true });
 const header = z
   .object({
     version,
-    sourceKind: z.enum(["sheet", "pdf"]),
+    sourceKind: z.enum(["sheet", "pdf", "sumula"]),
     sourceVersion: version,
     reason: z.string().max(500),
-    actorId: z.uuid(),
+    /** Nobody in the panel published a game that came from the scoresheet. */
+    actorId: z.uuid().nullable(),
     publishedAt: stamp,
   })
   .strict();
@@ -57,18 +59,21 @@ export const publicationVersionSchema = header
   .extend({
     gameId: z.uuid(),
     snapshot: publicResultSchema,
-    document: z.union([persistedSheetSchema, pdfDocument]),
+    document: z.union([persistedSheetSchema, pdfDocument, sumulaGameSchema]),
   })
   .strict()
   .superRefine((v, ctx) => {
     if (
       v.snapshot.id !== v.gameId ||
       v.snapshot.version !== v.version ||
-      v.snapshot.source.kind !== v.sourceKind ||
+      v.snapshot.source.kind !==
+        (v.sourceKind === "sumula" ? "sheet" : v.sourceKind) ||
       v.snapshot.source.version !== v.sourceVersion ||
       (v.sourceKind === "sheet" &&
         !persistedSheetSchema.safeParse(v.document).success) ||
-      (v.sourceKind === "pdf" && !pdfDocument.safeParse(v.document).success)
+      (v.sourceKind === "pdf" && !pdfDocument.safeParse(v.document).success) ||
+      (v.sourceKind === "sumula" &&
+        !sumulaGameSchema.safeParse(v.document).success)
     )
       ctx.addIssue({
         code: "custom",

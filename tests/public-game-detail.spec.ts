@@ -229,3 +229,53 @@ test("recortes atualizam máximos, faltas e GD sem antecipar cronologia", async 
   await expect(gd).toBeFocused();
   await expect(page.locator(".points-cell .stat-leader")).not.toHaveCount(0);
 });
+
+test("jogo da súmula eletrônica mostra as faltas de 2026 e o link da súmula", async ({
+  page,
+}, testInfo) => {
+  const base = publicGameDetailFixture();
+  const flagrant = base.details!.fouls.find((f) => f.code.startsWith("U"))!;
+  const player = base.facts.players.find(
+    (p) => p.side === flagrant.side && p.jersey === flagrant.jersey,
+  )!;
+  const result = {
+    ...base,
+    source: { ...base.source, rulesVersion: "FIBA_2026" },
+    sheetUrl: "https://sumula.example/jogo/1",
+    details: {
+      ...base.details!,
+      fouls: base.details!.fouls.map((f) =>
+        f === flagrant ? { ...f, code: "FL2" } : f,
+      ),
+    },
+  };
+  await page.route("**/api/public/games/" + result.id, (route) =>
+    route.fulfill({ json: result }),
+  );
+  await page.goto("http://127.0.0.1:5174/resultado.html#" + result.id);
+  await expect(
+    page.getByRole("link", { name: "Súmula oficial e lance a lance" }),
+  ).toHaveAttribute("href", result.sheetUrl);
+  await page.screenshot({
+    path: `.preview-artifacts/public-sumula-${testInfo.project.name}.png`,
+  });
+  await page
+    .locator(
+      `[data-team="${player.side}"] tr[data-jersey="${player.jersey}"] .foul-cell button`,
+    )
+    .click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("region", { name: "2º tempo" })).toContainText(
+    "FL2",
+  );
+  await page.screenshot({
+    path: `.preview-artifacts/public-sumula-faltas-${testInfo.project.name}.png`,
+  });
+  await dialog.getByRole("button", { name: /Falta flagrante/u }).focus();
+  await expect(page.getByRole("tooltip")).toContainText("Falta flagrante");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});

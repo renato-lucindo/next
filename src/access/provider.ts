@@ -346,17 +346,18 @@ export async function rejectClosedDispute(response: Response) {
     .clone()
     .json()
     .catch(() => null);
-  if (
-    typeof body === "object" &&
-    body !== null &&
-    "message" in body &&
-    body.message === "dispute_closed"
-  ) {
+  const code =
+    typeof body === "object" && body !== null && "message" in body
+      ? body.message
+      : null;
+  const message =
+    code === "dispute_closed"
+      ? "Este campeonato está concluído ou cancelado. Reabra o campeonato para alterar os dados."
+      : code === "sumula_game_locked"
+        ? "Este jogo veio da súmula eletrônica. A correção é feita lá e chega aqui sozinha."
+        : null;
+  if (message) {
     await response.body?.cancel().catch(() => undefined);
-    throw new HttpError(
-      400,
-      "dispute_closed",
-      "Este campeonato está concluído ou cancelado. Reabra o campeonato para alterar os dados.",
-    );
+    throw new HttpError(400, String(code), message);
   }
 }

@@ -1265,6 +1265,12 @@
 .public-site.scoresheet-public .game-context p {
   margin: 0;
 }
+.public-site.scoresheet-public .game-context a {
+  display: inline-block;
+  padding-block: 0.25rem;
+  font-weight: 600;
+  color: var(--blue);
+}
 .public-site.scoresheet-public .period-section {
   padding-top: 0;
   max-width: 47.5rem;
