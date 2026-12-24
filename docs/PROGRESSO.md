@@ -1,6 +1,12 @@
 # Progresso atual
 
-Atualizado em 22/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
+Atualizado em 23/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
+
+## Campeonatos públicos por organizadora — 23/12/2026
+
+- Função pública nova `list_public_organizer_championships(p_organizer_id)`: devolve só os ids dos campeonatos da organizadora que têm alguma disputa visível. O site da FECABA usa para mostrar campeonato novo sem lista fixa; campeonato de outra organizadora (como "Teste") fica de fora.
+- Só acrescenta (nada muda em contratos existentes). Teste em `src/competition/organizer-championships-database.test.ts`.
+- Migration `20261223193036_public_organizer_championships` aplicada no banco em 23/12 com autorização do Renato; `anon` recebe os 2 campeonatos da FECABA (Copa ES e Circuito Capixaba).
 
 ## Barra de navegação fixa — 22/12/2026
 
