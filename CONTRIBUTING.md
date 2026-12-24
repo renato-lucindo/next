@@ -34,8 +34,8 @@ Se existir trabalho em andamento ou alteração alheia, reconcilie antes. Para a
 
 ## Banco, serviços e publicação
 
-- Integração Git, aplicação de migration e deploy são ações distintas, mas **merge na `main` publica o Worker `admin`** automaticamente (Workers Builds). O `preview` (site público) é publicado manualmente, com autorização do responsável.
-- Só existe um banco (`nizmasjddyrhmevvfviz`), com dados reais. Toda mudança de esquema é uma migration nova em `supabase/migrations/`; ao concluir a tarefa, aplique-a no banco sem esperar autorização (regra do responsável de 19/12/2026). Migrations aplicadas são imutáveis.
+- **Merge na `main` publica o Worker `admin`** (Workers Builds) **e aplica as migrations novas** (integração do Supabase com o GitHub, desde 24/12/2026). As duas coisas correm ao mesmo tempo, então o código novo precisa aceitar o banco antigo por alguns instantes. O `preview` (site público) é publicado manualmente, com autorização do responsável.
+- Só existe um banco (`nizmasjddyrhmevvfviz`), com dados reais. Toda mudança de esquema é uma migration nova em `supabase/migrations/`; o merge a aplica, e o check **Supabase Preview** no commit da `main` mostra o resultado. Migration aplicada antes do merge precisa ter o arquivo com a versão registrada no banco. Migrations aplicadas são imutáveis.
 - Não execute seeds, DML de teste ou operações destrutivas no banco. Dados de competição são lançados pela interface do admin.
 - Preserve dados reais e segredos.
 
