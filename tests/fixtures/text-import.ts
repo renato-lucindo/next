@@ -1,3 +1,4 @@
+import { chooseAction } from "./action-menu";
 import type { Page } from "@playwright/test";
 import {
   emptyImportPlayer,
@@ -484,7 +485,5 @@ export async function openTextImport(page: Page) {
   await page
     .getByRole("button", { name: "Expandir Lobos", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Importar elenco", exact: true })
-    .click();
+  await chooseAction(page, "Importar elenco");
 }

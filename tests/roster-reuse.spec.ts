@@ -1,3 +1,4 @@
+import { chooseAction } from "./fixtures/action-menu";
 import { expect, test, type Page } from "@playwright/test";
 import { textImportFixture, tid } from "./fixtures/text-import";
 import { applyRosterReuseSchema } from "../src/people/roster-reuse-contract";
@@ -157,7 +158,7 @@ async function openReuse(page: Page) {
   await page
     .getByRole("button", { name: "Expandir Lobos", exact: true })
     .click();
-  await page.getByRole("button", { name: "Reaproveitar atletas" }).click();
+  await chooseAction(page, "Reaproveitar atletas");
   await page.getByLabel("Inscrição de origem").selectOption(tid(7));
   await expect(page.getByLabel("Incluir Joao Silva")).toBeVisible();
 }

@@ -164,38 +164,197 @@
 .member-table-scroll {
   max-width: 100%;
   overflow-x: auto;
-  margin-top: 1rem;
 }
 .member-table-scroll table {
   width: 100%;
-  min-width: 32.5rem;
   border-collapse: collapse;
   text-align: left;
+  font-size: 0.875rem;
 }
 .member-table-scroll caption {
-  text-align: left;
-  font-weight: 600;
-  padding-block: 0.75rem;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .member-table-scroll th,
 .member-table-scroll td {
-  padding: 0.75rem 0.5rem;
+  padding: 0.0625rem 0.5rem;
   border-bottom: 1px solid #d9e2ee;
-  vertical-align: top;
+  vertical-align: middle;
 }
-.member-table-scroll th:first-child {
-  width: 4rem;
-  white-space: nowrap;
+.member-table-scroll tbody tr:hover,
+.member-table-scroll tbody tr:focus-within {
+  background: #f6f8fb;
+}
+.member-table-scroll :is(th, td):first-child {
+  width: 4.75rem;
+  padding-left: 0.25rem;
+  font-variant-numeric: tabular-nums;
 }
 .member-table-scroll td:nth-child(2) {
-  min-width: 8.75rem;
+  height: 1.875rem;
   overflow-wrap: anywhere;
 }
-.member-table-scroll td:nth-child(3) {
-  width: 55%;
+.member-table-scroll :is(th, td):nth-child(3) {
+  width: 2.5rem;
+  padding-right: 0;
+  text-align: right;
 }
-.member-table-scroll small {
+.member-table-scroll small,
+.member-staff small {
+  color: #42526b;
+  font-size: 0.8125rem;
+}
+
+/* Roster and staff side by side when there is room for both. */
+.member-columns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem 2rem;
+}
+.member-roster {
+  flex: 1 1 26rem;
+  min-width: 0;
+  max-width: 44rem;
+}
+.member-staff {
+  flex: 1 1 18rem;
+  min-width: 0;
+  max-width: 30rem;
+}
+.members-workspace > .member-heading {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  max-width: 44rem;
+  margin-bottom: 0.375rem;
+}
+.members-workspace > .member-heading h4 {
+  margin-right: auto;
+}
+.members-workspace .member-roster > .member-checkbox {
+  min-height: 2rem;
+  font-size: 0.875rem;
+}
+.members-workspace .member-roster > .member-checkbox input {
+  width: 1rem;
+  height: 1rem;
+  min-height: 1rem;
+}
+.members-workspace .member-staff h5 {
+  margin: 0;
+  padding-block: 0.125rem;
+  font-size: 0.9375rem;
+}
+.member-staff ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.member-staff li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  border-bottom: 1px solid #d9e2ee;
+  font-size: 0.875rem;
+}
+.member-staff-role {
+  flex: 0 0 5.75rem;
+  color: #42526b;
+}
+.member-staff-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.member-staff-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  padding-top: 0.25rem;
+}
+
+/* Text-like controls: the row stays as tall as its text on a mouse screen. */
+.members-workspace :is(.member-name, .member-quiet, .member-jersey) {
+  min-height: 1.75rem;
+  padding: 0.125rem 0;
+  border-color: transparent;
+  background: none;
+  color: #075fca;
+  font-size: 0.875rem;
+  text-align: left;
+}
+.members-workspace .member-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.members-workspace :is(.member-name, .member-quiet):hover {
+  text-decoration: underline;
+}
+.members-workspace .member-jersey {
+  min-width: 2.75rem;
+  padding-inline: 0.25rem;
+  color: inherit;
+}
+.members-workspace .member-jersey:hover:not(:disabled) {
+  border-color: #74839b;
+  background: #fff;
+}
+.members-workspace .member-table-scroll .member-jersey-input {
   display: block;
+  width: 2.75rem;
+  min-height: 1.75rem;
+  padding: 0.125rem 0.25rem;
+  font-size: 0.875rem;
+  outline-offset: -0.0625rem;
+}
+.members-workspace .member-jersey-input[aria-invalid="true"] {
+  border-color: #9d2525;
+}
+.member-jersey-error {
+  display: block;
+  padding-bottom: 0.25rem;
+  color: #9d2525;
+  font-size: 0.8125rem;
+}
+.members-workspace .action-menu > .action-menu-trigger.is-icon {
+  width: 2.25rem;
+  min-height: 1.75rem;
+  padding: 0;
+}
+.members-workspace td .action-menu > .action-menu-trigger.is-icon {
+  border-color: transparent;
+  background: none;
+}
+.members-workspace
+  td
+  .action-menu
+  > .action-menu-trigger.is-icon:is(:hover, [aria-expanded="true"]) {
+  border-color: #74839b;
+}
+.members-workspace
+  > .member-heading
+  .action-menu
+  > .action-menu-trigger.is-icon {
+  min-height: 2.25rem;
+}
+@media (max-width: 639px), (pointer: coarse) {
+  .members-workspace
+    :is(.member-name, .member-quiet, .member-jersey, .member-jersey-input),
+  .members-workspace .action-menu > .action-menu-trigger.is-icon,
+  .members-workspace
+    > .member-heading
+    .action-menu
+    > .action-menu-trigger.is-icon {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
 }
 .members-workspace .competition-list li {
   overflow-wrap: anywhere;

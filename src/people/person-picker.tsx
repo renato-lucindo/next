@@ -15,6 +15,7 @@ export function PersonPicker({
   hasMore,
   onPage,
   onUse,
+  onCreate,
   inputRef,
 }: {
   query: string;
@@ -26,6 +27,8 @@ export function PersonPicker({
   hasMore: boolean;
   onPage: (page: number) => void;
   onUse: (id: string) => void;
+  /** Registers the typed name when nobody matches it. */
+  onCreate?: () => void;
   inputRef: RefObject<HTMLInputElement | null>;
 }) {
   const id = useId(),
@@ -41,6 +44,8 @@ export function PersonPicker({
       ?.scrollIntoView({ block: "nearest" });
   }, [active]);
   const visible = open;
+  const canCreate =
+    !!onCreate && !loading && !items.length && !offset && !!query.trim();
   const popup = useRef<HTMLDivElement>(null);
   const popupStyle = useAnchoredOptions(inputRef, popup, visible);
   return (
@@ -98,6 +103,7 @@ export function PersonPicker({
             event.preventDefault();
             if (!loading && items.length)
               onUse(items[active >= 0 ? active : 0].id);
+            else if (canCreate && !disabled) onCreate();
           }
         }}
       />
@@ -140,6 +146,17 @@ export function PersonPicker({
                 ))}
               </div>
               {!items.length && <p>Nenhuma pessoa encontrada.</p>}
+              {canCreate && (
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={disabled}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={onCreate}
+                >
+                  Cadastrar “{query.trim()}”
+                </button>
+              )}
               {items[active] && (
                 <details key={items[active].id}>
                   <summary>Vínculos de {items[active].name}</summary>

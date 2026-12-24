@@ -58,7 +58,10 @@ test("axe equipes e elenco expandido por teclado", async ({ page }, info) => {
   await expand.focus();
   await page.keyboard.press("Enter");
   await expect(
-    page.getByRole("button", { name: "Importar elenco", exact: true }),
+    page.getByRole("button", {
+      name: "Mais ações da equipe Lobos",
+      exact: true,
+    }),
   ).toBeVisible();
   await scan(page, info, "admin-roster");
 });

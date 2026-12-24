@@ -1,3 +1,4 @@
+import { chooseAction } from "./fixtures/action-menu";
 import { test, expect } from "@playwright/test";
 import {
   profileBrowserFixture,
@@ -99,9 +100,7 @@ test("confirma somente metadados salvos, sem expor campos privados na conferênc
   await page
     .getByRole("button", { name: "Voltar ao elenco", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Perfil público de Ana Silva", exact: true })
-    .click();
+  await chooseAction(page, "Perfil público de Ana Silva");
   await expect(
     page.getByRole("link", { name: "Ver página pública", exact: true }),
   ).toHaveAttribute("href", `/atleta.html#${f.pid}`);

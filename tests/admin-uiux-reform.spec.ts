@@ -1,3 +1,4 @@
+import { chooseAction } from "./fixtures/action-menu";
 import { test, expect } from "@playwright/test";
 import { gamesFixture } from "./fixtures/games";
 import { tid } from "./fixtures/text-import";
@@ -457,9 +458,7 @@ test("Retorno permanece acessivel quando a inscricao salva sai do filtro", async
   await page
     .getByRole("button", { name: "Expandir Lobos B", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Editar inscrição", exact: true })
-    .click();
+  await chooseAction(page, "Editar inscrição");
   await page
     .getByRole("textbox", { name: "Nome público da inscrição", exact: true })
     .fill("Tigres");

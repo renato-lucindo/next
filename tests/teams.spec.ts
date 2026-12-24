@@ -1,3 +1,4 @@
+import { chooseAction } from "./fixtures/action-menu";
 import { test, expect, type Page } from "@playwright/test";
 import type {
   TeamSnapshot,
@@ -173,9 +174,7 @@ async function openNewTeam(
   teamName = "Lobos Clube",
   registrationName?: string,
 ) {
-  await page
-    .getByRole("button", { name: "Adicionar inscrição", exact: true })
-    .click();
+  await chooseAction(page, "Adicionar inscrição");
   await page
     .getByRole("button", { name: "Criar equipe global", exact: true })
     .click();
@@ -195,9 +194,7 @@ test("diálogo de equipe mantém nome largo e sigla curta na mesma linha", async
   test.skip(info.project.name !== "desktop", "Recorte desktop");
   await fixture(page);
   await open(page);
-  await page
-    .getByRole("button", { name: "Adicionar inscrição", exact: true })
-    .click();
+  await chooseAction(page, "Adicionar inscrição");
   await page
     .getByRole("button", { name: "Criar equipe global", exact: true })
     .click();
@@ -233,11 +230,9 @@ test("duas inscrições usam uma equipe global, retomam e isolam campeonato", as
     page.getByRole("status").filter({ hasText: "Equipe e inscrição salvas." }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Adicionar inscrição", exact: true }),
+    page.getByRole("button", { name: "Adicionar equipe", exact: true }),
   ).toBeFocused();
-  await page
-    .getByRole("button", { name: "Adicionar inscrição", exact: true })
-    .click();
+  await chooseAction(page, "Adicionar inscrição");
   await page
     .getByRole("button", { name: "Selecionar Lobos Clube", exact: true })
     .click();
@@ -259,9 +254,7 @@ test("duas inscrições usam uma equipe global, retomam e isolam campeonato", as
   await page
     .getByRole("button", { name: "Expandir Lobos B", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Editar equipe global", exact: true })
-    .click();
+  await chooseAction(page, "Editar equipe global");
   await page
     .getByLabel("Nome da equipe global", { exact: true })
     .fill("Lobos Renomeados");
@@ -334,9 +327,7 @@ test("envio incerto repete comando e conflito conserva edição", async ({
   await page
     .getByRole("button", { name: "Expandir Lobos B", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Editar inscrição", exact: true })
-    .click();
+  await chooseAction(page, "Editar inscrição");
   await page
     .getByLabel("Nome público da inscrição", { exact: true })
     .fill("Minha edição");

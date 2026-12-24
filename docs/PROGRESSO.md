@@ -2,6 +2,13 @@
 
 Atualizado em 24/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
 
+## Reforma de Equipes e elencos — 24/12/2026
+
+- Pedido: menos botões, menos cliques e uso com a tela dividida ao meio (foto da súmula ao lado). De 640px em diante, equipes e elenco ficam lado a lado, com densidade de computador quando há mouse. As abas do campeonato seguem a mesma densidade.
+- **Elenco:** clicar no nome edita a pessoa; clicar no número muda a camisa na própria lista (`src/people/jersey-cell.tsx`; Enter ou sair do campo salva, Escape cancela, trocar de janela não salva). As demais ações ficam no menu **…** da linha e da equipe (`src/ui-system/action-menu.tsx`).
+- **Adicionar atleta:** sem resultado na busca, Enter abre o cadastro com o nome digitado.
+- Nenhuma ação foi retirada, e não há mudança de banco. Testes em `tests/people.spec.ts`.
+
 ## Jogos da súmula eletrônica — 23/12/2026
 
 - A Base recebe o jogo oficial do projeto separado `sml` já com placar, estatísticas e faltas prontos ([ADR 024](decisoes/024-jogos-da-sumula-eletronica.md)). Uma correção vira nova publicação do mesmo jogo, e o painel não edita jogo que veio de lá.

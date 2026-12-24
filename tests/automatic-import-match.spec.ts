@@ -1,3 +1,4 @@
+import { chooseAction } from "./fixtures/action-menu";
 import { test, expect } from "@playwright/test";
 import { textImportFixture, openTextImport, tid } from "./fixtures/text-import";
 
@@ -30,9 +31,7 @@ test("seleciona identidades seguras, retoma e confirma o conjunto sem conferir c
   await page
     .getByRole("button", { name: "Expandir Lobos", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Importar elenco", exact: true })
-    .click();
+  await chooseAction(page, "Importar elenco");
   await page
     .getByText("Retomar uma conferência salva", { exact: true })
     .click();

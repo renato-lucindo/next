@@ -34,9 +34,11 @@ import {
   playerProfileWorkspaceSchema,
   type ConfirmPlayerProfile,
 } from "../player-profile/contract";
+import { JerseyCell, type JerseyState } from "./jersey-cell";
 import { PersonFields } from "./person-fields";
 import { PersonPicker } from "./person-picker";
 import { AdminDialog } from "../competition/admin-dialog";
+import { ActionMenu, type MenuAction } from "../ui-system/action-menu";
 import { AdminToast } from "../ui-system/admin-toast";
 import { InitialProfileBatch } from "../player-profile/initial-batch";
 import { ProfilePublicationPanel } from "../player-profile/publication-panel";
@@ -71,6 +73,10 @@ type Props = {
   guard: { current: () => boolean };
   onSessionLost: () => void;
   onSaved: () => void;
+  /** Actions on the registration itself, listed after the roster ones. */
+  registrationActions?: MenuAction[];
+  /** A jersey refused after the person had already left this roster. */
+  onLateFailure?: (message: string) => void;
 };
 const summary = (p: PersonSnapshot): Summary => ({
   id: p.id,
@@ -104,6 +110,8 @@ export function MembersWorkspace({
   guard,
   onSessionLost,
   onSaved,
+  registrationActions = [],
+  onLateFailure,
 }: Props) {
   const isAdmin = role === "admin";
   const [importing, setImporting] = useState(false);
@@ -139,6 +147,7 @@ export function MembersWorkspace({
   const [refresh, setRefresh] = useState(0),
     [busy, setBusy] = useState(false),
     [loading, setLoading] = useState(true),
+    [loaded, setLoaded] = useState(false),
     [searchLoading, setSearchLoading] = useState(false);
   const [uncertain, setUncertain] = useState(false),
     [conflict, setConflict] = useState(false),
@@ -147,6 +156,8 @@ export function MembersWorkspace({
     [status, setStatus] = useState("");
   const [ageWarning, setAgeWarning] = useState<AgeWarning>();
   const [actionFailed, setActionFailed] = useState(false);
+  const unsavedJerseys = useRef(new Set<string>());
+  const [jerseyErrors, setJerseyErrors] = useState<Record<string, string>>({});
   const heading = useRef<HTMLHeadingElement>(null),
     alert = useRef<HTMLParagraphElement>(null),
     form = useRef<HTMLFormElement>(null),
@@ -194,7 +205,13 @@ export function MembersWorkspace({
       transferGuard.current() &&
       profileGuard.current() &&
       batchGuard.current() &&
-      (!(busy || dirty || uncertain || pendingProfile) ||
+      (!(
+        busy ||
+        dirty ||
+        uncertain ||
+        pendingProfile ||
+        unsavedJerseys.current.size
+      ) ||
         (!busy &&
           window.confirm(
             "Há alterações não salvas ou um envio não confirmado. Deseja sair desta edição?",
@@ -263,6 +280,7 @@ export function MembersWorkspace({
         if (active) {
           setRoster(a);
           setStaff(b);
+          setLoaded(true);
         }
       })
       .catch((failure) => {
@@ -508,6 +526,29 @@ export function MembersWorkspace({
     } finally {
       setBusy(false);
     }
+  }
+  function jerseyState(id: string, state: JerseyState) {
+    if (state.dirty) unsavedJerseys.current.add(id);
+    else unsavedJerseys.current.delete(id);
+    setJerseyErrors((old) =>
+      (old[id] ?? "") === state.error ? old : { ...old, [id]: state.error },
+    );
+  }
+  /** Updates the row in place: the list keeps its order and scroll. */
+  function jerseySaved(saved: RosterSnapshot, warning?: AgeWarning) {
+    setRoster((old) => ({
+      ...old,
+      items: old.items.map((r) =>
+        r.id === saved.id
+          ? { ...r, jersey: saved.jersey, version: saved.version }
+          : r,
+      ),
+    }));
+    setError("");
+    setActionFailed(false);
+    setAgeWarning(warning);
+    setStatus(`Camisa de ${saved.person.name} salva.`);
+    onSaved();
   }
   function editRoster(r: RosterSnapshot, end = false) {
     if (!mayLeave()) return;
@@ -1029,6 +1070,22 @@ export function MembersWorkspace({
       setBusy(false);
     }
   }
+  function startImport() {
+    if (!mayLeave()) return;
+    setEditor(null);
+    setTarget(null);
+    setError("");
+    setUncertain(false);
+    setConflict(false);
+    setImporting(true);
+  }
+  function startReuse() {
+    if (!mayLeave()) return;
+    setEditor(null);
+    setTarget(null);
+    setError("");
+    setReusing(true);
+  }
   const disabled = busy || !canEdit || !!pendingProfile;
   const feedback = (
     <>
@@ -1051,7 +1108,13 @@ export function MembersWorkspace({
           Tentar novamente
         </button>
       )}
-      <p role="status">
+      <p
+        role="status"
+        className={
+          // In the list the toast shows the outcome; a line here would move it.
+          !target && !editor && !uncertain && !conflict ? "sr-only" : undefined
+        }
+      >
         {busy
           ? "Aguarde…"
           : uncertain
@@ -1147,57 +1210,45 @@ export function MembersWorkspace({
               ? error
               : !uncertain && !conflict && !dirty
                 ? ageWarning && status
-                  ? "Vínculo salvo. " + ageWarningText(ageWarning)
+                  ? (status.startsWith("Camisa")
+                      ? status + " "
+                      : "Vínculo salvo. ") + ageWarningText(ageWarning)
                   : status
                 : ""
         }
       />
-      <div className="competition-title">
+      <div className="competition-title member-heading">
         <h4 ref={heading} tabIndex={-1}>
-          Elenco de {registration.name}
+          <span className="sr-only">Elenco de </span>
+          {registration.name}
         </h4>
         <button disabled={disabled} onClick={() => chooseTarget("athlete")}>
           Adicionar atleta
         </button>
         {isAdmin && (
-          <>
-            <button
-              disabled={disabled}
-              onClick={() => {
-                if (!mayLeave()) return;
-                setEditor(null);
-                setTarget(null);
-                setError("");
-                setUncertain(false);
-                setConflict(false);
-                setImporting(true);
-              }}
-            >
-              Importar elenco
-            </button>
-            <button
-              disabled={disabled}
-              onClick={() => {
-                if (!mayLeave()) return;
-                setEditor(null);
-                setTarget(null);
-                setError("");
-                setReusing(true);
-              }}
-            >
-              Reaproveitar atletas
-            </button>
-            <button
-              className="secondary"
-              type="button"
-              disabled={disabled || globalsReadOnly}
-              onClick={() => {
-                if (mayLeave()) setBatchOpen(true);
-              }}
-            >
-              Publicar fichas de jogadores
-            </button>
-          </>
+          <ActionMenu
+            label={`Mais ações da equipe ${registration.name}`}
+            actions={[
+              {
+                label: "Importar elenco",
+                disabled,
+                onSelect: startImport,
+              },
+              {
+                label: "Reaproveitar atletas",
+                disabled,
+                onSelect: startReuse,
+              },
+              {
+                label: "Publicar fichas de jogadores",
+                disabled: disabled || globalsReadOnly,
+                onSelect: () => {
+                  if (mayLeave()) setBatchOpen(true);
+                },
+              },
+              ...registrationActions,
+            ]}
+          />
         )}
       </div>
       {!target && !editor && feedback}
@@ -1270,6 +1321,11 @@ export function MembersWorkspace({
                 hasMore={candidates.hasMore}
                 onPage={setSearchOffset}
                 onUse={(id) => void usePerson(id, target)}
+                onCreate={
+                  globalsReadOnly
+                    ? undefined
+                    : () => personEditor(undefined, target)
+                }
                 inputRef={search}
               />
             </section>
@@ -1543,137 +1599,240 @@ export function MembersWorkspace({
           }}
         />
       )}
-      <label className="member-checkbox">
-        <input
-          type="checkbox"
-          checked={history}
-          onChange={(e) => {
-            setHistory(e.target.checked);
-            setRosterOffset(0);
-            setStaffOffset(0);
-          }}
-        />
-        Mostrar vínculos encerrados
-      </label>
-      {loading ? (
+      {loading && !loaded ? (
         <p role="status">Carregando elenco e comissão…</p>
       ) : (
-        <>
-          {roster.items.length ? (
-            <div
-              className="member-table-scroll"
-              tabIndex={0}
-              role="region"
-              aria-label={`Tabela de atletas de ${registration.name}`}
-            >
-              <table>
-                <caption>Atletas de {registration.name}</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Camisa</th>
-                    <th scope="col">Atleta</th>
-                    {isAdmin && <th scope="col">Ações</th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {roster.items.map((r) => (
-                    <tr key={r.id} data-testid="roster-row">
-                      <td>{r.jersey ?? "Sem camisa"}</td>
-                      <td>
-                        {r.person.name}
-                        {!r.active && <small> · Encerrado</small>}
-                        {r.person.nickname && (
-                          <small> · {r.person.nickname}</small>
-                        )}
-                      </td>
+        <div className="member-columns" aria-busy={loading}>
+          <div className="member-roster">
+            {roster.items.length ? (
+              <div
+                className="member-table-scroll"
+                tabIndex={0}
+                role="region"
+                aria-label={`Tabela de atletas de ${registration.name}`}
+              >
+                <table>
+                  <caption>Atletas de {registration.name}</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Camisa</th>
+                      <th scope="col">Atleta</th>
                       {isAdmin && (
+                        <th scope="col">
+                          <span className="sr-only">Ações</span>
+                        </th>
+                      )}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {roster.items.map((r) => (
+                      <tr key={r.id} data-testid="roster-row">
                         <td>
-                          <div className="competition-actions">
-                            <button
-                              className="secondary"
-                              disabled={disabled || globalsReadOnly}
-                              aria-label={`Perfil público de ${r.person.name}`}
-                              onClick={() => {
-                                if (mayLeave()) {
-                                  setEditor(null);
-                                  setTarget(null);
-                                  setProfiling(r.personId);
-                                }
-                              }}
-                            >
-                              Perfil público
-                            </button>
-                            <button
-                              className="secondary"
+                          {isAdmin && r.active ? (
+                            <JerseyCell
+                              entry={r}
                               disabled={disabled}
-                              aria-label={`${r.active ? "Transferir ou retornar" : "Retornar"} ${r.person.name}`}
-                              onClick={() => {
-                                if (mayLeave()) {
-                                  setEditor(null);
-                                  setTarget(null);
-                                  setTransferring(r);
-                                }
-                              }}
-                            >
-                              {r.active
-                                ? "Transferir ou retornar"
-                                : "Retornar ou transferir"}
-                            </button>
+                              errorId={`jersey-error-${r.id}`}
+                              invalid={!!jerseyErrors[r.id]}
+                              onState={jerseyState}
+                              onSaved={jerseySaved}
+                              onStale={() => setRefresh((v) => v + 1)}
+                              onLost={(message) => onLateFailure?.(message)}
+                              onSessionLost={onSessionLost}
+                            />
+                          ) : (
+                            (r.jersey ?? "Sem camisa")
+                          )}
+                        </td>
+                        <td>
+                          {isAdmin ? (
                             <button
-                              className="secondary"
+                              type="button"
+                              className="member-name"
                               disabled={disabled}
                               aria-label={
                                 (globalsReadOnly
                                   ? "Editar camisa de "
                                   : "Editar pessoa ") + r.person.name
                               }
+                              title="Editar"
                               onClick={() => {
                                 if (globalsReadOnly) editRoster(r);
                                 else if (mayLeave())
                                   void usePerson(r.personId, "none", r);
                               }}
                             >
-                              {globalsReadOnly
-                                ? "Editar camisa"
-                                : "Editar pessoa"}
+                              {r.person.name}
                             </button>
-                            {r.active && (
-                              <button
-                                className="secondary"
-                                disabled={disabled}
-                                aria-label={`Encerrar vínculo de ${r.person.name}`}
-                                onClick={() => editRoster(r, true)}
-                              >
-                                Encerrar vínculo
-                              </button>
-                            )}
-                          </div>
+                          ) : (
+                            r.person.name
+                          )}
+                          {!r.active && <small> · Encerrado</small>}
+                          {r.person.nickname && (
+                            <small> · {r.person.nickname}</small>
+                          )}
+                          {jerseyErrors[r.id] && (
+                            <span
+                              id={`jersey-error-${r.id}`}
+                              role="alert"
+                              className="member-jersey-error"
+                            >
+                              {jerseyErrors[r.id]}
+                            </span>
+                          )}
                         </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p>Nenhum atleta neste elenco.</p>
-          )}
-          <Pages
-            offset={rosterOffset}
-            hasMore={roster.hasMore}
-            change={setRosterOffset}
-          />
-          <div className="competition-title">
+                        {isAdmin && (
+                          <td>
+                            <ActionMenu
+                              label={`Mais ações de ${r.person.name}`}
+                              disabled={disabled}
+                              actions={[
+                                {
+                                  label: "Perfil público",
+                                  ariaLabel: `Perfil público de ${r.person.name}`,
+                                  disabled: globalsReadOnly,
+                                  onSelect: () => {
+                                    if (mayLeave()) {
+                                      setEditor(null);
+                                      setTarget(null);
+                                      setProfiling(r.personId);
+                                    }
+                                  },
+                                },
+                                {
+                                  label: r.active
+                                    ? "Transferir ou retornar"
+                                    : "Retornar ou transferir",
+                                  ariaLabel: `${r.active ? "Transferir ou retornar" : "Retornar ou transferir"} ${r.person.name}`,
+                                  onSelect: () => {
+                                    if (mayLeave()) {
+                                      setEditor(null);
+                                      setTarget(null);
+                                      setTransferring(r);
+                                    }
+                                  },
+                                },
+                                ...(r.active
+                                  ? [
+                                      {
+                                        label: "Encerrar vínculo",
+                                        ariaLabel: `Encerrar vínculo de ${r.person.name}`,
+                                        danger: true,
+                                        separated: true,
+                                        onSelect: () => editRoster(r, true),
+                                      },
+                                    ]
+                                  : []),
+                              ]}
+                            />
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <>
+                <p>Nenhum atleta neste elenco.</p>
+                {isAdmin && (
+                  <div className="competition-actions">
+                    <button
+                      type="button"
+                      className="secondary"
+                      disabled={disabled}
+                      onClick={startImport}
+                    >
+                      Importar elenco
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary"
+                      disabled={disabled}
+                      onClick={startReuse}
+                    >
+                      Reaproveitar atletas
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+            <Pages
+              offset={rosterOffset}
+              hasMore={roster.hasMore}
+              change={setRosterOffset}
+            />
+            <label className="member-checkbox">
+              <input
+                type="checkbox"
+                checked={history}
+                onChange={(e) => {
+                  setHistory(e.target.checked);
+                  setRosterOffset(0);
+                  setStaffOffset(0);
+                }}
+              />
+              Mostrar vínculos encerrados
+            </label>
+          </div>
+          <div className="member-staff">
             <h5>Comissão técnica</h5>
+            {staff.items.length ? (
+              <ul>
+                {staff.items.map((s) => (
+                  <li key={s.id}>
+                    <span className="member-staff-role">
+                      {s.role === "head" ? "Técnico" : "Ass. Técnico"}
+                    </span>
+                    <span className="member-staff-name">
+                      {isAdmin ? (
+                        <button
+                          type="button"
+                          className="member-name"
+                          disabled={disabled}
+                          aria-label={`Editar pessoa ${s.person.name}`}
+                          title="Editar"
+                          onClick={() => {
+                            if (mayLeave()) void usePerson(s.personId, "none");
+                          }}
+                        >
+                          {s.person.name}
+                        </button>
+                      ) : (
+                        <span>{s.person.name}</span>
+                      )}
+                      {!s.active && <small> · Encerrado</small>}
+                    </span>
+                    {isAdmin && s.active && (
+                      <button
+                        type="button"
+                        className="member-quiet"
+                        disabled={disabled}
+                        aria-label={`Encerrar ${s.role === "head" ? "técnico" : "assistente"} ${s.person.name}`}
+                        onClick={() => editStaff(s)}
+                      >
+                        Encerrar
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>Nenhum técnico vinculado a esta inscrição.</p>
+            )}
             {isAdmin && (
-              <div className="competition-actions">
+              <div className="member-staff-add">
                 <button
+                  type="button"
+                  className="member-quiet"
                   disabled={disabled}
                   onClick={() => chooseTarget("head")}
                 >
                   Adicionar técnico
                 </button>
                 <button
+                  type="button"
+                  className="member-quiet"
                   disabled={disabled}
                   onClick={() => chooseTarget("assistant")}
                 >
@@ -1681,56 +1840,13 @@ export function MembersWorkspace({
                 </button>
               </div>
             )}
+            <Pages
+              offset={staffOffset}
+              hasMore={staff.hasMore}
+              change={setStaffOffset}
+            />
           </div>
-          <p>
-            O capitão e o técnico que atuará no jogo serão confirmados na
-            preparação da súmula.
-          </p>
-          {staff.items.length ? (
-            <ul className="competition-list">
-              {staff.items.map((s) => (
-                <li key={s.id}>
-                  <strong>
-                    {s.role === "head" ? "Técnico" : "Ass. Técnico"}:{" "}
-                  </strong>
-                  <span>{s.person.name}</span>
-                  {!s.active && <small> · Encerrado</small>}
-                  {isAdmin && (
-                    <div className="competition-actions">
-                      <button
-                        className="secondary"
-                        disabled={disabled}
-                        aria-label={`Editar pessoa ${s.person.name}`}
-                        onClick={() => {
-                          if (mayLeave()) void usePerson(s.personId, "none");
-                        }}
-                      >
-                        Editar pessoa
-                      </button>
-                      {s.active && (
-                        <button
-                          className="secondary"
-                          disabled={disabled}
-                          onClick={() => editStaff(s)}
-                        >
-                          Encerrar{" "}
-                          {s.role === "head" ? "técnico" : "assistente"}
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p>Nenhum técnico vinculado a esta inscrição.</p>
-          )}
-          <Pages
-            offset={staffOffset}
-            hasMore={staff.hasMore}
-            change={setStaffOffset}
-          />
-        </>
+        </div>
       )}
       {error && !target && !editor && !conflict && !uncertain && (
         <button
@@ -1755,6 +1871,7 @@ function Pages({
   hasMore: boolean;
   change: (n: number) => void;
 }) {
+  if (!offset && !hasMore) return null;
   return (
     <div className="competition-actions">
       {offset > 0 && (

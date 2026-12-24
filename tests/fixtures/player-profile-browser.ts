@@ -1,3 +1,4 @@
+import { chooseAction } from "./action-menu";
 import { expect, type Page, type Route } from "@playwright/test";
 import { transferBrowserFixture } from "./transfer-browser";
 import { emptyPerson } from "../../src/people/contract";
@@ -167,9 +168,7 @@ export async function openProfilePublication(page: Page) {
   await page
     .getByRole("button", { name: "Expandir Lobos", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Perfil público de Ana Silva", exact: true })
-    .click();
+  await chooseAction(page, "Perfil público de Ana Silva");
   await expect(
     page.getByRole("heading", { name: "Publicação do perfil", exact: true }),
   ).toBeVisible();

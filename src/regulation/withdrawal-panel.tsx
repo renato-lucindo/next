@@ -339,6 +339,8 @@ export function RegistrationWithdrawalPanel(p: Props) {
   return (
     <section className="regulation">
       <button
+        type="button"
+        className="withdrawal-toggle"
         aria-expanded={open}
         disabled={!p.enabled && !open}
         onClick={() => {

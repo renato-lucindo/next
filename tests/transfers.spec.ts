@@ -1,3 +1,4 @@
+import { chooseAction } from "./fixtures/action-menu";
 import { test, expect } from "@playwright/test";
 import {
   transferBrowserFixture,
@@ -192,9 +193,7 @@ test("vínculo encerrado volta à mesma equipe sem permissão de transferência"
     .getByRole("button", { name: "Expandir Lobos", exact: true })
     .click();
   await page.getByLabel("Mostrar vínculos encerrados", { exact: true }).check();
-  await page
-    .getByRole("button", { name: "Retornar Ana Silva", exact: true })
-    .click();
+  await chooseAction(page, "Retornar ou transferir Ana Silva");
   await expect(
     page.getByText("O retorno a Lobos está liberado.", { exact: false }),
   ).toBeVisible();
@@ -245,12 +244,7 @@ test("retorno cria terceiro período sem reativar a primeira linha", async ({
   await page
     .getByRole("button", { name: "Expandir Lobos B", exact: true })
     .click();
-  await page
-    .getByRole("button", {
-      name: "Transferir ou retornar Ana Silva",
-      exact: true,
-    })
-    .click();
+  await chooseAction(page, "Transferir ou retornar Ana Silva");
   await expect(
     page.getByLabel("Inscrição de destino", { exact: true }),
   ).toBeEnabled();

@@ -22,7 +22,7 @@ for (const width of [1366, 1920])
       );
       await expect(input).toBeVisible();
       const action = page.getByRole("button", {
-        name: area === "jogos" ? "Novo jogo" : "Adicionar inscrição",
+        name: area === "jogos" ? "Novo jogo" : "Adicionar equipe",
         exact: true,
       });
       const box = await input.boundingBox(),
