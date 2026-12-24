@@ -9,6 +9,12 @@ Atualizado em 23/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-3
 - Entrada só por ligação interna entre Workers (`Sumula`, em `src/server/admin-worker.ts`). **Fica desligada** até existir o segredo `SUMULA_KEY` no `admin` e o hash dele em `private.sumula_keys`.
 - Ordem para ligar: migration `sumula_integration`, `admin`, `preview` (o site publicado precisa conhecer `FIBA_2026`, senão recusa as estatísticas do campeonato) e só então a chave.
 
+## Campeonatos públicos por organizadora — 23/12/2026
+
+- Função pública nova `list_public_organizer_championships(p_organizer_id)`: devolve só os ids dos campeonatos da organizadora que têm alguma disputa visível. O site da FECABA usa para mostrar campeonato novo sem lista fixa; campeonato de outra organizadora (como "Teste") fica de fora.
+- Só acrescenta (nada muda em contratos existentes). Teste em `src/competition/organizer-championships-database.test.ts`.
+- Migration `20261223193036_public_organizer_championships` aplicada no banco em 23/12 com autorização do Renato; `anon` recebe os 2 campeonatos da FECABA (Copa ES e Circuito Capixaba).
+
 ## Barra de navegação fixa — 22/12/2026
 
 - A barra de navegação pública fica presa ao topo durante a rolagem. A busca global fica dentro dela, ao lado da marca, também no computador; o caminho da disputa vem abaixo e rola com a página.
