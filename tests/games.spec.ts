@@ -1,3 +1,4 @@
+import { chooseAction } from "./fixtures/action-menu";
 import { selectGameRegistration } from "./fixtures/games";
 import { test, expect, type Page } from "@playwright/test";
 import { tid } from "./fixtures/text-import";
@@ -85,9 +86,7 @@ test("cria inscrição dentro do jogo e volta com agenda, seleção e foco prese
       exact: true,
     })
     .click();
-  await page
-    .getByRole("button", { name: "Adicionar inscrição", exact: true })
-    .click();
+  await chooseAction(page, "Adicionar inscrição");
   await page
     .getByRole("button", { name: "Selecionar Lobos Clube", exact: true })
     .click();

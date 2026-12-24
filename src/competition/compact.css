@@ -61,6 +61,56 @@
 .admin-data-table td {
   overflow-wrap: anywhere;
 }
+/* Half a desktop screen (the scoresheet photo takes the other half): the shell
+   and Equipes e elencos keep the desktop density instead of touch sizes. */
+@media (min-width: 640px) and (max-width: 999px) and (pointer: fine) {
+  .access-header.compact-header {
+    padding: 0.375rem 1rem;
+  }
+  .compact-header button {
+    min-height: 2.125rem;
+    padding: 0.3125rem 0.75rem;
+  }
+  .access-main.compact-main {
+    max-width: none;
+    padding: 0.5rem;
+  }
+  .compact-main .competition-workspace {
+    margin-top: 0;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #d9e2ee;
+  }
+  .compact-pilot .competition-context-header .competition-tabs {
+    gap: 0.25rem;
+  }
+  .compact-pilot .competition-tabs > :is(button, a) {
+    padding: 0.3125rem 0.5rem;
+    border: 0;
+    border-bottom: 0.125rem solid transparent;
+    border-radius: 0;
+    background: none;
+    color: #42526b;
+  }
+  .compact-pilot .competition-tabs > [aria-current="page"] {
+    background: #eef6ff;
+    color: #075fca;
+    border-bottom-color: #075fca;
+    font-weight: 700;
+  }
+  .compact-pilot :where(.teams-workspace) :is(input, select) {
+    min-height: 2.25rem;
+    padding: 0.375rem 0.5rem;
+    font-size: 0.875rem;
+  }
+  .compact-pilot :where(.teams-workspace) button {
+    min-height: 2.25rem;
+    padding: 0.3125rem 0.625rem;
+    font-size: 0.875rem;
+  }
+  .compact-pilot .members-workspace h4 {
+    font-size: 1rem;
+  }
+}
 @media (min-width: 1000px) {
   .access-main.compact-main {
     max-width: 105rem;
@@ -144,9 +194,6 @@
     width: 0;
     flex: 1;
   }
-  .compact-pilot .teams-workspace > .teams-help {
-    display: none;
-  }
   .compact-pilot .teams-workspace > p,
   .compact-pilot .games-workspace > p {
     margin: 0.25rem 0 0.5rem;
@@ -155,72 +202,12 @@
   .compact-pilot p[role="status"]:empty {
     display: none;
   }
-  .compact-pilot .teams-workspace > .competition-list > li {
-    display: grid;
-    grid-template-columns: minmax(11.25rem, 1fr) minmax(10rem, 1fr) auto;
-    gap: 0.25rem 1rem;
-    padding: 0.375rem 0;
-  }
-  .compact-pilot .teams-workspace > .competition-list > li > div {
-    grid-column: 1/-1;
-  }
-  .compact-pilot
-    .teams-workspace
-    > .competition-list
-    > li
-    > .registration-actions {
-    grid-column: 3;
-    grid-row: 1;
-  }
-  .compact-pilot .registration-origin {
-    margin: 0;
-    align-self: center;
-    font-size: 0.875rem;
-    color: #42526b;
-  }
   .compact-pilot .competition-open {
     min-height: 2rem;
     padding: 0.25rem 0;
   }
-  .compact-pilot .members-workspace {
-    margin-top: 0.375rem;
-    padding-top: 0.375rem;
-  }
   .compact-pilot .members-workspace h4 {
     font-size: 1rem;
-  }
-  .compact-pilot .member-checkbox {
-    min-height: 1.5rem;
-    font-size: 0.875rem;
-  }
-  .compact-pilot .member-table-scroll {
-    margin-top: 0.25rem;
-  }
-  .compact-pilot .member-table-scroll caption {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  .compact-pilot .member-table-scroll th,
-  .compact-pilot .member-table-scroll td {
-    padding: 0.3125rem 0.5rem;
-    font-size: 0.875rem;
-    vertical-align: middle;
-  }
-  .compact-pilot .member-table-scroll small {
-    display: inline;
-  }
-  .compact-pilot .member-table-scroll button {
-    min-height: 1.75rem;
-    padding: 0.1875rem 0.4375rem;
-  }
-  .compact-pilot .member-table-scroll .competition-actions {
-    gap: 0.375rem;
-    flex-wrap: wrap;
   }
   .compact-pilot .admin-dialog .competition-form {
     display: grid;

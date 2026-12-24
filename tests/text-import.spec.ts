@@ -1,3 +1,4 @@
+import { chooseAction } from "./fixtures/action-menu";
 import { test, expect } from "@playwright/test";
 import { textImportFixture, openTextImport, tid } from "./fixtures/text-import";
 test("interpreta a amostra do MVP e sincroniza ano ao editar a data completa", async ({
@@ -56,9 +57,7 @@ test("interpreta a amostra do MVP e sincroniza ano ao editar a data completa", a
   await page
     .getByRole("button", { name: "Expandir Lobos", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Importar elenco", exact: true })
-    .click();
+  await chooseAction(page, "Importar elenco");
   await page
     .getByText("Retomar uma conferência salva", { exact: true })
     .click();
@@ -158,9 +157,7 @@ test("importa dados ricos, conserva existentes/ausentes e retoma conferência sa
   await page
     .getByRole("button", { name: "Expandir Lobos", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Importar elenco", exact: true })
-    .click();
+  await chooseAction(page, "Importar elenco");
   await page
     .getByText("Retomar uma conferência salva", { exact: true })
     .click();
@@ -244,9 +241,7 @@ test("repete envio incerto, preserva revisão ao reautenticar e recarrega confli
   await page
     .getByRole("button", { name: "Voltar ao elenco", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Importar elenco", exact: true })
-    .click();
+  await chooseAction(page, "Importar elenco");
   await page.getByLabel("Texto do elenco", { exact: true }).fill("8 - Segunda");
   f.expire();
   await page
@@ -287,9 +282,7 @@ for (const kind of ["newTeam", "existingTeam", "registration"] as const) {
     await page.goto(
       `http://127.0.0.1:5174/foundation.html#campeonato/${tid(1)}/${tid(3)}/equipes`,
     );
-    await page
-      .getByRole("button", { name: "Importar equipe e elenco", exact: true })
-      .click();
+    await chooseAction(page, "Importar equipe e elenco");
     await page
       .getByLabel("Como vincular esta equipe?", { exact: true })
       .selectOption(kind);

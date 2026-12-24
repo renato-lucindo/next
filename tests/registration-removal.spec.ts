@@ -1,10 +1,21 @@
-import { test, expect } from "@playwright/test";
+import { chooseAction } from "./fixtures/action-menu";
+import { test, expect, type Page } from "@playwright/test";
 import {
   removalBrowserFixture,
   openRemovalTeams,
 } from "./fixtures/removal-browser";
 import { tid } from "./fixtures/text-import";
 import { scanAccessibility as scan } from "./fixtures/accessibility";
+
+/** The exclusion lives in the menu of the selected team. */
+async function askRemoval(page: Page, name: string) {
+  const team = page.getByRole("button", {
+    name: new RegExp(`^(Expandir|Recolher) ${name}$`, "u"),
+  });
+  if ((await team.getAttribute("aria-expanded")) === "false")
+    await team.click();
+  await chooseAction(page, `Excluir inscrição ${name}`);
+}
 
 test.beforeEach(({}, info) => {
   test.skip(info.project.name !== "desktop", "Mobile adiado pelo responsável");
@@ -16,15 +27,19 @@ test("conferência compacta fecha com Escape sem mudar inscrição nem rolagem",
   const f = await removalBrowserFixture(page);
   await page.setViewportSize({ width: 1366, height: 768 });
   await openRemovalTeams(page);
+  await page
+    .getByRole("button", { name: "Expandir Lobos B", exact: true })
+    .click();
   const trigger = page.getByRole("button", {
-    name: "Excluir inscrição Lobos B",
+    name: "Mais ações da equipe Lobos B",
     exact: true,
   });
   await expect(trigger).toBeVisible();
+  await expect(page.getByText("Nenhum técnico vinculado")).toBeVisible();
   const before = await page.evaluate(
     () => document.documentElement.scrollHeight,
   );
-  await trigger.click();
+  await askRemoval(page, "Lobos B");
   const dialog = page.getByRole("dialog", {
     name: "Excluir inscrição",
     exact: true,
@@ -53,9 +68,7 @@ test("bloqueia histórico e exclui apenas inscrição vazia por teclado", async 
 }, info) => {
   const f = await removalBrowserFixture(page);
   await openRemovalTeams(page);
-  await page
-    .getByRole("button", { name: "Excluir inscrição Lobos", exact: true })
-    .click();
+  await askRemoval(page, "Lobos");
   await expect(
     page.getByText("Elenco, incluindo vínculos encerrados", { exact: true }),
   ).toBeVisible();
@@ -67,11 +80,21 @@ test("bloqueia histórico e exclui apenas inscrição vazia por teclado", async 
     .getByRole("button", { name: "Voltar às inscrições", exact: true })
     .click();
   await expect(
-    page.getByRole("button", { name: "Excluir inscrição Lobos", exact: true }),
+    page.getByRole("button", {
+      name: "Mais ações da equipe Lobos",
+      exact: true,
+    }),
   ).toBeFocused();
   await page
-    .getByRole("button", { name: "Excluir inscrição Lobos B", exact: true })
-    .focus();
+    .getByRole("button", { name: "Expandir Lobos B", exact: true })
+    .press("Enter");
+  await page
+    .getByRole("button", { name: "Mais ações da equipe Lobos B", exact: true })
+    .press("Enter");
+  await expect(
+    page.getByRole("menuitem", { name: "Importar elenco", exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press("End");
   await page.keyboard.press("Enter");
   await expect(
     page.getByRole("heading", {
@@ -120,9 +143,7 @@ test("ACK incerto congela intenção e ACK conhecido repete somente GET", async 
 }) => {
   const f = await removalBrowserFixture(page);
   await openRemovalTeams(page);
-  await page
-    .getByRole("button", { name: "Excluir inscrição Lobos B", exact: true })
-    .click();
+  await askRemoval(page, "Lobos B");
   await expect(
     page.getByRole("button", { name: "Excluir esta inscrição", exact: true }),
   ).toBeEnabled();
@@ -160,9 +181,7 @@ test("duas abas recusam versão antiga e exigem nova conferência", async ({
     await removalBrowserFixture(other, f.state);
     await openRemovalTeams(other);
     for (const p of [page, other]) {
-      await p
-        .getByRole("button", { name: "Excluir inscrição Lobos B", exact: true })
-        .click();
+      await askRemoval(p, "Lobos B");
       await expect(
         p.getByRole("button", { name: "Excluir esta inscrição", exact: true }),
       ).toBeEnabled();
@@ -212,9 +231,7 @@ test("reauth preserva comando no desktop e texto ampliado", async ({
   const f = await removalBrowserFixture(page);
   await page.setViewportSize({ width: 1366, height: 768 });
   await openRemovalTeams(page);
-  await page
-    .getByRole("button", { name: "Excluir inscrição Lobos B", exact: true })
-    .click();
+  await askRemoval(page, "Lobos B");
   const heading = page.getByRole("heading", {
     name: "Conferir exclusão de Lobos B",
     exact: true,

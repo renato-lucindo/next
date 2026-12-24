@@ -1,3 +1,5 @@
+import { scanAccessibility } from "./fixtures/accessibility";
+import { chooseAction } from "./fixtures/action-menu";
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { draftProfile } from "../src/player-profile/profile-card";
@@ -832,9 +834,7 @@ test("elenco ordenado, técnico na mesma pessoa, assistente e retomada", async (
     path: `.preview-artifacts/pessoas-${info.project.name}.png`,
     fullPage: true,
   });
-  await page
-    .getByRole("button", { name: "Encerrar vínculo de Bia Souza", exact: true })
-    .click();
+  await chooseAction(page, "Encerrar vínculo de Bia Souza");
   await page
     .getByRole("button", { name: "Salvar vínculo", exact: true })
     .click();
@@ -843,9 +843,7 @@ test("elenco ordenado, técnico na mesma pessoa, assistente e retomada", async (
   await expect(
     page.getByTestId("roster-row").filter({ hasText: "Bia Souza" }),
   ).toContainText("Encerrado");
-  await page
-    .getByRole("button", { name: "Encerrar assistente", exact: true })
-    .click();
+  await page.getByRole("button", { name: /^Encerrar assistente / }).click();
   await page
     .getByRole("button", { name: "Salvar vínculo", exact: true })
     .click();
@@ -1692,9 +1690,7 @@ test("lote retoma o mesmo recibo e separa cadastro que mudou", async ({
     });
   });
   await open(page);
-  await page
-    .getByRole("button", { name: "Publicar fichas de jogadores", exact: true })
-    .click();
+  await chooseAction(page, "Publicar fichas de jogadores");
   const dialog = page.getByRole("dialog", {
     name: "Publicar fichas de jogadores",
   });
@@ -1863,12 +1859,7 @@ test("diálogo nomeia a ação e a busca avisa quem já está no elenco", async 
   await fixture(page);
   await open(page);
   await newAthlete(page, "Ana Silva", "1");
-  await page
-    .getByRole("button", {
-      name: "Encerrar vínculo de Ana Silva",
-      exact: true,
-    })
-    .click();
+  await chooseAction(page, "Encerrar vínculo de Ana Silva");
   await expect(
     page.getByRole("dialog", { name: "Encerrar vínculo · Lobos" }),
   ).toBeVisible();
@@ -1908,4 +1899,144 @@ test("trocar o nome desfaz a confirmação de homônimo", async ({
   await savePersonOnly(page);
   await expect(confirm).not.toBeChecked();
   expect(f.persons.size).toBe(2);
+});
+
+test("camisa muda na própria lista, com Enter, clique fora, Escape e recusa", async ({
+  page,
+}, info) => {
+  const f = await fixture(page);
+  await open(page);
+  await newAthlete(page, "Ana Silva", "4");
+  await newAthlete(page, "Bia Souza", "5");
+  const jersey = (name: string) =>
+    [...f.roster.values()].find(
+      (r) => f.persons.get(r.personId)!.name === name,
+    )!.jersey;
+  const cell = (name: string) =>
+    page.getByRole("button", { name: `alterar camisa de ${name}` });
+  const field = (name: string) =>
+    page.getByRole("textbox", { name: `Camisa de ${name}`, exact: true });
+
+  await cell("Ana Silva").click();
+  await expect(field("Ana Silva")).toBeFocused();
+  await field("Ana Silva").fill("00");
+  await page.keyboard.press("Enter");
+  await expect(cell("Ana Silva")).toHaveText("00");
+  await expect(cell("Ana Silva")).toBeFocused();
+  expect(jersey("Ana Silva")).toBe("00");
+
+  // Clicking the next athlete saves this one and opens the other at once.
+  await cell("Ana Silva").click();
+  await field("Ana Silva").fill("12");
+  await cell("Bia Souza").click();
+  await expect(field("Bia Souza")).toBeFocused();
+  await expect(cell("Ana Silva")).toHaveText("12");
+  expect(jersey("Ana Silva")).toBe("12");
+
+  // A repeated number stays open with the reason beside the athlete.
+  await field("Bia Souza").fill("12");
+  await page.keyboard.press("Enter");
+  const row = page.getByTestId("roster-row").filter({ hasText: "Bia Souza" });
+  await expect(row.getByRole("alert")).toContainText("camisa repetida");
+  await expect(field("Bia Souza")).toHaveValue("12");
+  await scanAccessibility(page, info, "roster-jersey-refused");
+  await field("Bia Souza").focus();
+  await page.keyboard.press("Escape");
+  await expect(cell("Bia Souza")).toHaveText("5");
+  await expect(row.getByRole("alert")).toHaveCount(0);
+  expect(jersey("Bia Souza")).toBe("5");
+});
+
+test("camisa com resposta perdida repete o mesmo envio e conflito relê a lista", async ({
+  page,
+}) => {
+  const f = await fixture(page);
+  await open(page);
+  await newAthlete(page, "Ana Silva", "4");
+  const cell = page.getByRole("button", {
+    name: "alterar camisa de Ana Silva",
+  });
+  const field = page.getByRole("textbox", {
+    name: "Camisa de Ana Silva",
+    exact: true,
+  });
+  const alert = page.getByTestId("roster-row").getByRole("alert");
+  f.setMode("uncertain");
+  await cell.click();
+  await field.fill("8");
+  await field.press("Enter");
+  await expect(alert).toContainText("Não salvo.");
+  await field.press("Enter");
+  await expect(cell).toHaveText("8");
+  expect(f.attempts).toHaveLength(2);
+  expect(f.attempts[0]).toBe(f.attempts[1]);
+
+  f.setMode("conflict");
+  await cell.click();
+  await field.fill("9");
+  await field.press("Enter");
+  await expect(alert).toContainText("Cadastro alterado em outra sessão");
+  await field.press("Escape");
+  await expect(cell).toHaveText("7");
+  await cell.click();
+  await field.fill("9");
+  await field.press("Enter");
+  await expect(cell).toHaveText("9");
+});
+
+test("meia tela mantém equipes e elenco lado a lado com linhas compactas", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "Recorte de computador");
+  await fixture(page);
+  await open(page);
+  await newAthlete(page, "Ana Silva", "4");
+  for (const width of [936, 683]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(
+      page.getByRole("button", { name: "Voltar às equipes", exact: true }),
+    ).toBeHidden();
+    const list = await page
+      .getByRole("region", { name: "Equipes inscritas", exact: true })
+      .boundingBox();
+    const row = await page.getByTestId("roster-row").boundingBox();
+    expect(row!.x).toBeGreaterThan(list!.x + list!.width);
+    expect(row!.height).toBeLessThanOrEqual(34);
+    expect(row!.y).toBeLessThan(330);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await scanAccessibility(page, info, `roster-half-screen-${width}`);
+  }
+  // Another team is one click away, without going back to the list.
+  await page
+    .getByRole("button", { name: "Expandir Lobos B", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Elenco de Lobos B", exact: true }),
+  ).toBeVisible();
+});
+
+test("Enter cadastra o nome digitado quando ninguém é encontrado", async ({
+  page,
+}) => {
+  await fixture(page);
+  await open(page);
+  await page
+    .getByRole("button", { name: "Adicionar atleta", exact: true })
+    .click();
+  const search = page.getByRole("combobox", {
+    name: "Buscar pessoa",
+    exact: true,
+  });
+  await search.fill("Atleta Nova");
+  await expect(
+    page.getByRole("button", { name: "Cadastrar “Atleta Nova”", exact: true }),
+  ).toBeVisible();
+  await search.press("Enter");
+  await expect(page.getByLabel("Nome da pessoa", { exact: true })).toHaveValue(
+    "Atleta Nova",
+  );
 });

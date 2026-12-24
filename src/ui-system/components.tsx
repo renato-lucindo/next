@@ -24,6 +24,7 @@ const paths = {
   refresh: "M20 9a8 8 0 1 0 .4 5M20 4v5h-5",
   info: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 11v6m0-10v.1",
   warning: "M12 5v9m0 4v1",
+  more: "M5 12h.01M12 12h.01M19 12h.01",
   arrow: "M5 12h14m-5-5 5 5-5 5",
   file: "M14 2H5v20h14V7l-5-5ZM14 2v5h5M8 12h8M8 16h8",
 } as const;

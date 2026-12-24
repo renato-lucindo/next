@@ -3,7 +3,9 @@ import { api, ApiFailure, isSessionFailure } from "../competition/api";
 import { saveResultSchema } from "../competition/contract";
 import { MembersWorkspace } from "../people/workspace";
 import { AdminDialog } from "../competition/admin-dialog";
+import { ActionMenu, type MenuAction } from "../ui-system/action-menu";
 import { AdminToast } from "../ui-system/admin-toast";
+import { SearchInput } from "../ui-system/query-controls";
 import { TextImportWorkspace } from "../text-import/workspace";
 import { RegistrationWithdrawalPanel } from "../regulation/withdrawal-panel";
 import { RegistrationRemovalPanel } from "./removal-panel";
@@ -431,6 +433,70 @@ export function TeamsWorkspace({
       setBusy(false);
     }
   }
+  function registrationActions(r: RegistrationSnapshot): MenuAction[] {
+    const blocked = busy || withdrawalLocked;
+    return [
+      {
+        label: "Editar inscrição",
+        separated: true,
+        disabled: blocked,
+        onSelect: () => {
+          if (!mayLeave()) return;
+          setFinding(false);
+          edit({
+            kind: "registration",
+            team: r.team,
+            command: {
+              commandId: crypto.randomUUID(),
+              expectedVersion: r.version,
+              registration: {
+                id: r.id,
+                disputeId: r.disputeId,
+                teamId: r.teamId,
+                name: r.name,
+              },
+            },
+          });
+        },
+      },
+      {
+        label: "Editar equipe global",
+        disabled: blocked || globalsReadOnly,
+        onSelect: () => {
+          if (!mayLeave()) return;
+          setFinding(false);
+          edit({
+            kind: "team",
+            afterCreate: false,
+            command: {
+              commandId: crypto.randomUUID(),
+              expectedVersion: r.team.version,
+              team: {
+                id: r.team.id,
+                name: r.team.name,
+                abbreviation: r.team.abbreviation,
+              },
+            },
+          });
+        },
+      },
+      {
+        label: "Excluir inscrição",
+        ariaLabel: `Excluir inscrição ${r.name}`,
+        separated: true,
+        danger: true,
+        disabled: !enabled || blocked,
+        onSelect: () => {
+          if (!mayLeave()) return;
+          setEditor(null);
+          setFinding(false);
+          setError("");
+          setStatus("");
+          setRemoving({ id: r.id, name: r.name });
+        },
+      },
+    ];
+  }
   const selectedRegistration = list.items.find((r) => r.id === expanded);
   const feedback = (
     <>
@@ -439,7 +505,13 @@ export function TeamsWorkspace({
           {error}
         </p>
       )}
-      <p role="status">
+      <p
+        role="status"
+        className={
+          // In the list the toast shows the outcome; a line here would move it.
+          !finding && !editor && !uncertain && !conflict ? "sr-only" : undefined
+        }
+      >
         {busy
           ? "Salvando…"
           : uncertain
@@ -503,6 +575,7 @@ export function TeamsWorkspace({
                 ...old,
                 items: old.items.filter((r) => r.id !== removing.id),
               }));
+              setExpanded("");
               setRefresh((v) => v + 1);
               onSaved();
             }}
@@ -520,43 +593,6 @@ export function TeamsWorkspace({
         <h3 ref={heading} className="sr-only">
           Equipes e elencos
         </h3>
-        <label className="competition-search">
-          Buscar inscrição ou equipe
-          <input
-            ref={registrationSearch}
-            value={query}
-            maxLength={120}
-            onChange={(e) => {
-              if (!membersGuard.current() || !withdrawalGuard.current()) return;
-              setQuery(e.target.value);
-              setOffset(0);
-              setExpanded("");
-            }}
-          />
-        </label>
-
-        {isAdmin && (
-          <>
-            <button onClick={add} disabled={busy || withdrawalLocked}>
-              Adicionar inscrição
-            </button>
-            <button
-              disabled={busy || withdrawalLocked}
-              onClick={() => {
-                if (!mayLeave()) return;
-                setEditor(null);
-                setFinding(false);
-                setExpanded("");
-                setError("");
-                setUncertain(false);
-                setConflict(false);
-                setImporting(true);
-              }}
-            >
-              Importar equipe e elenco
-            </button>
-          </>
-        )}
       </div>
       {!finding && !editor && feedback}
       {(finding || editor) && (
@@ -793,7 +829,52 @@ export function TeamsWorkspace({
           ref={masterRef}
           aria-label="Equipes inscritas"
         >
-          {loading && <p role="status">Carregando inscrições…</p>}
+          <div className="teams-toolbar">
+            <label className="bb-query-field">
+              <span className="bb-query-label">Buscar inscrição ou equipe</span>
+              <SearchInput
+                ref={registrationSearch}
+                type="text"
+                placeholder="Buscar equipe"
+                value={query}
+                maxLength={120}
+                onChange={(e) => {
+                  if (!membersGuard.current() || !withdrawalGuard.current())
+                    return;
+                  setQuery(e.target.value);
+                  setOffset(0);
+                  setExpanded("");
+                }}
+              />
+            </label>
+            {isAdmin && (
+              <ActionMenu
+                label="Adicionar equipe"
+                disabled={busy || withdrawalLocked}
+                actions={[
+                  { label: "Adicionar inscrição", onSelect: add },
+                  {
+                    label: "Importar equipe e elenco",
+                    onSelect: () => {
+                      if (!mayLeave()) return;
+                      setEditor(null);
+                      setFinding(false);
+                      setExpanded("");
+                      setError("");
+                      setUncertain(false);
+                      setConflict(false);
+                      setImporting(true);
+                    },
+                  },
+                ]}
+              >
+                Adicionar
+              </ActionMenu>
+            )}
+          </div>
+          {loading && !list.items.length && (
+            <p role="status">Carregando inscrições…</p>
+          )}
           <ul className="competition-list">
             {list.items.map((r) => (
               <li
@@ -816,33 +897,12 @@ export function TeamsWorkspace({
                       id: r.id,
                     };
                     setExpanded((v) => (v === r.id ? "" : r.id));
-                    if (window.matchMedia("(max-width:999px)").matches)
+                    if (window.matchMedia("(max-width:639px)").matches)
                       requestAnimationFrame(() => detailRef.current?.focus());
                   }}
                 >
                   {r.name}
                 </button>
-                {isAdmin && (
-                  <div className="competition-actions registration-actions">
-                    <button
-                      id={`remove-registration-${r.id}`}
-                      className="secondary"
-                      aria-label={`Excluir inscrição ${r.name}`}
-                      disabled={!enabled || busy || withdrawalLocked}
-                      onClick={() => {
-                        if (!mayLeave()) return;
-                        setEditor(null);
-                        setFinding(false);
-                        setError("");
-                        setStatus("");
-                        setMembersEpoch((v) => v + 1);
-                        setRemoving({ id: r.id, name: r.name });
-                      }}
-                    >
-                      Excluir
-                    </button>
-                  </div>
-                )}
               </li>
             ))}
           </ul>
@@ -899,61 +959,6 @@ export function TeamsWorkspace({
           {selectedRegistration ? (
             [selectedRegistration].map((r) => (
               <div key={r.id}>
-                {isAdmin && (
-                  <div className="competition-actions registration-actions">
-                    {expanded === r.id && (
-                      <>
-                        <button
-                          className="secondary"
-                          disabled={busy || withdrawalLocked}
-                          onClick={() => {
-                            if (!mayLeave()) return;
-                            setFinding(false);
-                            edit({
-                              kind: "registration",
-                              team: r.team,
-                              command: {
-                                commandId: crypto.randomUUID(),
-                                expectedVersion: r.version,
-                                registration: {
-                                  id: r.id,
-                                  disputeId: r.disputeId,
-                                  teamId: r.teamId,
-                                  name: r.name,
-                                },
-                              },
-                            });
-                          }}
-                        >
-                          Editar inscrição
-                        </button>
-                        <button
-                          className="secondary"
-                          disabled={busy || withdrawalLocked || globalsReadOnly}
-                          onClick={() => {
-                            if (!mayLeave()) return;
-                            setFinding(false);
-                            edit({
-                              kind: "team",
-                              afterCreate: false,
-                              command: {
-                                commandId: crypto.randomUUID(),
-                                expectedVersion: r.team.version,
-                                team: {
-                                  id: r.team.id,
-                                  name: r.team.name,
-                                  abbreviation: r.team.abbreviation,
-                                },
-                              },
-                            });
-                          }}
-                        >
-                          Editar equipe global
-                        </button>
-                      </>
-                    )}
-                  </div>
-                )}
                 <div id={`registration-${r.id}`} hidden={expanded !== r.id}>
                   {expanded === r.id && (
                     <>
@@ -961,6 +966,8 @@ export function TeamsWorkspace({
                         key={`${r.id}:${membersEpoch}`}
                         registration={r}
                         role={role}
+                        registrationActions={registrationActions(r)}
+                        onLateFailure={setError}
                         globalsReadOnly={globalsReadOnly}
                         gender={gender}
                         enabled={enabled}
@@ -1024,6 +1031,7 @@ function Pagination({
   hasMore: boolean;
   setOffset: (v: number) => void;
 }) {
+  if (!offset && !hasMore) return null;
   return (
     <div className="competition-actions">
       {offset > 0 && (

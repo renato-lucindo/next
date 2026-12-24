@@ -1,3 +1,4 @@
+import { chooseAction } from "./action-menu";
 import { expect, type Page } from "@playwright/test";
 import { textImportFixture, tid } from "./text-import";
 import { transferFixture, transferId } from "./transfers";
@@ -184,12 +185,7 @@ export async function openTransfer(page: Page) {
   await page
     .getByRole("button", { name: "Expandir Lobos", exact: true })
     .click();
-  await page
-    .getByRole("button", {
-      name: "Transferir ou retornar Ana Silva",
-      exact: true,
-    })
-    .click();
+  await chooseAction(page, "Transferir ou retornar Ana Silva");
   await expect(
     page.getByLabel("Inscrição de destino", { exact: true }),
   ).toBeEnabled();
