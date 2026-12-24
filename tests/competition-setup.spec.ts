@@ -60,7 +60,6 @@ test("configura três grupos, vagas extras e séries por fase com um único salv
 test("permissão de transferência é salva com o formato", async ({ page }) => {
   const f = await competitionSetupFixture(page);
   await page.goto(path);
-  await page.getByText("Opções avançadas", { exact: false }).first().click();
   await page.getByText("Transferências de atletas", { exact: true }).click();
   await page
     .getByLabel("Transferências entre equipes", { exact: true })
@@ -95,10 +94,6 @@ test("repete o mesmo comando quando a resposta se perde", async ({ page }) => {
 test("campo numérico vazio não vira zero nem é salvo", async ({ page }) => {
   const f = await competitionSetupFixture(page);
   await page.goto(path);
-  await page
-    .locator("summary")
-    .filter({ hasText: /^Opções avançadas$/ })
-    .click();
   await page
     .getByText("Regras de classificação", { exact: false })
     .first()
@@ -140,10 +135,6 @@ test("formato e opções manuais têm leitura e foco nos tamanhos de aceite", as
       await scanAccessibility(page, info, `competition-setup-${width}`);
     }
   } else await scanAccessibility(page, info, "competition-setup-mobile");
-  await page
-    .locator("summary")
-    .filter({ hasText: /^Opções avançadas$/ })
-    .click();
   await page
     .getByText("Classificados e cruzamentos manuais", { exact: true })
     .click();
@@ -218,10 +209,6 @@ test("estrutura livre incompleta é privada e repete o mesmo rascunho", async ({
 }) => {
   const f = await competitionSetupFixture(page);
   await page.goto(path);
-  await page
-    .locator("summary")
-    .filter({ hasText: /^Opções avançadas$/ })
-    .click();
   await page.getByText("Estrutura livre", { exact: true }).click();
   await page
     .getByRole("button", { name: "Configurar estrutura livre", exact: true })
@@ -248,4 +235,53 @@ test("estrutura livre incompleta é privada e repete o mesmo rascunho", async ({
   expect(f.draftAttempts[0]).toEqual(f.draftAttempts[1]);
   expect(f.setupAttempts).toHaveLength(0);
   expect(f.getDocument()).toBeNull();
+});
+
+test("meia tela mostra formato, valores em uso e classificação sem cliques", async ({
+  page,
+  isMobile,
+}, info) => {
+  if (!isMobile) await page.setViewportSize({ width: 936, height: 945 });
+  await competitionSetupFixture(page);
+  await page.goto(path);
+  const organization = page.getByRole("combobox", {
+      name: "Organização",
+      exact: true,
+    }),
+    size = page.getByRole("combobox", { name: "Começar em", exact: true }),
+    standings = page.getByRole("region", { name: "Classificação atual" });
+  await expect(standings.getByRole("table").first()).toBeVisible();
+  await expect(
+    standings.getByRole("columnheader", { name: "Pontos de classificação" }),
+  ).toBeVisible();
+  const row = (name: string) => page.locator("summary", { hasText: name });
+  await expect(row("Classificados e cruzamentos manuais")).toContainText(
+    "Automático",
+  );
+  await expect(row("Transferências de atletas")).toContainText("Não definido");
+  await expect(row("Regras de classificação")).toContainText("Padrão FIBA");
+  if (!isMobile) {
+    const [a, b, table] = await Promise.all([
+      organization.boundingBox(),
+      size.boundingBox(),
+      standings.getByRole("table").first().boundingBox(),
+    ]);
+    expect(Math.abs(a!.y - b!.y)).toBeLessThan(2);
+    expect(a!.height).toBeLessThan(40);
+    expect(table!.y + table!.height).toBeLessThan(945);
+  }
+  await organization.selectOption("3");
+  await expect(row("Equipes e grupos")).toContainText("sem grupo");
+  // Salvar continua à vista no fim da página.
+  await row("Regras de classificação").click();
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await expect(
+    page.getByRole("button", { name: "Salvar", exact: true }),
+  ).toBeInViewport({ ratio: 1 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await scanAccessibility(page, info, "competition-setup-half");
 });

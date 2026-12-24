@@ -1,12 +1,12 @@
 .regular-schedule {
-  margin-top: 0.75rem;
+  margin-top: 0.25rem;
   min-width: 0;
 }
 .competition-setup label.regular-schedule-toggle {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 2.75rem;
+  min-height: 2rem;
   cursor: pointer;
   font-size: 0.875rem;
 }
@@ -66,5 +66,10 @@
 @media (max-width: 40rem) {
   .regular-schedule-list table {
     min-width: 32rem;
+  }
+}
+@media (max-width: 639px), (pointer: coarse) {
+  .competition-setup label.regular-schedule-toggle {
+    min-height: 2.75rem;
   }
 }

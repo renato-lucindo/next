@@ -158,7 +158,7 @@ test("regra ausente bloqueia e guarda mantém edição em320px", async ({
   ).toHaveValue("Rascunho preservado");
   await expect(
     page.getByText(
-      "O campeonato ainda não define se permite transferências. Defina em Formato e classificação, nas opções avançadas.",
+      "O campeonato ainda não define se permite transferências. Defina em Formato e classificação, em Transferências de atletas.",
       { exact: true },
     ),
   ).toBeVisible();
