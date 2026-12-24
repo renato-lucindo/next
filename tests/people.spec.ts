@@ -1975,9 +1975,13 @@ test("camisa com resposta perdida repete o mesmo envio e conflito relê a lista"
   await cell.click();
   await field.fill("9");
   await field.press("Enter");
-  await expect(alert).toContainText("Cadastro alterado em outra sessão");
-  await field.press("Escape");
+  // The other session's number is shown, and a second Enter cannot replace it.
+  await expect(alert).toContainText("Camisa 9 não salva.");
+  await expect(alert).toContainText("alterado em outra sessão");
+  await expect(field).toHaveCount(0);
   await expect(cell).toHaveText("7");
+  await expect(cell).toBeFocused();
+  expect(f.attempts).toHaveLength(1);
   await cell.click();
   await field.fill("9");
   await field.press("Enter");

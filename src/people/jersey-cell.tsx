@@ -42,8 +42,11 @@ export function JerseyCell({
   const sending = useRef(false);
   const refocus = useRef(false);
   const pending = useRef<SaveRoster | null>(null);
+  // What was on screen when the edit began. A list refreshed meanwhile must
+  // not lend its newer version to a number typed over the older one.
+  const [base, setBase] = useState(entry);
   const editing = value !== null;
-  const dirty = editing && value !== (entry.jersey ?? "");
+  const dirty = editing && value !== (base.jersey ?? "");
 
   useEffect(() => {
     alive.current = true;
@@ -85,11 +88,11 @@ export function JerseyCell({
     const jersey = value || null;
     const last = pending.current;
     const command =
-      last?.entry.jersey === jersey && last.expectedVersion === entry.version
+      last?.entry.jersey === jersey && last.expectedVersion === base.version
         ? last
         : {
             commandId: crypto.randomUUID(),
-            expectedVersion: entry.version,
+            expectedVersion: base.version,
             entry: {
               id: entry.id,
               registrationId: entry.registrationId,
@@ -137,10 +140,16 @@ export function JerseyCell({
           : "Não foi possível salvar. Tente novamente.";
       if (!alive.current)
         onLost(`Camisa de ${entry.person.name} não salva. ${message}`);
-      else {
-        onState(entry.id, { dirty: true, error: `Não salvo. ${message}` });
-        if (failure instanceof ApiFailure && failure.status === 409) onStale();
-      }
+      else if (failure instanceof ApiFailure && failure.status === 409) {
+        // Leave the edit, so that the number saved by the other session is
+        // seen before anyone writes over it.
+        close(focus);
+        onState(entry.id, {
+          dirty: false,
+          error: `${jersey ? `Camisa ${jersey} não salva` : "Retirada da camisa não salva"}. O cadastro foi alterado em outra sessão: confira o número atual antes de tentar de novo.`,
+        });
+        onStale();
+      } else onState(entry.id, { dirty: true, error: `Não salvo. ${message}` });
       if (isSessionFailure(failure)) onSessionLost();
     } finally {
       sending.current = false;
@@ -156,7 +165,10 @@ export function JerseyCell({
         disabled={disabled}
         aria-label={`${entry.jersey ?? "Sem camisa"}, alterar camisa de ${entry.person.name}`}
         title="Alterar camisa"
-        onClick={() => setValue(entry.jersey ?? "")}
+        onClick={() => {
+          setBase(entry);
+          setValue(entry.jersey ?? "");
+        }}
       >
         {entry.jersey ?? "Sem camisa"}
       </button>
@@ -179,7 +191,7 @@ export function JerseyCell({
         if (!/^\d{0,2}$/u.test(event.target.value)) return;
         setValue(event.target.value);
         onState(entry.id, {
-          dirty: event.target.value !== (entry.jersey ?? ""),
+          dirty: event.target.value !== (base.jersey ?? ""),
           error: "",
         });
       }}
