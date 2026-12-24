@@ -1,13 +1,14 @@
 # Progresso atual
 
-Atualizado em 23/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
+Atualizado em 24/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
 
 ## Jogos da súmula eletrônica — 23/12/2026
 
 - A Base recebe o jogo oficial do projeto separado `sml` já com placar, estatísticas e faltas prontos ([ADR 024](decisoes/024-jogos-da-sumula-eletronica.md)). Uma correção vira nova publicação do mesmo jogo, e o painel não edita jogo que veio de lá.
 - Também atende busca de atleta por nome e cadastro de atleta novo, com aviso de nomes parecidos.
-- Entrada só por ligação interna entre Workers (`Sumula`, em `src/server/admin-worker.ts`). **Fica desligada** até existir o segredo `SUMULA_KEY` no `admin` e o hash dele em `private.sumula_keys`.
-- Ordem para ligar: migration `sumula_integration`, `admin`, `preview` (o site publicado precisa conhecer `FIBA_2026`, senão recusa as estatísticas do campeonato) e só então a chave.
+- Entrada só por ligação interna entre Workers (`Sumula`, em `src/server/admin-worker.ts`). **Ligada em 24/12**: migration `20261224010000_sumula_integration`, `admin` e `preview` publicados e `SUMULA_KEY` criada, com o hash em `private.sumula_keys`. Nenhum jogo foi recebido ainda.
+- Para desligar, preencha `revoked_at` da chave em `private.sumula_keys`.
+- O banco passou a receber as migrations no merge da `main`, pela integração do Supabase com o GitHub.
 
 ## Campeonatos públicos por organizadora — 23/12/2026
 

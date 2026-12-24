@@ -20,7 +20,7 @@ Regras para qualquer agente ou pessoa que trabalhe aqui. Instruções diretas do
 - Só existe um banco: `nizmasjddyrhmevvfviz`. Apesar do nome "-dev", ele guarda os dados reais.
 - **O Worker `admin` é publicado automaticamente a cada push na `main`** (Workers Builds, gatilho "admin (main)"). Fazer merge na `main` é publicar o admin.
 - O Worker `preview` (site público) é publicado manualmente, só com autorização do responsável.
-- Mudança de esquema só por migration versionada em `supabase/migrations/`. Migrations aplicadas são imutáveis. Ao concluir a tarefa, aplique a migration no banco sem esperar autorização (regra do responsável de 19/12/2026) e renomeie o arquivo para a versão registrada.
+- Mudança de esquema só por migration versionada em `supabase/migrations/`. Migrations aplicadas são imutáveis. Desde 24/12/2026 o banco está ligado a este repositório: **o merge na `main` aplica as migrations novas**. Se precisar aplicar uma antes do merge, renomeie o arquivo para a versão registrada; versão no banco sem arquivo na `main` interrompe a aplicação das próximas.
 - Jogos, súmulas e dados de competição são criados e editados pela interface do admin, não por SQL direto. O documento da súmula é validado com schema estrito, e um campo fora do formato quebra a tela.
 - Credenciais ficam nos cofres (Cloudflare, Supabase, GitHub), nunca em commits, logs ou documentos. O repositório é público.
 
