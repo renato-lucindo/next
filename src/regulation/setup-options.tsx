@@ -67,11 +67,27 @@ export function SetupOptions({
       ),
       ...definition.series.map((s) => ({ value: `s:${s.id}`, label: s.name })),
     ];
+  const withoutGroup = view.registrations.filter(
+      (r) => d.memberships[r.id] == null,
+    ).length,
+    manual =
+      d.manualOrder.length > 0 ||
+      Object.values(d.manualEntrants).some((e) => e.home || e.away),
+    pendingGames = view.organizationPendingGameIds.length;
   return (
     <div className="setup-options">
       {d.groupCount > 1 && (
         <details>
-          <summary>Equipes e grupos</summary>
+          <summary>
+            <span>Equipes e grupos</span>{" "}
+            <span
+              className={withoutGroup ? "setup-count pending" : "setup-count"}
+            >
+              {withoutGroup
+                ? `${withoutGroup} sem grupo`
+                : "Todas distribuídas"}
+            </span>
+          </summary>
           <div className="setup-fields">
             {Array.from({ length: d.groupCount }, (_, i) => (
               <label key={i} className="setup-field">
@@ -159,7 +175,12 @@ export function SetupOptions({
       )}
       {d.knockoutSize > 0 && (
         <details>
-          <summary>Classificados e cruzamentos manuais</summary>
+          <summary>
+            <span>Classificados e cruzamentos manuais</span>{" "}
+            <span className="setup-count">
+              {manual ? "Manual" : "Automático"}
+            </span>
+          </summary>
           <label className="setup-check">
             <input
               type="checkbox"
@@ -207,7 +228,12 @@ export function SetupOptions({
             automático. A tabela dos grupos é preservada.
           </p>
           {definition.series.map((s) => (
-            <details key={s.id} className="setup-match">
+            <details
+              key={s.id}
+              className="setup-match"
+              // Up to the quarterfinals every match is shown at once.
+              open={definition.series.length <= 8}
+            >
               <summary>{s.name}</summary>
               <div className="setup-fields">
                 {(["home", "away"] as const).map((side, i) => (
@@ -234,7 +260,16 @@ export function SetupOptions({
         </details>
       )}
       <details>
-        <summary>Transferências de atletas</summary>
+        <summary>
+          <span>Transferências de atletas</span>{" "}
+          <span className="setup-count">
+            {d.transfers === "allowed"
+              ? "Permitidas"
+              : d.transfers === "forbidden"
+                ? "Proibidas"
+                : "Não definido"}
+          </span>
+        </summary>
         <label className="setup-field">
           Transferências entre equipes
           <select
@@ -260,9 +295,13 @@ export function SetupOptions({
       </details>
       <details>
         <summary>
-          Associação dos jogos{" "}
-          <span className="setup-count">
-            {view.organizationPendingGameIds.length} pendente(s)
+          <span>Associação dos jogos</span>{" "}
+          <span
+            className={pendingGames ? "setup-count pending" : "setup-count"}
+          >
+            {pendingGames
+              ? `${pendingGames} pendente${pendingGames > 1 ? "s" : ""}`
+              : "Nenhum pendente"}
           </span>
         </summary>
         <label className="setup-field bb-query-field">
@@ -379,7 +418,9 @@ export function SetupOptions({
       </details>
       {d.groupCount > 1 && (
         <details>
-          <summary>Comparação entre grupos</summary>
+          <summary>
+            <span>Comparação entre grupos</span>
+          </summary>
           <p className="setup-hint">
             Usada para ordenar classificados e escolher vagas extras. Médias
             consideram apenas jogos válidos para a classificação.
@@ -486,40 +527,42 @@ export function SetupOptions({
               </li>
             ))}
           </ol>
-          <button
-            type="button"
-            className="setup-link"
-            disabled={disabled || d.comparison.length === 8}
-            onClick={() =>
-              change((v) => {
-                const next = (
-                  Object.keys(
-                    comparisonLabels,
-                  ) as (keyof typeof comparisonLabels)[]
-                ).find((k) => !v.comparison.includes(k));
-                if (next) v.comparison.push(next);
-              })
-            }
-          >
-            Adicionar critério
-          </button>
-          <button
-            type="button"
-            className="setup-link"
-            disabled={disabled || d.extras.length >= 32}
-            onClick={() =>
-              change((v) => {
-                v.extras.push({ position: v.directPerGroup + 1, count: 1 });
-              })
-            }
-          >
-            Adicionar outra regra de vaga extra
-          </button>
+          <div className="setup-inline-actions">
+            <button
+              type="button"
+              className="setup-link"
+              disabled={disabled || d.comparison.length === 8}
+              onClick={() =>
+                change((v) => {
+                  const next = (
+                    Object.keys(
+                      comparisonLabels,
+                    ) as (keyof typeof comparisonLabels)[]
+                  ).find((k) => !v.comparison.includes(k));
+                  if (next) v.comparison.push(next);
+                })
+              }
+            >
+              Adicionar critério
+            </button>
+            <button
+              type="button"
+              className="setup-link"
+              disabled={disabled || d.extras.length >= 32}
+              onClick={() =>
+                change((v) => {
+                  v.extras.push({ position: v.directPerGroup + 1, count: 1 });
+                })
+              }
+            >
+              Adicionar outra regra de vaga extra
+            </button>
+          </div>
         </details>
       )}
       <details className="setup-rules">
         <summary>
-          Regras de classificação{" "}
+          <span>Regras de classificação</span>{" "}
           <span className={customRules ? "setup-badge custom" : "setup-badge"}>
             {customRules ? "Personalizadas" : "Padrão FIBA"}
           </span>
@@ -637,34 +680,36 @@ export function SetupOptions({
             </li>
           ))}
         </ol>
-        <button
-          type="button"
-          className="setup-link"
-          disabled={disabled || d.rules.tieBreakers.length === 6}
-          onClick={() =>
-            change((v) => {
-              const next = (
-                Object.keys(criteriaLabels) as (keyof typeof criteriaLabels)[]
-              ).find((k) => !v.rules.tieBreakers.includes(k));
-              if (next) v.rules.tieBreakers.push(next);
-            })
-          }
-        >
-          Adicionar desempate
-        </button>
-        <button
-          type="button"
-          className="setup-link"
-          disabled={disabled}
-          onClick={() =>
-            change((v) => {
-              v.rules = createFibaRules(v.turns);
-              v.occurrenceRules = createDefaultDefinition().occurrenceRules;
-            })
-          }
-        >
-          Restaurar regras FIBA
-        </button>
+        <div className="setup-inline-actions">
+          <button
+            type="button"
+            className="setup-link"
+            disabled={disabled || d.rules.tieBreakers.length === 6}
+            onClick={() =>
+              change((v) => {
+                const next = (
+                  Object.keys(criteriaLabels) as (keyof typeof criteriaLabels)[]
+                ).find((k) => !v.rules.tieBreakers.includes(k));
+                if (next) v.rules.tieBreakers.push(next);
+              })
+            }
+          >
+            Adicionar desempate
+          </button>
+          <button
+            type="button"
+            className="setup-link"
+            disabled={disabled}
+            onClick={() =>
+              change((v) => {
+                v.rules = createFibaRules(v.turns);
+                v.occurrenceRules = createDefaultDefinition().occurrenceRules;
+              })
+            }
+          >
+            Restaurar regras FIBA
+          </button>
+        </div>
       </details>
     </div>
   );

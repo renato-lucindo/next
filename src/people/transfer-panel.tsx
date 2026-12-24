@@ -27,9 +27,9 @@ type Props = {
 };
 const needs: Record<NonNullable<TransferPreview["needs"]>, string> = {
   rule_required:
-    "O campeonato ainda não define se permite transferências. Defina em Formato e classificação, nas opções avançadas.",
+    "O campeonato ainda não define se permite transferências. Defina em Formato e classificação, em Transferências de atletas.",
   transfer_forbidden:
-    "O campeonato proíbe transferências. Para mudar, abra Formato e classificação, nas opções avançadas.",
+    "O campeonato proíbe transferências. Para mudar, abra Formato e classificação, em Transferências de atletas.",
   source_changed:
     "O vínculo de origem mudou. Abra a operação pelo vínculo atual do atleta.",
   destination_changed: "A inscrição de destino mudou. Atualize o contexto.",

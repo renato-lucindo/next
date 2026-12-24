@@ -179,6 +179,7 @@ O usuário deve sempre saber **onde está** e **o que está editando**:
 - **Nunca** esconder erros, contexto obrigatório ou ações frequentes em favor de espaço.
 - **Nunca** impor altura fixa que trunque texto dinâmico.
 - Preferir hierarquia por proximidade, tamanho, peso e contraste ao invés de separadores excessivos.
+- Opção recolhida mostra no título o valor em uso; não agrupar opções recolhidas dentro de outra área recolhida.
 
 ---
 

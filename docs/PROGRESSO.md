@@ -2,6 +2,14 @@
 
 Atualizado em 24/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
 
+## Formato e classificação — 24/12/2026
+
+- Pedido: melhorar também esta aba, na linha das demais telas do admin.
+- Fase classificatória e eliminatórias lado a lado a partir de 640px; as fases aparecem em sequência logo abaixo, e **Salvar** fica preso no topo.
+- **Classificação atual** visível direto na aba, em tabela compacta (`src/regulation/setup-standings.tsx`).
+- Saiu o nível **Opções avançadas**: cada opção é uma linha que já mostra o valor em uso.
+- Sem mudança de banco nem de regra. Testes em `tests/competition-setup.spec.ts`.
+
 ## Jogos, súmula, Campeonatos, celular e PDFs — 24/12/2026
 
 - Pedido: as sete melhorias propostas para as outras páginas, na linha de Equipes e elencos, com a lista de jogos toda em azul sem negrito e o número de registro visível na preparação.
