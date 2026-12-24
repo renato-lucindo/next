@@ -2,6 +2,16 @@
 
 Atualizado em 24/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
 
+## Jogos, súmula, Campeonatos, celular e PDFs — 24/12/2026
+
+- Pedido: as sete melhorias propostas para as outras páginas, na linha de Equipes e elencos, com a lista de jogos toda em azul sem negrito e o número de registro visível na preparação.
+- **Topo:** volta, campeonato, categoria e Sair em uma linha; os links públicos ficam em **Ver no site**. Dentro da súmula, a barra mostra o jogo, a situação, **Salvar rascunho** e o menu **…**.
+- **Jogos:** o confronto abre a súmula e o lápis edita o jogo. Data e horário na mesma coluna (ordenar só pelo horário deixou de existir). No celular, cada jogo ocupa duas linhas, com filtros e ordem no menu **…**.
+- **Súmula:** equipes lado a lado na preparação a partir de 800px, com o registro ao lado do nome; lançamento em uma linha no topo e as duas tabelas visíveis em meia tela.
+- **Janela do jogo:** **Salvar e abrir súmula** em um clique; a lista de equipes só abre ao clicar ou digitar.
+- **Campeonatos:** filtros no botão **Filtrar**; categoria e naipe juntos; Divisão só quando existe. **PDFs:** destino e arquivo na mesma linha.
+- Sem mudança de banco nem de regra. Testes em `tests/admin-half-screen.spec.ts`.
+
 ## Reforma de Equipes e elencos — 24/12/2026
 
 - Pedido: menos botões, menos cliques e uso com a tela dividida ao meio (foto da súmula ao lado). De 640px em diante, equipes e elenco ficam lado a lado, com densidade de computador quando há mouse. As abas do campeonato seguem a mesma densidade.

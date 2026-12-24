@@ -158,7 +158,6 @@ export function FinalizeSheetPanel(p: SheetPublicationProps) {
         </label>
       )}
       <div className="competition-actions sheet-save-commands">
-        {p.draftAction}
         <button
           className="primary"
           disabled={

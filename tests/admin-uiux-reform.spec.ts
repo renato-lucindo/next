@@ -9,7 +9,8 @@ test("Jogos ordena no servidor, carrega ao rolar e preserva contexto na edição
   page,
 }, info) => {
   if (info.project.name === "desktop")
-    await page.setViewportSize({ width: 1920, height: 945 });
+    // Short window: the second batch must wait for the scroll.
+    await page.setViewportSize({ width: 1920, height: 600 });
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const f = await gamesFixture(page),
@@ -50,7 +51,6 @@ test("Jogos ordena no servidor, carrega ao rolar e preserva contexto na edição
       failNextBatch &&
       new URL(route.request().url()).searchParams.get("offset") === "20"
     ) {
-      failNextBatch = false;
       return route.fulfill({
         status: 503,
         json: {
@@ -68,12 +68,21 @@ test("Jogos ordena no servidor, carrega ao rolar e preserva contexto na edição
   await page
     .getByRole("searchbox", { name: "Buscar jogo", exact: true })
     .fill("Local");
-  await expect(
-    table.getByRole("columnheader", { name: /Data/ }),
-  ).toHaveAttribute("aria-sort", "ascending");
-  await table
-    .getByRole("button", { name: "Ordenar por Nº", exact: true })
-    .click();
+  // The phone has no column headers: filters and order live in the menu.
+  const phone = info.project.name === "mobile";
+  const order = page.getByRole("combobox", { name: "Ordenar por" });
+  if (phone) {
+    await chooseAction(page, "Filtrar e ordenar");
+    await expect(order).toHaveValue("date-asc");
+    await order.selectOption("number-asc");
+  } else {
+    await expect(
+      table.getByRole("columnheader", { name: /Data/ }),
+    ).toHaveAttribute("aria-sort", "ascending");
+    await table
+      .getByRole("button", { name: "Ordenar por Nº", exact: true })
+      .click();
+  }
   const rows = table.locator("tbody tr");
   await expect(rows).toHaveCount(20);
   await expect(rows.first().locator("td").first()).toHaveText("1");
@@ -84,18 +93,21 @@ test("Jogos ordena no servidor, carrega ao rolar e preserva contexto na edição
   await expect(table.getByRole("columnheader", { name: "Placar" })).toHaveCount(
     0,
   );
-  await expect(rows.first()).toContainText("Resultado registrado");
-  await expect(rows.nth(1).locator(".game-list-score")).toHaveText("—");
+  await expect(rows.first()).toContainText("Encerrado");
+  await expect(rows.nth(1).locator(".game-list-score")).toHaveText("×");
   const list = page.getByRole("region", { name: "Tabela de jogos" });
-  if (info.project.name === "desktop")
-    expect((await list.boundingBox())!.height).toBeGreaterThan(650);
   await list.evaluate((region) => {
     region.scrollTop = region.scrollHeight;
   });
   await expect(list.getByRole("alert")).toHaveText("Falha ao carregar o lote.");
   await expect(rows).toHaveCount(20);
+  failNextBatch = false;
   await list.getByRole("button", { name: "Tentar novamente" }).click();
   await expect(rows).toHaveCount(35);
+  if (info.project.name === "desktop") {
+    await page.setViewportSize({ width: 1920, height: 945 });
+    expect((await list.boundingBox())!.height).toBeGreaterThan(650);
+  }
   await expect(rows.first().locator("td").first()).toHaveText("1");
   await expect(rows.last().locator("td").first()).toHaveText("35");
   if (info.project.name === "desktop") {
@@ -142,9 +154,11 @@ test("Jogos ordena no servidor, carrega ao rolar e preserva contexto na edição
     .getByRole("button", { name: "Lista de jogos", exact: true })
     .click();
   await expect(sheet).toBeFocused();
-  await table
-    .getByRole("button", { name: "Ordenar por Nº", exact: true })
-    .click();
+  if (phone) await order.selectOption("number-desc");
+  else
+    await table
+      .getByRole("button", { name: "Ordenar por Nº", exact: true })
+      .click();
   await expect(rows.first().locator("td").first()).toHaveText("35");
   const team = page.getByRole("combobox", { name: "Equipe", exact: true });
   const state = page.getByRole("combobox", { name: "Situação", exact: true });
@@ -278,7 +292,7 @@ test("Adicionar campeonato mantém categoria proporcional em desktop e reflow no
 
 test("Ordenar mantém as linhas e a ordem anterior enquanto atualiza ou se falhar", async ({
   page,
-}) => {
+}, info) => {
   const f = await gamesFixture(page),
     home = f.registrations.get(tid(5))!,
     away = f.registrations.get(tid(6))!;
@@ -324,18 +338,28 @@ test("Ordenar mantém as linhas e a ordem anterior enquanto atualiza ou se falha
       });
     } else await r.fallback();
   });
-  await table
-    .getByRole("button", { name: "Ordenar por Nº", exact: true })
-    .click();
+  const phone = info.project.name === "mobile";
+  const expectOrder = async (column: RegExp) => {
+    if (!phone) await expect(table.locator("th[aria-sort]")).toHaveText(column);
+  };
+  if (phone) {
+    await chooseAction(page, "Filtrar e ordenar");
+    await page
+      .getByRole("combobox", { name: "Ordenar por" })
+      .selectOption("number-asc");
+  } else
+    await table
+      .getByRole("button", { name: "Ordenar por Nº", exact: true })
+      .click();
   await expect(
     page.getByRole("status").filter({ hasText: "Atualizando jogos" }),
   ).toBeVisible();
   await expect(table.locator("tbody tr")).toHaveCount(1);
-  await expect(table.locator("th[aria-sort]")).toHaveText(/Data/);
+  await expectOrder(/Data/);
   release();
   await expect(page.getByRole("alert")).toContainText("Busca indisponivel.");
   await expect(table.locator("tbody tr")).toHaveCount(1);
-  await expect(table.locator("th[aria-sort]")).toHaveText(/Data/);
+  await expectOrder(/Data/);
   await expect(
     page.getByText("Nenhum jogo encontrado neste campeonato.", { exact: true }),
   ).toHaveCount(0);
@@ -344,7 +368,7 @@ test("Ordenar mantém as linhas e a ordem anterior enquanto atualiza ou se falha
     .getByRole("button", { name: "Tentar novamente", exact: true })
     .click();
   await expect(table.locator("tbody tr")).toHaveCount(1);
-  await expect(table.locator("th[aria-sort]")).toHaveText(/Nº/);
+  await expectOrder(/Nº/);
 });
 
 test("Painel preserva edicao cancelada e so troca apos descarte confirmado", async ({

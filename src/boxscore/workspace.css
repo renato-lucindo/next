@@ -72,3 +72,97 @@
 .pdf-publication fieldset {
   min-width: 0;
 }
+
+/* Destino e arquivo na mesma linha, com um só botão principal. */
+.pdf-workspace > .competition-title {
+  flex-direction: row;
+  margin-bottom: 0.5rem;
+}
+.pdf-workspace > .competition-title h3 {
+  margin: 0;
+}
+.pdf-send {
+  position: relative;
+  padding-inline-end: 11rem;
+}
+.pdf-send fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.pdf-send legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.pdf-send fieldset > label {
+  margin-block: 0;
+}
+.pdf-send summary {
+  color: var(--bb-blue);
+}
+.competition-workspace .pdf-choose {
+  position: absolute;
+  inset-block-start: 1.875rem;
+  inset-inline-end: 0;
+  display: inline-grid;
+  place-items: center;
+  width: 10rem;
+  min-height: 2.75rem;
+  margin: 0;
+  border-radius: var(--bb-radius);
+  background: var(--bb-blue);
+  color: var(--bb-surface);
+  cursor: pointer;
+}
+.pdf-choose:hover {
+  background: var(--bb-blue-hover);
+}
+.pdf-choose:has(:disabled) {
+  opacity: 0.65;
+  cursor: default;
+}
+.pdf-choose:focus-within {
+  outline: 0.125rem solid var(--bb-blue);
+  outline-offset: 0.125rem;
+}
+.competition-workspace .pdf-choose input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  min-height: 100%;
+  opacity: 0;
+  cursor: inherit;
+}
+.pdf-help {
+  margin: 0 0 0.5rem;
+  color: var(--bb-muted);
+  font-size: 0.875rem;
+}
+@media (min-width: 640px) and (pointer: fine) {
+  .pdf-send summary {
+    min-height: 2rem;
+    padding: 0.25rem 0;
+    font-size: 0.875rem;
+  }
+  .competition-workspace .pdf-send label {
+    font-size: 0.875rem;
+  }
+  .competition-workspace .pdf-choose {
+    inset-block-start: 1.6875rem;
+    min-height: 2.25rem;
+  }
+}
+@media (max-width: 639px) {
+  .pdf-send {
+    display: grid;
+    padding: 0;
+  }
+  .competition-workspace .pdf-choose {
+    position: relative;
+    inset: auto;
+    width: 100%;
+  }
+}

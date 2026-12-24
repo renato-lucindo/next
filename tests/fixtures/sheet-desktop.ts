@@ -228,9 +228,7 @@ export async function openDesktopSheet(page: Page) {
   await page
     .getByRole("button", { name: "Editar jogo Lobos × Lobos B", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Preparar súmula", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Abrir súmula", exact: true }).click();
 }
 export async function chooseFive(page: Page) {
   for (const s of ["A", "B"]) {

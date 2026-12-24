@@ -351,9 +351,8 @@ export function GameOccurrencePanel(props: Props) {
         <p>
           Registre adiamento, interrupção, cancelamento
           {props.walkoverElsewhere ? "" : ", W.O."} ou decisão administrativa e
-          confira o efeito na classificação. A decisão preserva agenda, súmula e
-          fontes. Adiamento e interrupção permitem continuar o trabalho
-          existente.
+          confira o efeito na classificação. Agenda, súmula e fontes são
+          preservadas.
         </p>
         {error && (
           <p role="alert" tabIndex={-1} ref={alert} className="access-error">

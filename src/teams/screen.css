@@ -26,28 +26,6 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.competition-tabs {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  border-bottom: 1px solid #9caac0;
-  padding-bottom: 0.75rem;
-  margin: 1.5rem 0;
-}
-.competition-tabs > :is(a, button) {
-  min-width: 0;
-  max-width: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.competition-tabs button[aria-current="page"] {
-  background: #075fca;
-  color: #fff;
-}
-.competition-destination {
-  margin: 1.25rem 0;
-  max-width: 42.5rem;
-}
 
 /* Teams beside the roster from 640px: half a screen, next to the scoresheet
    photo, keeps both visible (requested on 24/12/2026). */

@@ -140,8 +140,8 @@ export function GameVisibilityPanel(p: {
           </p>
           <p className="game-muted">
             {state.visibility === "draft"
-              ? "O jogo está oculto: não aparece no catálogo público nem entra nos cálculos. Súmula e resultados continuam salvos."
-              : "Mover para rascunho oculta o jogo do catálogo público e dos cálculos, sem apagar súmula nem resultados."}
+              ? "Oculto do site e dos cálculos. A súmula e o resultado continuam salvos."
+              : "O rascunho oculta o jogo do site e dos cálculos, sem apagar a súmula nem o resultado."}
           </p>
           <div className="game-visibility-action">
             <label>

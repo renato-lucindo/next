@@ -3,6 +3,7 @@ import { SearchInput } from "../ui-system/query-controls";
 import { GameFormatAssignment } from "./format-assignment";
 import { GameVisibilityPanel } from "./visibility-panel";
 import { flexibleCompetitionEnabled } from "../competition/features";
+import { ActionMenu, type MenuAction } from "../ui-system/action-menu";
 import type { GameListFilters, GameOrder } from "./contract";
 import { useEffect, useId, useRef, useState } from "react";
 import { api, ApiFailure, isSessionFailure } from "../competition/api";
@@ -83,6 +84,27 @@ const document = (s: GameSnapshot) =>
     round: s.round ?? null,
     knockoutStage: s.knockoutStage ?? null,
   });
+const listColumns = [
+  ["number", "Nº"],
+  ["matchup", "Confronto"],
+  ["date", "Data"],
+  ["venue", "Local"],
+  ["state", "Situação"],
+] as const;
+const narrowScreen = "(max-width: 639px)";
+/** Phones keep only the search visible; the other filters open from the menu. */
+function useNarrowScreen() {
+  const [narrow, setNarrow] = useState(
+    () => window.matchMedia(narrowScreen).matches,
+  );
+  useEffect(() => {
+    const media = window.matchMedia(narrowScreen);
+    const update = () => setNarrow(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  return narrow;
+}
 const initialOrder: GameOrder = { column: "date", direction: "asc" };
 type EditorTab = "game" | "officials" | "status";
 const editorTabs: { id: EditorTab; label: string }[] = [
@@ -105,6 +127,8 @@ export function GamesWorkspace(props: Props) {
   const flexible = flexibleCompetitionEnabled(),
     formatAction = useRef<() => Promise<string>>(async () => "");
   const [formatDirty, setFormatDirty] = useState(false);
+  const narrow = useNarrowScreen(),
+    [filtersOpen, setFiltersOpen] = useState(false);
   const [editAccess, setEditAccess] = useState<GameEditAccess | null>(null);
   const listPosition = useRef({ y: 0, top: 0, left: 0, id: "" }),
     listScroll = useRef<HTMLDivElement>(null),
@@ -153,7 +177,7 @@ export function GamesWorkspace(props: Props) {
     [tab, setTab] = useState<EditorTab>("game"),
     [statusVisited, setStatusVisited] = useState(false),
     [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const saveAction = useRef<"save" | "next">("save");
+  const saveAction = useRef<"save" | "next" | "sheet">("save");
   const pending = useRef<SaveGameEditor | null>(null),
     knownAck = useRef<{ id: string; version: number } | null>(null),
     sheetGuard = useRef<() => boolean>(() => true),
@@ -466,7 +490,7 @@ export function GamesWorkspace(props: Props) {
       setBusy(false);
     }
   }
-  async function save(action: "save" | "next" = "save") {
+  async function save(action: "save" | "next" | "sheet" = "save") {
     if (!editor || busy || conflict) return;
     if (
       !pending.current &&
@@ -567,6 +591,11 @@ export function GamesWorkspace(props: Props) {
       setSaveWarning(!!organizationWarning);
       accept(snapshot);
       if (intent === "next") beginNew(snapshot.game);
+      // A format warning needs to be read in this window first.
+      if (intent === "sheet" && !organizationWarning) {
+        setWalkover(false);
+        setSheetVisible(true);
+      }
       setStatus(
         organizationWarning ||
           (intent === "next"
@@ -645,6 +674,7 @@ export function GamesWorkspace(props: Props) {
     if (next === "status") setStatusVisited(true);
     setTab(next);
   }
+  const needsSave = !operatorReadOnly && (!savedGame || dirty || formatDirty);
   const showDialog = !!editor && !auxiliary && !sheetVisible;
   const feedback = (
     <>
@@ -745,6 +775,31 @@ export function GamesWorkspace(props: Props) {
     setFilters((current) => ({ ...current, ...next }));
     setOffset(0);
   }
+  const filtered = Boolean(
+    searchInput.trim() || filters.teamId || filters.state || filters.date,
+  );
+  function sortList(column: GameOrder["column"], direction?: "asc" | "desc") {
+    setOrder({
+      column,
+      direction:
+        direction ??
+        (order.column === column && order.direction === "asc" ? "desc" : "asc"),
+    });
+    setOffset(0);
+  }
+  const listActions: MenuAction[] = [];
+  if (narrow && !editor)
+    listActions.push({
+      label: filtersOpen ? "Ocultar filtros" : "Filtrar e ordenar",
+      onSelect: () => setFiltersOpen((value) => !value),
+    });
+  if (isAdmin && props.onImportPdfs)
+    listActions.push({
+      label: "Importar PDFs",
+      onSelect: () => {
+        if (mayLeave()) props.onImportPdfs?.();
+      },
+    });
   const listRetry = listError && (
     <div className="game-list-error">
       <p role="alert">{listError}</p>
@@ -775,7 +830,7 @@ export function GamesWorkspace(props: Props) {
           </h3>
           {!editor && (
             <div
-              className="game-list-filters"
+              className={`game-list-filters${filtersOpen ? " is-open" : ""}`}
               role="group"
               aria-label="Filtros dos jogos"
             >
@@ -819,7 +874,7 @@ export function GamesWorkspace(props: Props) {
                   }}
                 >
                   <option value="">Todas as situações</option>
-                  <option value="finished">Resultado registrado</option>
+                  <option value="finished">Encerrado</option>
                   <option value="scheduled">Sem resultado</option>
                 </select>
               </label>
@@ -837,37 +892,44 @@ export function GamesWorkspace(props: Props) {
                   }}
                 />
               </label>
+              {narrow && (
+                <label className="bb-query-field">
+                  <span className="bb-query-label">Ordenar por</span>
+                  <select
+                    value={`${order.column}-${order.direction}`}
+                    onChange={(e) => {
+                      const [column, direction] = e.target.value.split("-");
+                      sortList(
+                        column as GameOrder["column"],
+                        direction as GameOrder["direction"],
+                      );
+                    }}
+                  >
+                    {listColumns.flatMap(([column, label]) => [
+                      <option key={column} value={`${column}-asc`}>
+                        Ordem: {label} ↑
+                      </option>,
+                      <option key={`${column}-desc`} value={`${column}-desc`}>
+                        Ordem: {label} ↓
+                      </option>,
+                    ])}
+                  </select>
+                </label>
+              )}
             </div>
           )}
-          {!editor &&
-            Boolean(
-              searchInput.trim() ||
-              filters.teamId ||
-              filters.state ||
-              filters.date,
-            ) && (
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => {
-                  setSearchInput("");
-                  setQuery("");
-                  changeListFilters({ teamId: null, state: null, date: null });
-                }}
-              >
-                Limpar filtros
-              </button>
-            )}
-
-          {isAdmin && props.onImportPdfs && (
+          {!editor && filtered && (
             <button
+              type="button"
               className="secondary"
-              disabled={busy}
+              aria-label="Limpar filtros"
               onClick={() => {
-                if (mayLeave()) props.onImportPdfs?.();
+                setSearchInput("");
+                setQuery("");
+                changeListFilters({ teamId: null, state: null, date: null });
               }}
             >
-              Importar PDFs
+              Limpar
             </button>
           )}
           <button
@@ -881,6 +943,13 @@ export function GamesWorkspace(props: Props) {
           >
             <Icon name="plus" /> Novo jogo
           </button>
+          {listActions.length > 0 && (
+            <ActionMenu
+              label="Mais ações dos jogos"
+              disabled={busy}
+              actions={listActions}
+            />
+          )}
           {!editor && loading && list.items.length > 0 && (
             <span className="game-list-updating" role="status">
               Atualizando jogos…
@@ -948,7 +1017,11 @@ export function GamesWorkspace(props: Props) {
         />
       ) : editor ? (
         <AdminDialog
-          title={editor.version ? "Editar jogo" : "Novo jogo"}
+          title={
+            editor.version
+              ? ["Editar jogo", savedGame?.number].filter(Boolean).join(" ")
+              : "Novo jogo"
+          }
           open={props.enabled}
           busy={busy}
           onClose={closeEditor}
@@ -980,17 +1053,25 @@ export function GamesWorkspace(props: Props) {
                     Salvar e adicionar outro
                   </button>
                 )}
-                {savedGame && (
+                {!uncertain && (
                   <button
                     className="secondary"
-                    disabled={busy || uncertain || conflict || dirty}
+                    disabled={busy || conflict || decisionLocked}
                     onClick={() => {
                       if (!occurrenceGuard.current()) return;
+                      if (needsSave) {
+                        void save("sheet");
+                        return;
+                      }
                       setWalkover(false);
                       setSheetVisible(true);
                     }}
                   >
-                    {operatorReadOnly ? "Ver súmula" : "Preparar súmula"}
+                    {operatorReadOnly
+                      ? "Ver súmula"
+                      : needsSave
+                        ? "Salvar e abrir súmula"
+                        : "Abrir súmula"}
                   </button>
                 )}
                 <button
@@ -1031,11 +1112,9 @@ export function GamesWorkspace(props: Props) {
             </p>
           )}
           <div className="teams-inline">
-            <p className="game-context">
-              {props.contextLabel ??
-                "Campeonato · " +
-                  (props.gender === "feminino" ? "Feminino" : "Masculino")}
-            </p>
+            {props.contextLabel && (
+              <p className="game-context">{props.contextLabel}</p>
+            )}
             <div
               className="game-tabs"
               role="tablist"
@@ -1111,7 +1190,7 @@ export function GamesWorkspace(props: Props) {
                 <p className="game-callout">
                   Jogo encerrado: o confronto e a agenda ficam fixos. Atualize
                   os horários reais e os oficiais. Para corrigir a súmula, abra
-                  Preparar súmula e use Salvar e republicar.
+                  Abrir súmula e use Salvar e republicar.
                 </p>
               )}
               <fieldset
@@ -1303,8 +1382,9 @@ export function GamesWorkspace(props: Props) {
                     onSessionLost={props.onSessionLost}
                   />
                   <label>
-                    Número do jogo
+                    Nº
                     <input
+                      aria-label="Número do jogo"
                       name="gameNumber"
                       autoComplete="off"
                       maxLength={40}
@@ -1440,7 +1520,8 @@ export function GamesWorkspace(props: Props) {
                 <legend>Rodada e fase</legend>
                 <GamePicker
                   kind="round"
-                  label="Rodada (opcional)"
+                  label="Rodada"
+                  accessibleLabel="Rodada (opcional)"
                   value={editor.roundText}
                   disputeId={props.disputeId}
                   disabled={
@@ -1582,11 +1663,8 @@ export function GamesWorkspace(props: Props) {
                 hidden={tab !== "status"}
               >
                 <p className="game-tab-intro">
-                  Publicação e decisões são gravadas pelos botões de cada seção,
-                  sem usar Salvar jogo.{" "}
-                  {flexible
-                    ? "Finalize a súmula ou conclua a importação para atualizar o resultado automaticamente."
-                    : "Salvar o jogo não publica o resultado."}
+                  Cada seção grava pelo próprio botão, sem Salvar jogo.
+                  {!flexible && " Salvar o jogo não publica o resultado."}
                 </p>
                 {(dirty || uncertain || conflict) && (
                   <p className="game-callout" role="status">
@@ -1618,9 +1696,8 @@ export function GamesWorkspace(props: Props) {
                 >
                   <h4 id={`${tabsId}-walkover`}>W.O.</h4>
                   <p>
-                    Escolha a equipe ausente, confira os relacionados da equipe
-                    presente e publique em uma única tela. Também é por lá que
-                    um W.O. já registrado é desfeito.
+                    Escolha a equipe ausente e publique. Um W.O. já registrado é
+                    desfeito na mesma tela.
                   </p>
                   <button
                     type="button"
@@ -1675,24 +1752,16 @@ export function GamesWorkspace(props: Props) {
             aria-busy={loading}
             tabIndex={0}
           >
-            <table className="admin-data-table">
+            <table className="admin-data-table" role="table">
               <caption className="admin-visually-hidden">
                 Jogos do campeonato
               </caption>
-              <thead>
-                <tr>
-                  {(
-                    [
-                      ["number", "Nº"],
-                      ["matchup", "Confronto"],
-                      ["date", "Data"],
-                      ["time", "Horário"],
-                      ["venue", "Local"],
-                      ["state", "Situação"],
-                    ] as const
-                  ).map(([column, label]) => (
+              <thead role="rowgroup">
+                <tr role="row">
+                  {listColumns.map(([column, label]) => (
                     <th
                       key={column}
+                      role="columnheader"
                       scope="col"
                       className={column === "number" ? "numeric" : undefined}
                       aria-sort={
@@ -1707,17 +1776,7 @@ export function GamesWorkspace(props: Props) {
                         type="button"
                         className="admin-sort"
                         aria-label={`Ordenar por ${label}`}
-                        onClick={() => {
-                          setOrder({
-                            column,
-                            direction:
-                              order.column === column &&
-                              order.direction === "asc"
-                                ? "desc"
-                                : "asc",
-                          });
-                          setOffset(0);
-                        }}
+                        onClick={() => sortList(column)}
                       >
                         {label}
                         {list.order.column === column && (
@@ -1728,79 +1787,102 @@ export function GamesWorkspace(props: Props) {
                       </button>
                     </th>
                   ))}
-                  <th scope="col" className="game-list-operations">
-                    Operações
+                  <th
+                    role="columnheader"
+                    scope="col"
+                    className="game-list-operations"
+                  >
+                    <span className="admin-visually-hidden">Editar</span>
                   </th>
                 </tr>
               </thead>
-              <tbody>
-                {list.items.map((g) => (
-                  <tr key={g.id}>
-                    <td className="numeric nowrap">{g.number ?? "—"}</td>
-                    <td>
-                      <div className="game-list-matchup">
-                        <span>{g.home.name}</span>
-                        <strong className="game-list-score">
-                          {g.score ? `${g.score.home} × ${g.score.away}` : "—"}
-                        </strong>
-                        <span>{g.away.name}</span>
-                      </div>
-                    </td>
-                    <td className="nowrap">
-                      {g.date
-                        ? g.date.split("-").reverse().join("/")
-                        : "Data a definir"}
-                    </td>
-                    <td className="nowrap">{g.time ?? "A definir"}</td>
-                    <td>{g.venue ?? "A definir"}</td>
-                    <td>
-                      <span
-                        className={`game-list-state${g.state === "finished" || g.decision ? " is-finished" : g.draft ? " is-draft" : ""}`}
+              <tbody role="rowgroup">
+                {list.items.map((g) => {
+                  const score = g.score
+                    ? `${g.score.home} × ${g.score.away}`
+                    : null;
+                  return (
+                    <tr key={g.id} role="row">
+                      <td role="cell" className="game-list-number numeric">
+                        {g.number ?? "—"}
+                      </td>
+                      <td role="cell" className="game-list-matchup">
+                        <button
+                          type="button"
+                          className="game-list-open"
+                          id={`open-sheet-${g.id}`}
+                          aria-label={`Súmula de ${g.home.name} × ${g.away.name}${score ? `, placar ${score}` : ""}`}
+                          title="Abrir a súmula"
+                          disabled={busy}
+                          onClick={() => void load(g.id, true)}
+                        >
+                          {g.home.name}{" "}
+                          <span className="game-list-score">
+                            {score ?? "×"}
+                          </span>{" "}
+                          {g.away.name}
+                        </button>
+                      </td>
+                      <td role="cell" className="game-list-date">
+                        {g.date ? (
+                          <time
+                            dateTime={g.date + (g.time ? `T${g.time}` : "")}
+                            title={g.date.split("-").reverse().join("/")}
+                          >
+                            {g.date.split("-").slice(1).reverse().join("/")}
+                            {g.time && ` · ${g.time}`}
+                          </time>
+                        ) : (
+                          "A definir"
+                        )}
+                      </td>
+                      <td
+                        role="cell"
+                        className="game-list-venue"
+                        title={g.venue ?? undefined}
                       >
-                        <Icon
-                          name={
-                            g.state === "finished" || g.decision
-                              ? "check"
-                              : g.draft
-                                ? "edit"
-                                : "clock"
-                          }
-                        />
-                        {g.decision === "wo"
-                          ? "W.O."
-                          : g.decision === "award"
-                            ? "Decisão"
-                            : g.state === "finished"
-                              ? "Resultado registrado"
-                              : g.draft
-                                ? "Rascunho"
-                                : "Sem resultado"}
-                      </span>
-                    </td>
-                    <td className="game-list-operations">
-                      <button
-                        type="button"
-                        className="secondary game-list-action game-list-edit"
-                        id={`open-game-${g.id}`}
-                        aria-label={`Editar jogo ${g.home.name} × ${g.away.name}`}
-                        disabled={busy}
-                        onClick={() => void load(g.id)}
-                      >
-                        <Icon name="edit" /> Editar jogo
-                      </button>
-                      <button
-                        type="button"
-                        className="secondary game-list-action"
-                        id={`open-sheet-${g.id}`}
-                        aria-label={`Súmula de ${g.home.name} × ${g.away.name}`}
-                        disabled={busy}
-                        onClick={() => void load(g.id, true)}
-                      >
-                        <Icon name="file" /> Súmula
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                        {g.venue ?? "A definir"}
+                      </td>
+                      <td role="cell" className="game-list-status">
+                        <span
+                          className={`game-list-state${g.state === "finished" || g.decision ? " is-finished" : g.draft ? " is-draft" : ""}`}
+                        >
+                          <Icon
+                            name={
+                              g.state === "finished" || g.decision
+                                ? "check"
+                                : g.draft
+                                  ? "edit"
+                                  : "clock"
+                            }
+                          />
+                          {g.decision === "wo"
+                            ? "W.O."
+                            : g.decision === "award"
+                              ? "Decisão"
+                              : g.state === "finished"
+                                ? "Encerrado"
+                                : g.draft
+                                  ? "Rascunho"
+                                  : "Sem resultado"}
+                        </span>
+                      </td>
+                      <td role="cell" className="game-list-operations">
+                        <button
+                          type="button"
+                          className="game-list-edit"
+                          id={`open-game-${g.id}`}
+                          aria-label={`Editar jogo ${g.home.name} × ${g.away.name}`}
+                          title="Editar jogo"
+                          disabled={busy}
+                          onClick={() => void load(g.id)}
+                        >
+                          <Icon name="edit" />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
             {loading && list.items.length === 0 && (

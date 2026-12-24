@@ -522,20 +522,76 @@
   }
 }
 
+/* Lista de jogos: uma linha de ferramentas e linhas curtas, para caber na
+   metade da tela ao lado da foto da súmula. */
+.games-workspace > .competition-title {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0 0 0.5rem;
+}
+.game-list-filters {
+  display: flex;
+  flex: 1 1 0;
+  gap: 0.375rem;
+  min-width: 0;
+}
+.competition-workspace .game-list-filters > label {
+  display: block;
+  flex: 1 1 0;
+}
+.competition-workspace .game-list-filters > label:first-child {
+  flex-grow: 1.3;
+}
+.competition-workspace
+  .games-workspace
+  > .competition-title
+  :is(input, select, button):not([role="menuitem"]) {
+  width: 100%;
+  min-height: 2.125rem;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+}
+.competition-workspace
+  .games-workspace
+  > .competition-title
+  button:not([role="menuitem"]) {
+  flex: none;
+  width: auto;
+  white-space: nowrap;
+}
+.game-list-add,
+.game-list-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.game-list-add svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+.game-list-updating {
+  position: absolute;
+  inset-inline-end: 0.75rem;
+  color: var(--bb-muted);
+  font-size: 0.75rem;
+}
+.game-list-error p {
+  margin-block: 0 0.375rem;
+}
+.games-workspace > .game-list-error {
+  margin-block-end: 0.5rem;
+}
 .games-workspace .game-list-scroll {
-  max-block-size: max(14rem, calc(100dvh - 15rem));
+  position: relative;
+  max-block-size: max(14rem, calc(100dvh - 9.5rem));
   overflow: auto;
   border: 1px solid var(--bb-line);
   border-radius: var(--bb-radius);
 }
-@media (max-width: 1000px) {
-  .games-workspace .game-list-scroll {
-    max-block-size: max(12rem, calc(100dvh - 20rem));
-  }
-}
 .game-list-scroll .admin-data-table {
   width: 100%;
-  min-width: 50rem;
 }
 .game-list-scroll th {
   position: sticky;
@@ -543,28 +599,49 @@
   z-index: 1;
   background: var(--bb-background);
 }
-.game-list-scroll :is(th, td) {
-  padding: 0.375rem 0.625rem;
+.competition-workspace .game-list-scroll :is(th, td) {
+  padding: 0.1875rem 0.5rem;
+  white-space: nowrap;
 }
-.game-list-matchup {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.5rem;
+.competition-workspace .game-list-scroll th .admin-sort {
+  min-height: 1.75rem;
+  padding: 0;
 }
-.game-list-matchup > span {
-  max-inline-size: 28ch;
-  overflow-wrap: break-word;
+.competition-workspace .game-list-scroll td.game-list-matchup {
+  width: 50%;
+  max-width: none;
+  white-space: normal;
+}
+/* Names and score share one colour and weight (requested on 24/12/2026). */
+.competition-workspace .game-list-scroll button.game-list-open {
+  min-height: 1.625rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bb-blue);
+  font-size: inherit;
+  font-weight: 400;
+  line-height: 1.3;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.competition-workspace .game-list-scroll button.game-list-open:hover {
+  text-decoration: underline;
 }
 .game-list-score {
+  margin-inline: 0.25rem;
   white-space: nowrap;
+}
+.game-list-scroll :is(.game-list-score, .game-list-date) {
   font-variant-numeric: tabular-nums;
 }
-.game-list-state,
-.game-list-action,
-.game-list-add {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
+.game-list-scroll td.game-list-venue {
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:is(.game-list-state, .game-list-open, .game-list-edit) {
+  vertical-align: middle;
 }
 .game-list-state {
   color: var(--bb-muted);
@@ -575,87 +652,230 @@
 .game-list-state.is-draft {
   color: var(--bb-blue);
 }
-.game-list-state svg,
-.game-list-action svg,
-.game-list-add svg {
+.game-list-state svg {
   flex: none;
 }
 .game-list-operations {
   width: 1%;
-  white-space: nowrap;
 }
-.game-list-scroll th.game-list-operations {
-  text-align: center;
+.competition-workspace .game-list-scroll button.game-list-edit {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  min-height: 1.625rem;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--bb-blue);
 }
-.game-list-action + .game-list-action {
-  margin-inline-start: 0.25rem;
+.competition-workspace .game-list-scroll button.game-list-edit:hover {
+  background: var(--bb-blue-soft);
+}
+.game-list-edit svg {
+  width: 1rem;
+  height: 1rem;
 }
 .game-list-scroll > :is(p, .game-list-error) {
   margin: 0;
   padding: 0.5rem 0.625rem;
 }
 .game-list-next {
-  min-width: 50rem;
   height: 1px;
 }
-.games-workspace .competition-title {
-  align-items: end;
-  flex-direction: row;
-}
-/* Ações na mesma linha dos filtros acompanham a referência de 44px das consultas. */
-.games-workspace > .competition-title > button {
-  box-sizing: border-box;
-  min-height: 2.75rem;
-  font-size: 1rem;
-  padding-block: 0.375rem;
-}
-.game-list-filters {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  flex: 0 0 min(100%, 50.25rem);
-  align-items: end;
-  gap: 0.5rem 0.75rem;
-}
-.games-workspace .game-list-filters label {
-  display: grid;
-  gap: 0.25rem;
-  margin: 0;
-  min-width: 0;
-}
-.game-list-filters :is(input, select) {
-  width: 100%;
-  min-width: 0;
-}
-.game-list-updating {
-  align-self: center;
-  color: var(--bb-muted);
-}
-.game-list-error p {
-  margin-block: 0 0.375rem;
-}
-.games-workspace > .game-list-error {
-  margin-block-end: 0.5rem;
-}
-@media (max-width: 639px) {
-  .game-list-filters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (max-width: 799px) {
+  .game-list-scroll td.game-list-venue {
+    max-width: 8rem;
   }
 }
-.games-workspace > .competition-title button.primary {
-  background: var(--bb-blue);
-  border-color: var(--bb-blue);
-  color: var(--bb-surface);
+@media (max-width: 639px), (pointer: coarse) {
+  .competition-workspace
+    .games-workspace
+    > .competition-title
+    :is(input, select, button):not([role="menuitem"]),
+  .competition-workspace
+    .game-list-scroll
+    :is(button.game-list-open, button.game-list-edit, .admin-sort) {
+    min-height: 2.75rem;
+  }
+  .competition-workspace .game-list-scroll button.game-list-edit {
+    width: 2.75rem;
+  }
 }
-.games-workspace > .competition-title button.secondary {
-  background: var(--bb-surface);
-  color: var(--bb-text);
-  border-color: var(--bb-control-line);
+/* Phones: each game in two lines, with the filters behind the menu. */
+@media (max-width: 639px) {
+  .games-workspace > .competition-title {
+    align-items: flex-start;
+  }
+  .game-list-filters {
+    flex-wrap: wrap;
+  }
+  .competition-workspace .game-list-filters > label {
+    flex: 1 1 100%;
+  }
+  .competition-workspace
+    .game-list-filters:not(.is-open)
+    > label:nth-child(n + 2) {
+    display: none;
+  }
+  .game-list-scroll :is(.admin-data-table, tbody) {
+    display: block;
+  }
+  .game-list-scroll thead,
+  .game-list-scroll .admin-data-table:not(:has(tbody > tr)) {
+    display: none;
+  }
+  .game-list-scroll tbody > tr {
+    display: grid;
+    grid-template-columns: 2.25rem auto minmax(0, 1fr) auto 2.75rem;
+    align-items: center;
+    padding-block: 0.125rem;
+    border-bottom: 1px solid var(--bb-line);
+  }
+  .competition-workspace .game-list-scroll td {
+    width: auto;
+    padding: 0 0.25rem;
+    border: 0;
+  }
+  .game-list-scroll td.game-list-number {
+    grid-row: 1 / 3;
+  }
+  .competition-workspace .game-list-scroll td.game-list-matchup {
+    grid-column: 2 / 5;
+    width: auto;
+  }
+  .competition-workspace .game-list-scroll button.game-list-open {
+    width: 100%;
+    min-height: 2.75rem;
+  }
+  .game-list-scroll
+    :is(td.game-list-date, td.game-list-venue, td.game-list-status) {
+    grid-row: 2;
+    padding-block-end: 0.375rem;
+    color: var(--bb-muted);
+    font-size: 0.8125rem;
+  }
+  .game-list-scroll td.game-list-date {
+    grid-column: 2;
+  }
+  .game-list-scroll td.game-list-venue {
+    grid-column: 3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .game-list-scroll td.game-list-status {
+    grid-column: 4;
+  }
+  .game-list-scroll td.game-list-operations {
+    grid-column: 5;
+    grid-row: 1 / 3;
+    width: auto;
+    padding: 0;
+  }
 }
 
-.game-list-add svg {
-  width: 0.875rem;
-  height: 0.875rem;
+/* Janela do jogo em computador: campos e margens menores. */
+.game-editor-dialog .game-confrontation {
+  position: relative;
 }
-.competition-workspace .games-workspace button.game-list-edit:not(:disabled) {
-  color: var(--bb-blue);
+.game-editor-dialog .game-swap-row {
+  position: absolute;
+  inset-block-start: -0.375rem;
+  inset-inline-end: 0;
+}
+@media (min-width: 640px) and (pointer: fine) {
+  .game-editor-dialog {
+    --game-control-height: 2.125rem;
+  }
+  .game-editor-dialog .admin-dialog-header {
+    padding: 0.5rem 1rem;
+  }
+  .game-editor-dialog .admin-dialog-body {
+    padding: 0.25rem 1rem 0.5rem;
+  }
+  .game-editor-dialog .admin-dialog-footer {
+    padding: 0.5rem 1rem;
+  }
+  .competition-workspace .game-editor-dialog .admin-dialog-close-icon {
+    min-width: 2rem;
+    min-height: 2rem;
+    padding: 0.25rem;
+  }
+  .game-editor-dialog
+    :is(
+      legend,
+      label,
+      .game-context,
+      .game-muted,
+      .game-tab-intro,
+      .game-callout,
+      .game-add-registration,
+      .game-agenda legend span,
+      .game-save-note
+    ),
+  .game-editor-dialog input:not([type="checkbox"]):not([type="radio"]),
+  .competition-workspace .game-editor-dialog .game-tab,
+  .game-editor-dialog .game-footer-actions button {
+    font-size: 0.875rem;
+  }
+  .game-editor-dialog legend {
+    margin-bottom: 0.25rem;
+  }
+  .game-editor-dialog
+    :is(
+      label:not(.game-knockout-check, .reg-check),
+      .venue-picker,
+      .game-agenda-grid > label
+    ) {
+    gap: 0.1875rem;
+  }
+  .game-editor-dialog .game-picker > label {
+    margin-bottom: 0.1875rem;
+  }
+  .game-editor-dialog .game-tabs {
+    margin-bottom: 0.625rem;
+  }
+  .competition-workspace .game-editor-dialog .game-tab {
+    min-height: 2.125rem;
+    padding: 0.3125rem 0.75rem;
+  }
+  .game-editor-dialog .game-tab-intro,
+  .game-editor-dialog .game-callout {
+    margin-bottom: 0.625rem;
+  }
+  .game-editor-dialog .game-callout {
+    padding: 0.375rem 0.625rem;
+  }
+  .game-editor-dialog .game-registration-tools {
+    margin: 0.125rem 0 0.375rem;
+  }
+  .game-editor-dialog .game-agenda,
+  .game-editor-dialog .game-actual-times-section {
+    margin-bottom: 0.625rem;
+    padding-top: 0.625rem;
+  }
+  .game-editor-dialog .game-agenda-hint:empty {
+    display: none;
+  }
+  .game-editor-dialog .game-classification {
+    margin-bottom: 0.625rem;
+  }
+  .game-editor-dialog .game-footer-actions button {
+    min-height: 2.125rem;
+    padding: 0.25rem 0.75rem;
+  }
+  .game-editor-dialog
+    :is(.game-walkover, .game-section, .game-occurrence)
+    :is(p, label, legend) {
+    margin-block: 0.25rem;
+    font-size: 0.875rem;
+  }
+  .competition-workspace
+    .game-editor-dialog
+    :is(.game-walkover, .game-section, .game-occurrence)
+    :is(button, select) {
+    min-height: 2.125rem;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.875rem;
+  }
 }

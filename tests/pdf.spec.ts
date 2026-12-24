@@ -1,3 +1,4 @@
+import { chooseAction } from "./fixtures/action-menu";
 import { selectGameRegistration } from "./fixtures/games";
 import { test, expect } from "@playwright/test";
 import { pdfFixture, pdfPath } from "./fixtures/pdf";
@@ -40,9 +41,7 @@ test("lote isola arquivo inválido e retoma revisão salva sem reenviar PDF", as
   await page.goto(
     `http://127.0.0.1:5174/foundation.html#campeonato/${tid(1)}/${tid(3)}/jogos`,
   );
-  await page
-    .getByRole("button", { name: "Importar PDFs", exact: true })
-    .click();
+  await chooseAction(page, "Importar PDFs");
   await page.getByLabel("Selecionar PDFs", { exact: true }).setInputFiles([
     {
       name: "invalid.pdf",

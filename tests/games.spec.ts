@@ -32,7 +32,7 @@ test("lista jogos com horários reais adicionais e preserva horários ao editar 
     `http://127.0.0.1:5174/foundation.html#campeonato/${tid(1)}/${tid(3)}/jogos`,
   );
   await expect(
-    page.getByRole("cell", { name: /Lobos\s*—\s*Lobos B/ }),
+    page.getByRole("button", { name: "Súmula de Lobos × Lobos B" }),
   ).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
   await page

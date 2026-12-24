@@ -1,3 +1,4 @@
+import { chooseAction } from "./fixtures/action-menu";
 import { selectGameRegistration } from "./fixtures/games";
 import { test, expect } from "@playwright/test";
 import { gamesFixture } from "./fixtures/games";
@@ -123,12 +124,10 @@ test("saved preparation returns through game data and list without losing the sa
   await expect(
     page.getByRole("status").filter({ hasText: "Rascunho da súmula salvo" }),
   ).toBeVisible();
-  const data = page.getByRole("button", {
-    name: "Editar jogo",
-    exact: true,
-  });
-  await expect(data).toBeInViewport();
-  await data.click();
+  await expect(
+    page.getByRole("button", { name: "Mais ações da súmula", exact: true }),
+  ).toBeInViewport();
+  await chooseAction(page, "Editar jogo");
   await expect(
     page.getByRole("dialog", { name: "Editar jogo", exact: true }),
   ).toBeVisible();
@@ -138,9 +137,7 @@ test("saved preparation returns through game data and list without losing the sa
   await page
     .getByRole("button", { name: "Editar jogo Lobos × Lobos B", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Preparar súmula", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Abrir súmula", exact: true }).click();
   await expect(
     page.getByLabel("Titular Jogador A 1", { exact: true }),
   ).toBeChecked();

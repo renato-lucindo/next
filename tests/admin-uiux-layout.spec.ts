@@ -91,13 +91,13 @@ for (const area of ["jogos", "equipes"])
           expect(sizes.tableWidth).toBeLessThanOrEqual(sizes.width + 1);
         await expect(
           page.getByRole("button", { name: "Jogos", exact: true }),
-        ).toHaveCSS("font-size", "16px");
+        ).toHaveCSS("font-size", "14px");
         await expect(
           page.getByRole("button", {
             name: "Voltar aos campeonatos",
             exact: true,
           }),
-        ).toHaveCSS("font-size", "16px");
+        ).toHaveCSS("font-size", "14px");
         expect(
           await page.evaluate(
             () => document.documentElement.scrollWidth <= innerWidth,
