@@ -62,12 +62,15 @@ export type Database = {
       coaches: {
         Row: {
           person_id: string;
+          removed_at: string | null;
         };
         Insert: {
           person_id: string;
+          removed_at?: string | null;
         };
         Update: {
           person_id?: string;
+          removed_at?: string | null;
         };
         Relationships: [
           {

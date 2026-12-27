@@ -21,6 +21,7 @@ Cada fluxo indica a RPC de leitura (prévia/contexto) e a de escrita. Todas as e
 ## E3. Cadastro de atletas e técnicos
 
 - `save_person` grava `persons` e, conforme papéis, `private.athletes` (sexo, nascimento, registro federativo de 6 dígitos, único) e/ou `public.coaches`. Uma pessoa pode ser atleta e técnico (ADR 007).
+- Retirar papel: o de técnico sai quando não há vínculo ativo de comissão (`PT400 coach_role_in_use`); a linha de `coaches` fica com `removed_at` para preservar vínculos encerrados e súmulas. O de atleta só sai se nunca foi usado (`PT400 athlete_role_in_use`). Marcar técnico de novo limpa `removed_at`.
 - Homônimos não são fundidos: busca por `name_key` sugere, mas a escrita exige confirmação explícita de identidade (`PT409 identity_confirmation_required`).
 - `list_persons(query, kind, offset)` e `get_person` leem o cadastro (admin).
 - O sexo do atleta precisa ser compatível com o naipe das disputas em que tem vínculo ativo (`PT400 sex_context_conflict`).
@@ -38,7 +39,7 @@ Avisos de idade (`p_age_warnings`) são informativos e não bloqueiam.
 
 ## E5. Comissão técnica
 
-`save_staff_entry` grava `staff_entries` (`role = head | assistant`), só para pessoas em `coaches`. Desde `20261031001748` uma inscrição pode ter vários técnicos e assistentes ativos, mas a mesma pessoa só tem um vínculo ativo por inscrição. Comissão técnica **não** é arbitragem.
+`save_staff_entry` grava `staff_entries` (`role = head | assistant`), só para pessoas em `coaches` com `removed_at` nulo. Desde `20261031001748` uma inscrição pode ter vários técnicos e assistentes ativos, mas a mesma pessoa só tem um vínculo ativo por inscrição. Comissão técnica **não** é arbitragem.
 
 ## E6. Partidas
 
@@ -145,6 +146,7 @@ Nome e apelido nas tabelas de estatística: cada jogo publicado congela `name`/`
 ## E13. Conquistas e perfis
 
 - Conquistas: `get_achievement_workspace` / `get_achievement_context` / `list_achievement_athletes` → `save_achievement_draft` (rascunho versionado, nunca publica) → `confirm_achievements` (snapshot público em `published_achievements`). Sugestão ≠ decisão; nada é premiado automaticamente (ADR 015). Leitura pública: `get_public_achievements`.
+- Conclusão com conquistas: `get_dispute_completion_source` (cestinha da fase regular) → `complete_dispute_with_achievements` (rascunho, confirmação e status `completed` na mesma transação; [ADR 025](../decisoes/025-conquistas-na-conclusao.md)).
 - Perfis: `get_player_profile_proposal` → `confirm_player_profile` (versão em `player_profile_versions`, cartão em `published_player_profiles`). Editar o cadastro não republica. Público: nome, apelido, ano/idade, altura, peso, posição, cidade/UF; nunca sexo, data completa, registro, mão dominante, biografia (ADR 017). Leituras públicas: `get_player_career_source`, `get_player_career_with_age`, `list_initial_player_cards`.
 
 ## E14. Administração e visibilidade

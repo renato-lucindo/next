@@ -56,7 +56,6 @@ type Editor =
       command: SavePerson;
       target: Target;
       originalAthlete: boolean;
-      originalCoach: boolean;
       needsPersonSave: boolean;
       originalProfile: ReturnType<typeof draftProfile> | null;
       roster?: { command: SaveRoster; initialJersey: string | null };
@@ -403,7 +402,6 @@ export function MembersWorkspace({
       target: wanted,
       originalAthlete: !!p?.athlete,
       originalProfile: p?.athlete ? draftProfile(p) : null,
-      originalCoach: p?.coach ?? false,
       needsPersonSave:
         !p ||
         p.coach !== draft.coach ||
@@ -786,7 +784,9 @@ export function MembersWorkspace({
     ) {
       setError(
         editor.kind === "person"
-          ? "Revise os dados da pessoa e a camisa (0, 00 ou 1–99)."
+          ? editor.command.person.athlete || editor.command.person.coach
+            ? "Revise os dados da pessoa e a camisa (0, 00 ou 1–99)."
+            : "Marque ao menos um papel: Atleta ou Técnico."
           : "Informe camisa válida: 0, 00 ou 1–99.",
       );
       return;
@@ -961,7 +961,6 @@ export function MembersWorkspace({
       command,
       needsPersonSave: false,
       originalAthlete: !!person.athlete,
-      originalCoach: person.coach,
       originalProfile: person.athlete ? draftProfile(person) : null,
       ...(saved.roster && {
         roster: {
@@ -1365,9 +1364,9 @@ export function MembersWorkspace({
                 {editor.kind === "person" ? (
                   <>
                     <PersonFields
+                      key={editor.command.person.id}
                       person={editor.command.person}
                       originalAthlete={editor.originalAthlete}
-                      originalCoach={editor.originalCoach}
                       athleteOnly={!isAdmin}
                       requiredRole={
                         editor.target === "athlete"

@@ -35,12 +35,13 @@ select pg_temp.p_assert((select count(*)=2 from public.persons where id in (pg_t
 select pg_temp.p_assert((public.save_person(jsonb_set(jsonb_set(jsonb_set(pg_temp.p_command(),'{commandId}',to_jsonb(pg_temp.p_id(3))),'{expectedVersion}','1'),'{person,coach}','true'))->>'version')::int=2,'add coach to same person');
 select pg_temp.p_assert(exists(select 1 from public.coaches where person_id=pg_temp.p_id(2)) and exists(select 1 from private.athletes where person_id=pg_temp.p_id(2)),'own coach table shares person identity');
 select pg_temp.p_error($q$select public.save_person(jsonb_set(pg_temp.p_command(),'{commandId}',to_jsonb(pg_temp.p_id(4))))$q$,'PT409');
-select pg_temp.p_error($q$select public.save_person(jsonb_set(jsonb_set(jsonb_set(pg_temp.p_command(),'{commandId}',to_jsonb(pg_temp.p_id(5))),'{expectedVersion}','2'),'{person,coach}','false'))$q$,'PT400');
+select pg_temp.p_assert((public.save_person(jsonb_set(jsonb_set(jsonb_set(pg_temp.p_command(),'{commandId}',to_jsonb(pg_temp.p_id(5))),'{expectedVersion}','2'),'{person,coach}','false'))->>'version')::int=3,'coach role can be removed');
+select pg_temp.p_assert(not (public.get_person(pg_temp.p_id(2))->>'coach')::boolean,'removed coach role leaves the person');
 -- Context supplies sex of new athletes and cannot silently rewrite an existing athlete.
 select pg_temp.p_error($q$select public.save_person(jsonb_set(pg_temp.p_command(20),'{disputeId}',to_jsonb(pg_temp.p_id(92))))$q$,'PT400');
 select pg_temp.p_assert(public.get_person(pg_temp.p_id(22)) is null,'mismatch leaves no person or receipt');
 select public.save_person(jsonb_set(jsonb_set(jsonb_set(pg_temp.p_command(20),'{disputeId}',to_jsonb(pg_temp.p_id(92))),'{person,athlete,sex}','"female"'),'{confirmHomonym}','true'));
-select pg_temp.p_error($q$select public.save_person(jsonb_set(jsonb_set(jsonb_set(jsonb_set(jsonb_set(pg_temp.p_command(),'{commandId}',to_jsonb(pg_temp.p_id(6))),'{expectedVersion}','2'),'{person,coach}','true'),'{disputeId}',to_jsonb(pg_temp.p_id(92))),'{person,athlete,sex}','"female"'))$q$,'PT400');
+select pg_temp.p_error($q$select public.save_person(jsonb_set(jsonb_set(jsonb_set(jsonb_set(jsonb_set(pg_temp.p_command(),'{commandId}',to_jsonb(pg_temp.p_id(6))),'{expectedVersion}','3'),'{person,coach}','true'),'{disputeId}',to_jsonb(pg_temp.p_id(92))),'{person,athlete,sex}','"female"'))$q$,'PT400');
 select pg_temp.p_assert(public.get_person(pg_temp.p_id(2))->'athlete'->>'sex'='male','existing sex preserved');
 select pg_temp.p_error($q$select public.save_person(jsonb_set(pg_temp.p_command(30),'{person,athlete,birthDate}','"2001-02-29"'))$q$,'PT400');
 select pg_temp.p_assert(public.get_person(pg_temp.p_id(32)) is null,'invalid date rolled back');

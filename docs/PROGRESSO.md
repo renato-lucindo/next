@@ -9,6 +9,13 @@ Atualizado em 27/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-3
 - Migration `20261227171500_dispute_completion_achievements` (só funções novas), aplicada no merge.
 - A tela antiga **Colocações e honrarias** continua sem acesso no formato atual. Outros prêmios (ex.: MVP) ainda não têm tela.
 
+## Retirar papel do cadastro — 27/12/2026
+
+- Pedido: permitir retirar o papel de técnico de quem foi cadastrado assim por engano. Antes o banco recusava sempre (`role_removal_not_supported`) e a caixa ficava travada.
+- **Técnico** pode ser desmarcado em Editar pessoa quando não há vínculo ativo na comissão. Vínculos encerrados e súmulas antigas são preservados, e o papel pode voltar.
+- **Atleta** só pode ser desmarcado se nunca foi usado (elenco, ficha ou premiação).
+- Migration `20261227171000_role_removal`. Testes em `src/people/role-removal-database.test.ts` e `tests/people.spec.ts`.
+
 ## Técnico que também joga — 26/12/2026
 
 - Pedido: mostrar os técnicos na busca de **Adicionar atleta** da preparação, para não duplicar o cadastro de quem também joga.

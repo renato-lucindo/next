@@ -125,7 +125,7 @@ Convenções do schema:
 
 ### `public.coaches` (~0)
 
-- Só `person_id` (PK, FK → `persons`). Marca a pessoa como apta a compor comissão técnica; `staff_entries.person_id` referencia esta tabela.
+- `person_id` (PK, FK → `persons`) e `removed_at` (timestamptz, nulo enquanto o papel vale). Marca a pessoa como apta a compor comissão técnica; `staff_entries.person_id` referencia esta tabela.
 
 ### `public.roster_entries` (~355)
 
