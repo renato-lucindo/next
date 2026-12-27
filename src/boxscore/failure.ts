@@ -5,7 +5,7 @@ const reasons: Record<string, string> = {
   BDB_PDF_NO_TEXT:
     "Este PDF é uma imagem digitalizada, sem texto para ler. A importação só aceita o box score gerado pelo sistema; súmula fotografada ou escaneada precisa ser lançada na súmula do jogo.",
   BDB_PDF_UNSUPPORTED_FORMAT:
-    "Este PDF não é um dos dois modelos aceitos: Box Score FIBA (Genius Sports) em português ou Ficha do Jogo do Basketball Site.",
+    "Este PDF não é um dos dois modelos aceitos: Box Score FIBA (Genius Sports), em português ou inglês, e Ficha do Jogo do Basketball Site.",
   BDB_PDF_PAGE_COUNT:
     "O PDF tem mais páginas que o modelo aceito. Baixe só o box score: 1 página no FIBA, até 4 no Basketball Site.",
   BDB_PDF_PLAYER_TOTAL:

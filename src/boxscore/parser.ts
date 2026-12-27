@@ -40,6 +40,56 @@ const PLAYER_STAT_KEYS = [
 type PlayerStatKey = (typeof PLAYER_STAT_KEYS)[number];
 const NAME_COLUMN_START = 48;
 
+// The same report is issued in the language chosen by whoever exports it.
+const PORTUGUESE = {
+  signature: ["Box Score FIBA", "Arremessos", "Rebotes", "Não jogou"],
+  title: "Box Score FIBA",
+  shooting: "Arremessos",
+  didNotPlay: "NJ",
+  efficiency: "EF",
+  totals: "Totais",
+  gameNumber: "Jogo Nº:",
+  duration: "Duração do Jogo:",
+  startTime: "Hora de Início:",
+  turnoverPoints: "Pontos de Erros",
+  paint: "Pontos no Garrafão",
+  secondChance: "Pontos de Segunda Chance",
+  fastBreak: "Pontos de Contra-ataque",
+  bench: "Pontos do Banco",
+  largestLead: "Maior Liderança",
+  largestRun: "Maior Sequência de Pontos",
+  timeLeading: "Tempo na Liderança",
+  leadChanges: "Mudanças na Liderança",
+  timesTied: "Vezes Empatadas",
+};
+type Labels = typeof PORTUGUESE;
+const ENGLISH: Labels = {
+  signature: ["FIBA Box Score", "Field Goals", "Rebounds", "Did Not Play"],
+  title: "FIBA Box Score",
+  shooting: "Field Goals",
+  didNotPlay: "DNP",
+  efficiency: "EF",
+  totals: "Totals",
+  gameNumber: "Game No.:",
+  duration: "Game Duration:",
+  startTime: "Start time:",
+  turnoverPoints: "Points from Turnovers",
+  paint: "Points in the Paint",
+  secondChance: "Second Chance Points",
+  fastBreak: "Fast Break Points",
+  bench: "Bench Points",
+  largestLead: "Biggest Lead",
+  largestRun: "Biggest Scoring Run",
+  timeLeading: "Time with Lead",
+  leadChanges: "Lead Changes",
+  timesTied: "Times Tied",
+};
+export function fibaLabels(text: string): Labels | undefined {
+  return [PORTUGUESE, ENGLISH].find((labels) =>
+    labels.signature.every((entry) => text.includes(entry)),
+  );
+}
+
 const MONTHS: Record<string, string> = {
   jan: "01",
   fev: "02",
@@ -53,6 +103,13 @@ const MONTHS: Record<string, string> = {
   out: "10",
   nov: "11",
   dez: "12",
+  feb: "02",
+  apr: "04",
+  may: "05",
+  aug: "08",
+  sep: "09",
+  oct: "10",
+  dec: "12",
 };
 
 function compact(value: string): string {
@@ -122,24 +179,28 @@ function participationItem(row: TextRow): PositionedTextItem | undefined {
   return row.items.find(
     (item) =>
       item.x >= NAME_COLUMN_START &&
-      /^(?:\d{1,3}:\d{2}|NJ)(?:\s|$)/.test(compact(item.str)),
+      /^(?:\d{1,3}:\d{2}|NJ|DNP)(?:\s|$)/.test(compact(item.str)),
   );
 }
 
-function playerStatCells(row: TextRow): Partial<Record<PlayerStatKey, string>> {
+function playerStatCells(
+  row: TextRow,
+  hasEfficiency: boolean,
+): Partial<Record<PlayerStatKey, string>> {
   const start = participationItem(row);
   if (!start) return {};
   const tokens = row.items
     .slice(row.items.indexOf(start))
     .flatMap((item) => compact(item.str).split(" "))
-    // Percentages are the only values with a decimal comma and are not stored.
-    .filter((token) => token && !/^\d+,\d+$/.test(token));
-  if (tokens[0] === "NJ") return { participation: "NJ" };
-  if (tokens.length !== PLAYER_STAT_KEYS.length)
-    throw new Error("BDB_PDF_PLAYER_GEOMETRY");
-  return Object.fromEntries(
-    PLAYER_STAT_KEYS.map((key, index) => [key, tokens[index]]),
-  );
+    // Percentages are the only values with decimals and are not stored.
+    .filter((token) => token && !/^\d+[.,]\d+$/.test(token));
+  if (tokens[0] === "NJ" || tokens[0] === "DNP") return { participation: "NJ" };
+  // Some exports leave the efficiency column out.
+  const keys = hasEfficiency
+    ? PLAYER_STAT_KEYS
+    : PLAYER_STAT_KEYS.filter((key) => key !== "efficiency");
+  if (tokens.length !== keys.length) throw new Error("BDB_PDF_PLAYER_GEOMETRY");
+  return Object.fromEntries(keys.map((key, index) => [key, tokens[index]]));
 }
 
 function parseMinutes(value: string | undefined): number {
@@ -175,12 +236,15 @@ function metricValues(
   return match.slice(1).map((entry) => requireValue(entry, code));
 }
 
-function parseTeamStatistics(rows: TextRow[]): {
+function parseTeamStatistics(
+  rows: TextRow[],
+  labels: Labels,
+): {
   teams?: [ParsedBoxscoreTeamStatistics, ParsedBoxscoreTeamStatistics];
   game?: ParsedBoxscoreGameStatistics;
 } {
   const text = rows.map(rowText).join("\n");
-  if (!/^Pontos de Erros/m.test(text)) return {};
+  if (!text.includes(labels.turnoverPoints)) return {};
 
   const integers = (label: string, code: string) =>
     metricValues(text, label, "(\\d+)", code).map(Number);
@@ -189,13 +253,13 @@ function parseTeamStatistics(rows: TextRow[]): {
     metricValues(text, label, "(\\d+)(?:\\s+\\([^)]*\\))?", code).map(Number);
 
   const pointsFromTurnovers = integers(
-    "Pontos de Erros",
+    labels.turnoverPoints,
     "BDB_PDF_TEAM_POINTS_FROM_TURNOVERS",
   );
   const paintValues = metricValues(
     text,
-    "Pontos no Garrafão",
-    "(\\d+)\\s+\\((\\d+)/(\\d+)\\)(?:\\s+\\d+(?:,\\d+)?)?",
+    labels.paint,
+    "(\\d+)\\s+\\((\\d+)/(\\d+)\\)(?:\\s+\\d+(?:[.,]\\d+)?)?",
     "BDB_PDF_TEAM_PAINT",
   ).map(Number);
   const paint = [0, 3].map((start) => ({
@@ -204,40 +268,37 @@ function parseTeamStatistics(rows: TextRow[]): {
     attempted: paintValues[start + 2],
   }));
   const secondChancePoints = integers(
-    "Pontos de Segunda Chance",
+    labels.secondChance,
     "BDB_PDF_TEAM_SECOND_CHANCE",
   );
-  const fastBreakPoints = integers(
-    "Pontos de Contra-ataque",
-    "BDB_PDF_TEAM_FAST_BREAK",
-  );
+  const fastBreakPoints = integers(labels.fastBreak, "BDB_PDF_TEAM_FAST_BREAK");
   const fastBreakPointsFromTurnovers = integers(
     "Fast Break Points from Turnovers",
     "BDB_PDF_TEAM_FAST_BREAK_TURNOVERS",
   );
-  const benchPoints = integers("Pontos do Banco", "BDB_PDF_TEAM_BENCH");
-  const largestLead = leads("Maior Liderança", "BDB_PDF_TEAM_LARGEST_LEAD");
+  const benchPoints = integers(labels.bench, "BDB_PDF_TEAM_BENCH");
+  const largestLead = leads(labels.largestLead, "BDB_PDF_TEAM_LARGEST_LEAD");
   const largestScoringRun = leads(
-    "Maior Sequência de Pontos",
+    labels.largestRun,
     "BDB_PDF_TEAM_LARGEST_RUN",
   );
   const pointsPerPossession = metricValues(
     text,
     "Points per Possession",
-    "(\\d+(?:,\\d+)?)",
+    "(\\d+(?:[.,]\\d+)?)",
     "BDB_PDF_TEAM_POSSESSION",
   ).map((value) => Number(value.replace(",", ".")));
   const timeLeadingSeconds = metricValues(
     text,
-    "Tempo na Liderança",
+    labels.timeLeading,
     "(\\d{1,3}:\\d{2})",
     "BDB_PDF_TEAM_TIME_LEADING",
   ).map((value) => parseClock(value, "BDB_PDF_TEAM_TIME_LEADING"));
   const single = (label: string, code: string) =>
     Number(requireMatch(text, new RegExp(`${label}\\s+(\\d+)`), code)[1]);
   const game = {
-    leadChanges: single("Mudanças na Liderança", "BDB_PDF_GAME_LEAD_CHANGES"),
-    timesTied: single("Vezes Empatadas", "BDB_PDF_GAME_TIMES_TIED"),
+    leadChanges: single(labels.leadChanges, "BDB_PDF_GAME_LEAD_CHANGES"),
+    timesTied: single(labels.timesTied, "BDB_PDF_GAME_TIMES_TIED"),
   };
 
   return {
@@ -300,10 +361,30 @@ function isPlayerRow(row: TextRow): boolean {
   return participationItem(row) !== undefined;
 }
 
-function parsePlayer(rows: TextRow[], rowIndex: number): ParsedBoxscorePlayer {
+/** The report's own formula, checked against every row that prints the column. */
+function reportEfficiency(
+  player: Omit<ParsedBoxscorePlayer, "efficiency">,
+): number {
+  return (
+    player.points +
+    player.rebounds +
+    player.assists +
+    player.steals +
+    player.blocks -
+    (player.fieldGoals.attempted - player.fieldGoals.made) -
+    (player.freeThrows.attempted - player.freeThrows.made) -
+    player.turnovers
+  );
+}
+
+function parsePlayer(
+  rows: TextRow[],
+  rowIndex: number,
+  hasEfficiency: boolean,
+): ParsedBoxscorePlayer {
   const row = requireValue(rows[rowIndex], "BDB_PDF_PLAYER_ROW");
   const rawJersey = itemIn(row, 29, 48) ?? "";
-  const cells = playerStatCells(row);
+  const cells = playerStatCells(row, hasEfficiency);
   const participation = cells.participation;
   const { name, captain } = parseName(rows, rowIndex);
   const didNotPlay = participation === "NJ";
@@ -334,7 +415,7 @@ function parsePlayer(rows: TextRow[], rowIndex: number): ParsedBoxscorePlayer {
       points: 0,
     };
   }
-  return {
+  const stats = {
     jerseyNumber: rawJersey.replace("*", ""),
     name,
     starter: rawJersey.startsWith("*"),
@@ -364,8 +445,13 @@ function parsePlayer(rows: TextRow[], rowIndex: number): ParsedBoxscorePlayer {
     foulsCommitted: parseInteger(cells.foulsCommitted, "BDB_PDF_PLAYER_FOULS"),
     foulsReceived: parseInteger(cells.foulsReceived, "BDB_PDF_PLAYER_FOULS"),
     plusMinus: parseInteger(cells.plusMinus, "BDB_PDF_PLAYER_PLUS_MINUS"),
-    efficiency: parseInteger(cells.efficiency, "BDB_PDF_PLAYER_EFFICIENCY"),
     points: parseInteger(cells.points, "BDB_PDF_PLAYER_POINTS"),
+  };
+  return {
+    ...stats,
+    efficiency: hasEfficiency
+      ? parseInteger(cells.efficiency, "BDB_PDF_PLAYER_EFFICIENCY")
+      : reportEfficiency(stats),
   };
 }
 
@@ -381,11 +467,22 @@ function parseTeamHeader(
     : null;
 }
 
+function printsEfficiency(
+  rows: TextRow[],
+  headerIndex: number,
+  labels: Labels,
+): boolean {
+  return rows
+    .slice(headerIndex + 1, headerIndex + 5)
+    .some((row) => rowText(row).split(" ").includes(labels.efficiency));
+}
+
 function parseTeam(
   rows: TextRow[],
   headerIndex: number,
   score: number,
   periods: number[],
+  labels: Labels,
 ): ParsedBoxscoreTeam {
   const header = parseTeamHeader(
     requireValue(rows[headerIndex], "BDB_PDF_TEAM_HEADER"),
@@ -396,12 +493,15 @@ function parseTeam(
   for (let index = headerIndex + 1; index < rows.length; index += 1) {
     const candidate = requireValue(rows[index], "BDB_PDF_TEAM_TABLE");
     const text = rowText(candidate);
-    if (text.startsWith("Totais ") || text === "Totais") {
+    if (text.split(" ")[0] === labels.totals) {
       totalsFound = true;
       break;
     }
     if (parseTeamHeader(candidate)) break;
-    if (isPlayerRow(candidate)) players.push(parsePlayer(rows, index));
+    if (isPlayerRow(candidate))
+      players.push(
+        parsePlayer(rows, index, printsEfficiency(rows, headerIndex, labels)),
+      );
   }
   if (!totalsFound || players.length < 5 || players.length > 12) {
     throw new Error("BDB_PDF_TEAM_TABLE");
@@ -412,13 +512,13 @@ function parseTeam(
 function parseScheduledLocal(text: string): string {
   const match = requireMatch(
     text.normalize("NFD").replace(/[\u0300-\u036f]/g, ""),
-    /\b(\d{2})\s+(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)\.\s+(\d{4}).*Hora de Inicio:\s*(\d{2}):(\d{2})/i,
+    /\b(\d{1,2})\s+([a-z]{3})\.?\s+(\d{4}).*(?:Hora de Inicio|Start time):\s*(\d{2}):(\d{2})/i,
     "BDB_PDF_SCHEDULE",
   );
   const month =
     MONTHS[requireValue(match[2], "BDB_PDF_SCHEDULE").toLowerCase()];
   if (!month) throw new Error("BDB_PDF_SCHEDULE");
-  return `${requireValue(match[3], "BDB_PDF_SCHEDULE")}-${month}-${requireValue(match[1], "BDB_PDF_SCHEDULE")}T${requireValue(match[4], "BDB_PDF_SCHEDULE")}:${requireValue(match[5], "BDB_PDF_SCHEDULE")}`;
+  return `${requireValue(match[3], "BDB_PDF_SCHEDULE")}-${month}-${requireValue(match[1], "BDB_PDF_SCHEDULE").padStart(2, "0")}T${requireValue(match[4], "BDB_PDF_SCHEDULE")}:${requireValue(match[5], "BDB_PDF_SCHEDULE")}`;
 }
 
 export function parseFibaGeniusBoxscore(
@@ -427,29 +527,27 @@ export function parseFibaGeniusBoxscore(
   if (pages.length !== 1) throw new Error("BDB_PDF_PAGE_COUNT");
   const rows = rowsFromItems(requireValue(pages[0], "BDB_PDF_PAGE_COUNT"));
   const completeText = rows.map(rowText).join("\n");
-  if (
-    !completeText.includes("Box Score FIBA") ||
-    !completeText.includes("Arremessos") ||
-    !completeText.includes("Rebotes") ||
-    !completeText.includes("Não jogou")
-  ) {
-    throw new Error("BDB_PDF_UNSUPPORTED_FORMAT");
-  }
+  const labels = fibaLabels(completeText);
+  if (!labels) throw new Error("BDB_PDF_UNSUPPORTED_FORMAT");
   const competitionName = requireValue(
     requireMatch(
       completeText,
-      /^(.+?) Box Score FIBA$/m,
+      new RegExp(`^(.+?) ${labels.title}$`, "m"),
       "BDB_PDF_COMPETITION",
     )[1],
     "BDB_PDF_COMPETITION",
   );
   const gameNumber = requireValue(
-    requireMatch(completeText, /Jogo Nº:\s*([^\s]+)/, "BDB_PDF_GAME_NUMBER")[1],
+    requireMatch(
+      completeText,
+      new RegExp(`${labels.gameNumber}\\s*(\\S+)`),
+      "BDB_PDF_GAME_NUMBER",
+    )[1],
     "BDB_PDF_GAME_NUMBER",
   );
   const duration = requireMatch(
     completeText,
-    /Duração do Jogo:\s*(\d{2}):(\d{2})/,
+    new RegExp(`${labels.duration}\\s*(\\d{2}):(\\d{2})`),
     "BDB_PDF_DURATION",
   );
   const scoreRow = rows.find((row) => /\d+\s+[–-]\s+\d+/.test(rowText(row)));
@@ -478,20 +576,20 @@ export function parseFibaGeniusBoxscore(
       parseTeamHeader(row) &&
       rows
         .slice(index + 1, index + 4)
-        .some((next) => rowText(next).includes("Arremessos"))
+        .some((next) => rowText(next).includes(labels.shooting))
         ? index
         : -1,
     )
     .filter((index) => index >= 0);
   if (headerIndexes.length !== 2) throw new Error("BDB_PDF_TEAM_COUNT");
   const venueAndDate = rows.find((row) =>
-    rowText(row).includes("Hora de Início:"),
+    rowText(row).includes(labels.startTime),
   );
   if (!venueAndDate) throw new Error("BDB_PDF_SCHEDULE");
   const venue = compact(
     requireValue(rowText(venueAndDate).split(",")[0], "BDB_PDF_SCHEDULE"),
   );
-  const statistics = parseTeamStatistics(rows);
+  const statistics = parseTeamStatistics(rows, labels);
   const result: ParsedBoxscore = {
     format: "FIBA_GENIUS_SPORTS",
     parserVersion: FIBA_GENIUS_PARSER_VERSION,
@@ -509,6 +607,7 @@ export function parseFibaGeniusBoxscore(
           requireValue(headerIndexes[0], "BDB_PDF_TEAM_COUNT"),
           Number(requireValue(scoreMatch[2], "BDB_PDF_SCORE")),
           periodPairs.map((pair) => pair[0]),
+          labels,
         ),
         teamStatistics: statistics.teams?.[0],
       },
@@ -518,12 +617,19 @@ export function parseFibaGeniusBoxscore(
           requireValue(headerIndexes[1], "BDB_PDF_TEAM_COUNT"),
           Number(requireValue(scoreMatch[3], "BDB_PDF_SCORE")),
           periodPairs.map((pair) => pair[1]),
+          labels,
         ),
         teamStatistics: statistics.teams?.[1],
       },
     ],
     gameStatistics: statistics.game,
-    warnings: [],
+    warnings: headerIndexes.every((index) =>
+      printsEfficiency(rows, index, labels),
+    )
+      ? []
+      : [
+          "O documento não traz a coluna de eficiência; o valor foi calculado pela fórmula do próprio relatório.",
+        ],
   };
   const validation = validateParsedBoxscore(result);
   if (!validation.valid) {

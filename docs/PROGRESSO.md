@@ -7,6 +7,7 @@ Atualizado em 27/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-3
 - Pedido: fazer a importação de PDF funcionar. Nenhum PDF tinha sido gravado no banco até esta data.
 - Causa encontrada: os leitores do Box Score FIBA e do Basketball Site procuravam cada número em uma posição fixa da página, e a largura das colunas muda de jogo para jogo. Deslocadas de 6 a 10 pontos, as colunas dos quatro PDFs de referência eram recusadas em 15 de 16 casos.
 - Os números passam a ser lidos pela ordem das colunas (`src/boxscore/parser.ts`, `src/boxscore/site-parser.ts`). O resultado dos quatro PDFs de referência não mudou. Teste em `src/boxscore/layout.test.ts`.
+- Conferido com os 17 box scores reais da Série Ouro enviados em 27/12/2026: 7 eram recusados pela posição fixa das colunas ou porque o nome do árbitro com **(BRA)** parecia uma equipe, e outros 2 por estarem em inglês ou sem a coluna **EF**. Todos passam a ser lidos, com a soma dos atletas igual aos totais impressos. Sem a coluna, a eficiência é calculada pela fórmula do relatório e a revisão avisa.
 - PDF recusado agora mostra o motivo e o código da conferência que falhou (`src/boxscore/failure.ts`), inclusive quando é súmula digitalizada, que não tem texto para ler.
 - Sem mudança de banco. O envio com um PDF real pelo admin publicado ainda não foi comprovado.
 
