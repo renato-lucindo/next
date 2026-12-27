@@ -1364,6 +1364,7 @@ export function MembersWorkspace({
                 {editor.kind === "person" ? (
                   <>
                     <PersonFields
+                      key={editor.command.person.id}
                       person={editor.command.person}
                       originalAthlete={editor.originalAthlete}
                       athleteOnly={!isAdmin}
