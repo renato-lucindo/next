@@ -51,6 +51,7 @@ export function achievementOutbound(
               measuredGames: metric === "points" ? 1 : 0,
               missingGames: metric === "points" ? 0 : 1,
               value: metric === "points" ? 30 : null,
+              games: metric === "points" ? 1 : null,
               athletes:
                 metric === "points"
                   ? [

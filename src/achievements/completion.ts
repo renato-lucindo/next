@@ -24,6 +24,8 @@ const leaderSchema = z
     measuredGames: revision,
     missingGames: revision,
     value: z.number().int().min(1).nullable(),
+    /** Regular-season games of the winners: fewer games break a tie. */
+    games: z.number().int().min(1).nullable(),
     athletes: z
       .array(
         z
@@ -38,7 +40,11 @@ const leaderSchema = z
       .max(1000),
   })
   .strict()
-  .refine((v) => (v.value === null) === (v.athletes.length === 0));
+  .refine(
+    (v) =>
+      (v.value === null) === (v.athletes.length === 0) &&
+      (v.value === null) === (v.games === null),
+  );
 const statisticsSchema = z
   .object({
     regularGames: revision,

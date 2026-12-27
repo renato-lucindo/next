@@ -163,7 +163,32 @@ it("o cestinha ignora a eliminatória e não é escolhido sem fase confirmada", 
   expect((await source()).statistics.unphasedGames).toBe(1);
   expect(await leader()).toMatchObject({ value: null, athletes: [] });
 });
-it("premia todos os empatados na liderança", async () => {
+it("no empate leva quem jogou menos partidas da fase regular", async () => {
+  const best = await leader(),
+    winner = best.athletes[0].personId,
+    rival = await one<string>(
+      `select person_id as value from public.published_player_games where (snapshot#>>'{fact,played}')::boolean and person_id<>'${winner}' order by person_id limit 1`,
+    );
+  // Synthetic extra game: skips the publication foreign keys until the end.
+  // The rival reaches the same total with one more game, played without scoring.
+  await db.exec(`
+    set session_replication_role=replica;
+    update public.published_player_games set snapshot=jsonb_set(snapshot,'{fact,scoring,points}','${best.value}') where person_id='${rival}';
+    insert into public.published_player_games(person_id,game_id,dispute_id,publication_version,statistics_version,snapshot)
+    select person_id,'${other}',dispute_id,publication_version,statistics_version,jsonb_set(jsonb_set(snapshot,'{fact,scoring,points}','0'),'{fact,gameId}','"${other}"')
+    from public.published_player_games where person_id='${rival}';`);
+  const result = await leader();
+  expect(result).toMatchObject({ value: best.value, games: 1 });
+  expect(result.athletes.map((a) => a.personId)).toContain(winner);
+  expect(result.athletes.map((a) => a.personId)).not.toContain(rival);
+  // An elimination game is no extra game for the tie.
+  await db.exec(
+    `update public.published_player_games set snapshot=jsonb_set(snapshot,'{fact,phase}','"knockout"') where person_id='${rival}' and game_id='${other}'`,
+  );
+  expect((await leader()).athletes.map((a) => a.personId)).toContain(rival);
+  await db.exec("set session_replication_role=origin");
+});
+it("premia todos quando o empate continua no número de jogos", async () => {
   await db.exec(
     `update public.published_player_games set snapshot=jsonb_set(snapshot,'{fact,scoring,points}','7') where (snapshot#>>'{fact,played}')::boolean`,
   );

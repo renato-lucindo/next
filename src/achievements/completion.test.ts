@@ -93,6 +93,7 @@ function backend(setupVersion = 3) {
         measuredGames: 1,
         missingGames: 0,
         value: metric === "blocks" ? null : 30,
+        games: metric === "blocks" ? null : 1,
         athletes: metric === "blocks" ? [] : [athlete],
       })),
     },

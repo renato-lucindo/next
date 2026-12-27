@@ -94,7 +94,8 @@ export function CompletionReview({ view }: { view: CompletionView }) {
                 ))}
                 <small>
                   {l.value}{" "}
-                  {leaderLabels[l.metric][l.value === 1 ? "one" : "many"]}
+                  {leaderLabels[l.metric][l.value === 1 ? "one" : "many"]} em{" "}
+                  {games(l.games ?? 0)}
                 </small>
               </dd>
             </div>
@@ -102,7 +103,10 @@ export function CompletionReview({ view }: { view: CompletionView }) {
         </dl>
       )}
       {leaders.length > 0 && (
-        <p>Estatísticas: total da fase regular, sem as eliminatórias.</p>
+        <p>
+          Estatísticas: total da fase regular, sem as eliminatórias. No empate,
+          vence quem jogou menos.
+        </p>
       )}
       {(view.needs || notes.length > 0) && (
         <ul className="dispute-completion-notes">

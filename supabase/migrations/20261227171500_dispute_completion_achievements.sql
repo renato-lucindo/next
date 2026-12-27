@@ -5,7 +5,8 @@
 -- Regular season only: points for every championship and, when the games came with
 -- a box score, assists, rebounds, blocks and steals. A game without a confirmed
 -- phase, or without the number of someone who played, leaves the award undecided:
--- it is reported and never guessed. Ties award everyone.
+-- it is reported and never guessed. In a tie, who played fewer regular-season
+-- games wins; if that is also equal, everyone tied is awarded.
 create function private.dispute_leaders(did uuid) returns jsonb
 language sql stable set search_path='' as $$
  with facts as (
@@ -26,16 +27,18 @@ language sql stable set search_path='' as $$
    count(distinct c.game_id) filter(where c.value is null) missing
   from metrics m left join cells c on c.metric=m.metric group by m.ordinal,m.metric
  ),totals as (
-  select metric,person_id,sum(value) value,string_agg(distinct team,' / ') team from cells group by metric,person_id
+  select metric,person_id,sum(value) value,count(*) games,string_agg(distinct team,' / ') team from cells group by metric,person_id
  ),best as (
   select v.*,case when v.missing=0 and g.unphased=0
    then (select nullif(max(t.value),0) from totals t where t.metric=v.metric) end value
   from coverage v cross join games g
+ ),winners as (
+  select b.*,(select min(t.games) from totals t where t.metric=b.metric and t.value=b.value) games from best b
  )
  select jsonb_build_object('regularGames',g.regular,'unphasedGames',g.unphased,'leaders',
-  (select jsonb_agg(jsonb_build_object('metric',b.metric,'measuredGames',b.measured,'missingGames',b.missing,'value',b.value,
+  (select jsonb_agg(jsonb_build_object('metric',b.metric,'measuredGames',b.measured,'missingGames',b.missing,'value',b.value,'games',b.games,
    'athletes',coalesce((select jsonb_agg(jsonb_build_object('personId',a.id,'name',a.name,'nickname',a.nickname,'team',t.team) order by a.name,a.id)
-    from totals t join public.persons a on a.id=t.person_id where t.metric=b.metric and t.value=b.value),'[]'::jsonb)) order by b.ordinal) from best b))
+    from totals t join public.persons a on a.id=t.person_id where t.metric=b.metric and t.value=b.value and t.games=b.games),'[]'::jsonb)) order by b.ordinal) from winners b))
  from games g
 $$;
 create function private.dispute_leader_keys(leaders jsonb) returns text[]

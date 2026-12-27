@@ -693,6 +693,7 @@ test("concluir mostra colocações e cestinha e publica tudo em uma confirmaçã
             measuredGames: empty ? 0 : 12,
             missingGames: 0,
             value: empty ? null : value,
+            games: empty ? null : 9,
             athletes: empty
               ? []
               : [
@@ -726,8 +727,12 @@ test("concluir mostra colocações e cestinha e publica tudo em uma confirmaçã
   await open.click();
   await expect(dialog.getByText("Vice", { exact: true })).toBeVisible();
   await expect(dialog.getByText("Atleta Exemplo (Lobos)")).toHaveCount(5);
-  await expect(dialog.getByText("185 pontos", { exact: true })).toBeVisible();
-  await expect(dialog.getByText("1 toco", { exact: true })).toBeVisible();
+  await expect(
+    dialog.getByText("185 pontos em 9 jogos", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByText("1 toco em 9 jogos", { exact: true }),
+  ).toBeVisible();
   await scanAccessibility(page, info, "conclusao");
   await page.screenshot({
     path: `.preview-artifacts/disputas-conclusao-${info.project.name}.png`,
