@@ -381,6 +381,7 @@ export function SheetPreparation({
             disputeId: game.disputeId,
           }}
           gender={gender}
+          canEditPeople={!!onManage}
           roster={context.sides[adding.side].roster}
           related={selectedPeople}
           usedJerseys={new Set(addingRows.map((p) => p.jersey))}
