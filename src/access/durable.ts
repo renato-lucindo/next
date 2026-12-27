@@ -111,11 +111,8 @@ import {
 import { SupabasePdfSources } from "../boxscore/provider";
 import { SupabasePdfOriginals } from "../boxscore/storage";
 import { extractSupportedPdf } from "../boxscore/extract";
-import {
-  pdfUploadMetadata,
-  readPdfBody,
-  badPdfInput,
-} from "../boxscore/upload";
+import { pdfRejection } from "../boxscore/failure";
+import { pdfUploadMetadata, readPdfBody } from "../boxscore/upload";
 import {
   preparePdfSourceSchema,
   savePdfReviewSchema,
@@ -1164,8 +1161,12 @@ export class SessionStore extends DurableObject<Env> {
               parsed: p.parsed,
             },
           });
-        } catch {
-          throw badPdfInput();
+        } catch (error) {
+          const rejection = pdfRejection(error);
+          console.log(
+            JSON.stringify({ kind: "pdf_rejected", code: rejection.code }),
+          );
+          throw rejection.error;
         }
         const intent = await this.pdfSources.prepare(accessToken, command);
         if (!intent.ready)

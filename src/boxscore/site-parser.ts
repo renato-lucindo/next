@@ -37,18 +37,49 @@ function rowText(row: TextRow): string {
   return compact(row.items.map((item) => item.str).join(" "));
 }
 
-function itemTextIn(
+// The site report shifts its columns from table to table, so the statistics are
+// read by their fixed order at the end of the row, never by position.
+const STAT_KEYS = [
+  "assists",
+  "blocks",
+  "blocksReceived",
+  "efficiency",
+  "fieldGoalAttempted",
+  "fieldGoalMade",
+  "fieldGoalPercentage",
+  "fouls",
+  "freeThrowAttempted",
+  "freeThrowMade",
+  "freeThrowPercentage",
+  "minutes",
+  "points",
+  "defensiveRebounds",
+  "offensiveRebounds",
+  "rebounds",
+  "steals",
+  "threePointAttempted",
+  "threePointMade",
+  "threePointPercentage",
+  "turnovers",
+] as const;
+type StatKey = (typeof STAT_KEYS)[number];
+
+function playerCells(
   row: TextRow,
-  minimum: number,
-  maximum: number,
-): string | undefined {
-  const value = compact(
-    row.items
-      .filter((item) => item.x >= minimum && item.x < maximum)
-      .map((item) => item.str)
-      .join(" "),
-  );
-  return value || undefined;
+): { jersey: string; name: string; stats: Record<StatKey, string> } | null {
+  const tokens = rowText(row).split(" ");
+  const start = tokens.length - STAT_KEYS.length;
+  const stats = Object.fromEntries(
+    STAT_KEYS.map((key, index) => [key, tokens[start + index]]),
+  ) as Record<StatKey, string>;
+  const jersey = tokens[0] ?? "";
+  if (
+    start < 2 ||
+    !/^(?:0|00|[1-9]\d?)$/.test(jersey) ||
+    !/^\d{1,3}:\d{2}$/.test(stats.minutes)
+  )
+    return null;
+  return { jersey, name: tokens.slice(1, start).join(" "), stats };
 }
 
 function parseInteger(value: string | undefined, code: string): number {
@@ -63,29 +94,25 @@ function parseMinutes(value: string | undefined): number {
   return Number(match[1]) * 60 + Number(match[2]);
 }
 
-function isPlayerRow(row: TextRow): boolean {
-  return (
-    /^(?:0|00|[1-9]\d?)$/.test(itemTextIn(row, 30, 60) ?? "") &&
-    Boolean(itemTextIn(row, 60, 169)) &&
-    /^\d{1,3}:\d{2}$/.test(itemTextIn(row, 360, 390) ?? "")
-  );
-}
-
-function parsePlayer(row: TextRow): ParsedBoxscorePlayer {
+function parsePlayer({
+  jersey,
+  name,
+  stats,
+}: NonNullable<ReturnType<typeof playerCells>>): ParsedBoxscorePlayer {
   const fieldGoalAttempted = parseInteger(
-    itemTextIn(row, 235, 250),
+    stats.fieldGoalAttempted,
     "BDB_PDF_PLAYER_FIELD_GOALS",
   );
   const fieldGoalMade = parseInteger(
-    itemTextIn(row, 250, 270),
+    stats.fieldGoalMade,
     "BDB_PDF_PLAYER_FIELD_GOALS",
   );
   const threePointAttempted = parseInteger(
-    itemTextIn(row, 480, 505),
+    stats.threePointAttempted,
     "BDB_PDF_PLAYER_THREE_POINTS",
   );
   const threePointMade = parseInteger(
-    itemTextIn(row, 505, 525),
+    stats.threePointMade,
     "BDB_PDF_PLAYER_THREE_POINTS",
   );
   if (
@@ -95,12 +122,12 @@ function parsePlayer(row: TextRow): ParsedBoxscorePlayer {
     throw new Error("BDB_PDF_PLAYER_SHOOTING_TOTAL");
   }
   return {
-    jerseyNumber: itemTextIn(row, 30, 60) as string,
-    name: itemTextIn(row, 60, 169) as string,
+    jerseyNumber: jersey,
+    name,
     starter: false,
     captain: false,
     didNotPlay: false,
-    secondsPlayed: parseMinutes(itemTextIn(row, 360, 390)),
+    secondsPlayed: parseMinutes(stats.minutes),
     fieldGoals: { made: fieldGoalMade, attempted: fieldGoalAttempted },
     twoPoints: {
       made: fieldGoalMade - threePointMade,
@@ -108,45 +135,30 @@ function parsePlayer(row: TextRow): ParsedBoxscorePlayer {
     },
     threePoints: { made: threePointMade, attempted: threePointAttempted },
     freeThrows: {
-      made: parseInteger(
-        itemTextIn(row, 325, 340),
-        "BDB_PDF_PLAYER_FREE_THROWS",
-      ),
+      made: parseInteger(stats.freeThrowMade, "BDB_PDF_PLAYER_FREE_THROWS"),
       attempted: parseInteger(
-        itemTextIn(row, 308, 325),
+        stats.freeThrowAttempted,
         "BDB_PDF_PLAYER_FREE_THROWS",
       ),
     },
     offensiveRebounds: parseInteger(
-      itemTextIn(row, 425, 445),
+      stats.offensiveRebounds,
       "BDB_PDF_PLAYER_REBOUNDS",
     ),
     defensiveRebounds: parseInteger(
-      itemTextIn(row, 405, 425),
+      stats.defensiveRebounds,
       "BDB_PDF_PLAYER_REBOUNDS",
     ),
-    rebounds: parseInteger(
-      itemTextIn(row, 445, 465),
-      "BDB_PDF_PLAYER_REBOUNDS",
-    ),
-    assists: parseInteger(itemTextIn(row, 165, 185), "BDB_PDF_PLAYER_ASSISTS"),
-    turnovers: parseInteger(
-      itemTextIn(row, 545, 570),
-      "BDB_PDF_PLAYER_TURNOVERS",
-    ),
-    steals: parseInteger(itemTextIn(row, 465, 480), "BDB_PDF_PLAYER_STEALS"),
-    blocks: parseInteger(itemTextIn(row, 185, 200), "BDB_PDF_PLAYER_BLOCKS"),
-    foulsCommitted: parseInteger(
-      itemTextIn(row, 290, 308),
-      "BDB_PDF_PLAYER_FOULS",
-    ),
+    rebounds: parseInteger(stats.rebounds, "BDB_PDF_PLAYER_REBOUNDS"),
+    assists: parseInteger(stats.assists, "BDB_PDF_PLAYER_ASSISTS"),
+    turnovers: parseInteger(stats.turnovers, "BDB_PDF_PLAYER_TURNOVERS"),
+    steals: parseInteger(stats.steals, "BDB_PDF_PLAYER_STEALS"),
+    blocks: parseInteger(stats.blocks, "BDB_PDF_PLAYER_BLOCKS"),
+    foulsCommitted: parseInteger(stats.fouls, "BDB_PDF_PLAYER_FOULS"),
     foulsReceived: null,
     plusMinus: null,
-    efficiency: parseInteger(
-      itemTextIn(row, 214, 235),
-      "BDB_PDF_PLAYER_EFFICIENCY",
-    ),
-    points: parseInteger(itemTextIn(row, 390, 405), "BDB_PDF_PLAYER_POINTS"),
+    efficiency: parseInteger(stats.efficiency, "BDB_PDF_PLAYER_EFFICIENCY"),
+    points: parseInteger(stats.points, "BDB_PDF_PLAYER_POINTS"),
   };
 }
 
@@ -162,14 +174,24 @@ function abbreviation(name: string): string {
 }
 
 function parseTeam(name: string, rows: TextRow[]): ParsedBoxscoreTeam {
-  const players = rows.filter(isPlayerRow).map(parsePlayer);
-  const totals = rows.find((row) => rowText(row).startsWith("Totais"));
+  const players = rows.flatMap((row) => {
+    const cells = playerCells(row);
+    return cells ? [parsePlayer(cells)] : [];
+  });
+  // The totals row has no minutes, so points take the place minutes have above.
+  const totals = rows
+    .map((row) => rowText(row).split(" "))
+    .find((tokens) => tokens[0] === "Totais")
+    ?.filter((token) => !/^\d+:\d{2}$/.test(token));
   if (!totals || players.length < 5 || players.length > 12)
     throw new Error("BDB_PDF_TEAM_TABLE");
   return {
     name,
     abbreviation: abbreviation(name),
-    score: parseInteger(itemTextIn(totals, 390, 405), "BDB_PDF_SCORE"),
+    score: parseInteger(
+      totals[1 + STAT_KEYS.indexOf("minutes")],
+      "BDB_PDF_SCORE",
+    ),
     periodScores: null,
     players,
   };

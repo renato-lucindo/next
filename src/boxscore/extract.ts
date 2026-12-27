@@ -1,5 +1,5 @@
 import { getDocumentProxy } from "unpdf";
-import { parseFibaGeniusBoxscore } from "./parser";
+import { fibaLabels, parseFibaGeniusBoxscore } from "./parser";
 import { parseBasketballSiteBoxscore } from "./site-parser";
 import type { PositionedTextItem } from "./types";
 
@@ -98,9 +98,7 @@ export async function extractSupportedPdf(
       .map((i) => i.str)
       .join(" ");
     if (!text.trim()) throw new PdfFailure("BDB_PDF_NO_TEXT");
-    const fiba = ["Box Score FIBA", "Arremessos", "Rebotes", "Não jogou"].every(
-        (s) => text.includes(s),
-      ),
+    const fiba = fibaLabels(text) !== undefined,
       site = ["Ficha do Jogo", "Date / Time:"].every((s) => text.includes(s));
     if (fiba === site) throw new PdfFailure("BDB_PDF_UNSUPPORTED_FORMAT");
     const parsed = site
