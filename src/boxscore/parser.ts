@@ -16,59 +16,29 @@ interface TextRow {
   items: PositionedTextItem[];
 }
 
-type PlayerStatKey =
-  | "participation"
-  | "fieldGoals"
-  | "twoPoints"
-  | "threePoints"
-  | "freeThrows"
-  | "offensiveRebounds"
-  | "defensiveRebounds"
-  | "rebounds"
-  | "assists"
-  | "turnovers"
-  | "steals"
-  | "blocks"
-  | "foulsCommitted"
-  | "foulsReceived"
-  | "plusMinus"
-  | "efficiency"
-  | "points";
-
-interface PlayerStatSlot {
-  key?: PlayerStatKey;
-  minimum: number;
-  maximum: number;
-}
-
-const PLAYER_STAT_SLOTS: PlayerStatSlot[] = [
-  { key: "participation", minimum: 158, maximum: 184 },
-  { key: "fieldGoals", minimum: 184, maximum: 215 },
-  // Percentage-only slots stay in the layout so fused PDF items keep their column alignment.
-  { minimum: 215, maximum: 234 },
-  { key: "twoPoints", minimum: 234, maximum: 264 },
-  { minimum: 264, maximum: 283 },
-  { key: "threePoints", minimum: 283, maximum: 311 },
-  { minimum: 311, maximum: 330 },
-  { key: "freeThrows", minimum: 330, maximum: 356 },
-  { minimum: 356, maximum: 383 },
-  { key: "offensiveRebounds", minimum: 383, maximum: 400 },
-  { key: "defensiveRebounds", minimum: 400, maximum: 414 },
-  { key: "rebounds", minimum: 414, maximum: 429 },
-  { key: "assists", minimum: 429, maximum: 442 },
-  { key: "turnovers", minimum: 442, maximum: 456 },
-  { key: "steals", minimum: 456, maximum: 470 },
-  { key: "blocks", minimum: 470, maximum: 484 },
-  { key: "foulsCommitted", minimum: 484, maximum: 498 },
-  { key: "foulsReceived", minimum: 498, maximum: 513 },
-  { key: "plusMinus", minimum: 513, maximum: 527 },
-  { key: "efficiency", minimum: 527, maximum: 543 },
-  { key: "points", minimum: 543, maximum: 560 },
-];
-
-const PLAYER_STAT_MINIMUM = 158;
-const PLAYER_STAT_MAXIMUM = 560;
-const MIN_PLAYER_SLOT_OVERLAP = 0.5;
+// The report widens and narrows its columns from game to game, so statistics are
+// read by their fixed order after the minutes, never by horizontal position.
+const PLAYER_STAT_KEYS = [
+  "participation",
+  "fieldGoals",
+  "twoPoints",
+  "threePoints",
+  "freeThrows",
+  "offensiveRebounds",
+  "defensiveRebounds",
+  "rebounds",
+  "assists",
+  "turnovers",
+  "steals",
+  "blocks",
+  "foulsCommitted",
+  "foulsReceived",
+  "plusMinus",
+  "efficiency",
+  "points",
+] as const;
+type PlayerStatKey = (typeof PLAYER_STAT_KEYS)[number];
+const NAME_COLUMN_START = 48;
 
 const MONTHS: Record<string, string> = {
   jan: "01",
@@ -148,62 +118,28 @@ function itemIn(
     .find(Boolean);
 }
 
-function horizontalOverlap(
-  item: PositionedTextItem,
-  slot: PlayerStatSlot,
-): number {
-  const itemEnd = item.x + Math.max(item.width, 0);
-  return Math.max(
-    0,
-    Math.min(itemEnd, slot.maximum) - Math.max(item.x, slot.minimum),
+function participationItem(row: TextRow): PositionedTextItem | undefined {
+  return row.items.find(
+    (item) =>
+      item.x >= NAME_COLUMN_START &&
+      /^(?:\d{1,3}:\d{2}|NJ)(?:\s|$)/.test(compact(item.str)),
   );
 }
 
-function slotWindowForItem(
-  item: PositionedTextItem,
-  tokenCount: number,
-): PlayerStatSlot[] {
-  if (tokenCount < 1 || tokenCount > PLAYER_STAT_SLOTS.length) {
-    throw new Error("BDB_PDF_PLAYER_GEOMETRY");
-  }
-
-  let best: { score: number; slots: PlayerStatSlot[] } | undefined;
-  for (
-    let index = 0;
-    index <= PLAYER_STAT_SLOTS.length - tokenCount;
-    index += 1
-  ) {
-    const slots = PLAYER_STAT_SLOTS.slice(index, index + tokenCount);
-    const overlaps = slots.map((slot) => horizontalOverlap(item, slot));
-    if (overlaps.some((overlap) => overlap < MIN_PLAYER_SLOT_OVERLAP)) continue;
-    const score = overlaps.reduce((total, overlap) => total + overlap, 0);
-    if (!best || score > best.score) best = { score, slots };
-  }
-
-  if (!best) throw new Error("BDB_PDF_PLAYER_GEOMETRY");
-  return best.slots;
-}
-
 function playerStatCells(row: TextRow): Partial<Record<PlayerStatKey, string>> {
-  const cells: Partial<Record<PlayerStatKey, string>> = {};
-  for (const item of row.items) {
-    const tokens = compact(item.str).split(/\s+/).filter(Boolean);
-    if (!tokens.length) continue;
-    const itemEnd = item.x + Math.max(item.width, 0);
-    if (itemEnd <= PLAYER_STAT_MINIMUM || item.x >= PLAYER_STAT_MAXIMUM) {
-      continue;
-    }
-
-    const slots = slotWindowForItem(item, tokens.length);
-    for (let index = 0; index < tokens.length; index += 1) {
-      const key = slots[index]?.key;
-      const token = tokens[index];
-      if (!key || !token) continue;
-      if (cells[key] !== undefined) throw new Error("BDB_PDF_PLAYER_GEOMETRY");
-      cells[key] = token;
-    }
-  }
-  return cells;
+  const start = participationItem(row);
+  if (!start) return {};
+  const tokens = row.items
+    .slice(row.items.indexOf(start))
+    .flatMap((item) => compact(item.str).split(" "))
+    // Percentages are the only values with a decimal comma and are not stored.
+    .filter((token) => token && !/^\d+,\d+$/.test(token));
+  if (tokens[0] === "NJ") return { participation: "NJ" };
+  if (tokens.length !== PLAYER_STAT_KEYS.length)
+    throw new Error("BDB_PDF_PLAYER_GEOMETRY");
+  return Object.fromEntries(
+    PLAYER_STAT_KEYS.map((key, index) => [key, tokens[index]]),
+  );
 }
 
 function parseMinutes(value: string | undefined): number {
@@ -217,170 +153,91 @@ function parseMinutes(value: string | undefined): number {
   return Number(match[1]) * 60 + seconds;
 }
 
-function parseClock(value: string | undefined, code: string): number {
-  const match = requireMatch(value ?? "", /^(\d{1,3}):(\d{2})$/, code);
+function parseClock(value: string, code: string): number {
+  const match = requireMatch(value, /^(\d{1,3}):(\d{2})$/, code);
   const seconds = Number(match[2]);
   if (seconds > 59) throw new Error(code);
   return Number(match[1]) * 60 + seconds;
 }
 
-function parseDecimal(value: string | undefined, code: string): number {
-  if (!value || !/^\d+(?:,\d+)?$/.test(value)) throw new Error(code);
-  return Number(value.replace(",", "."));
-}
-
-function rowStartingWith(rows: TextRow[], label: string): TextRow | undefined {
-  return rows.find((row) => rowText(row).startsWith(label));
-}
-
-function rowContaining(rows: TextRow[], label: string): TextRow | undefined {
-  return rows.find((row) => rowText(row).includes(label));
-}
-
-function itemTextIn(
-  row: TextRow,
-  minimum: number,
-  maximum: number,
-): string | undefined {
-  return compact(
-    row.items
-      .filter((item) => item.x >= minimum && item.x < maximum)
-      .map((item) => item.str)
-      .join(" "),
-  );
-}
-
-function parseMetricPair(
-  rows: TextRow[],
+/** Both teams' values follow the label in reading order. */
+function metricValues(
+  text: string,
   label: string,
+  value: string,
   code: string,
-  parser: (value: string | undefined, code: string) => number = parseInteger,
-): [number, number] {
-  const row = rowContaining(rows, label);
-  if (!row) throw new Error(code);
-  return [
-    parser(itemTextIn(row, 165, 230), code),
-    parser(itemTextIn(row, 230, 290), code),
-  ];
-}
-
-function parseRightMetricPair(
-  rows: TextRow[],
-  label: string,
-  code: string,
-  parser: (value: string | undefined, code: string) => number = parseInteger,
-): [number, number] {
-  const row = rowContaining(rows, label);
-  if (!row) throw new Error(code);
-  return [
-    parser(itemTextIn(row, 450, 510), code),
-    parser(itemTextIn(row, 510, 570), code),
-  ];
-}
-
-function parseLeadingInteger(value: string | undefined, code: string): number {
-  const match = requireMatch(value ?? "", /^(\d+)/, code);
-  return Number(match[1]);
-}
-
-function parsePaintMetric(value: string | undefined): {
-  points: number;
-  made: number;
-  attempted: number;
-} {
+) {
   const match = requireMatch(
-    value ?? "",
-    /^(\d+)\s+\((\d+)\/(\d+)\)\s+\d+(?:,\d+)?$/,
-    "BDB_PDF_TEAM_PAINT",
+    text,
+    new RegExp(`${label}\\s+${value}\\s+${value}(?=\\s|$)`, "m"),
+    code,
   );
-  return {
-    points: Number(match[1]),
-    made: Number(match[2]),
-    attempted: Number(match[3]),
-  };
+  return match.slice(1).map((entry) => requireValue(entry, code));
 }
 
 function parseTeamStatistics(rows: TextRow[]): {
   teams?: [ParsedBoxscoreTeamStatistics, ParsedBoxscoreTeamStatistics];
   game?: ParsedBoxscoreGameStatistics;
 } {
-  if (!rowStartingWith(rows, "Pontos de Erros")) return {};
+  const text = rows.map(rowText).join("\n");
+  if (!/^Pontos de Erros/m.test(text)) return {};
 
-  const pointsFromTurnovers = parseMetricPair(
-    rows,
+  const integers = (label: string, code: string) =>
+    metricValues(text, label, "(\\d+)", code).map(Number);
+  // "19 (59-40)": the score at that moment follows the value.
+  const leads = (label: string, code: string) =>
+    metricValues(text, label, "(\\d+)(?:\\s+\\([^)]*\\))?", code).map(Number);
+
+  const pointsFromTurnovers = integers(
     "Pontos de Erros",
     "BDB_PDF_TEAM_POINTS_FROM_TURNOVERS",
   );
-  const paintRow = requireValue(
-    rowStartingWith(rows, "Pontos no Garrafão"),
+  const paintValues = metricValues(
+    text,
+    "Pontos no Garrafão",
+    "(\\d+)\\s+\\((\\d+)/(\\d+)\\)(?:\\s+\\d+(?:,\\d+)?)?",
     "BDB_PDF_TEAM_PAINT",
-  );
-  const paint = [
-    parsePaintMetric(itemTextIn(paintRow, 165, 230)),
-    parsePaintMetric(itemTextIn(paintRow, 230, 290)),
-  ] as const;
-  const secondChancePoints = parseMetricPair(
-    rows,
+  ).map(Number);
+  const paint = [0, 3].map((start) => ({
+    points: paintValues[start],
+    made: paintValues[start + 1],
+    attempted: paintValues[start + 2],
+  }));
+  const secondChancePoints = integers(
     "Pontos de Segunda Chance",
     "BDB_PDF_TEAM_SECOND_CHANCE",
   );
-  const fastBreakPoints = parseMetricPair(
-    rows,
+  const fastBreakPoints = integers(
     "Pontos de Contra-ataque",
     "BDB_PDF_TEAM_FAST_BREAK",
   );
-  const fastBreakPointsFromTurnovers = parseMetricPair(
-    rows,
+  const fastBreakPointsFromTurnovers = integers(
     "Fast Break Points from Turnovers",
     "BDB_PDF_TEAM_FAST_BREAK_TURNOVERS",
   );
-  const benchPoints = parseMetricPair(
-    rows,
-    "Pontos do Banco",
-    "BDB_PDF_TEAM_BENCH",
-  );
-  const largestLead = parseRightMetricPair(
-    rows,
-    "Maior Liderança",
-    "BDB_PDF_TEAM_LARGEST_LEAD",
-    parseLeadingInteger,
-  );
-  const largestScoringRun = parseRightMetricPair(
-    rows,
+  const benchPoints = integers("Pontos do Banco", "BDB_PDF_TEAM_BENCH");
+  const largestLead = leads("Maior Liderança", "BDB_PDF_TEAM_LARGEST_LEAD");
+  const largestScoringRun = leads(
     "Maior Sequência de Pontos",
     "BDB_PDF_TEAM_LARGEST_RUN",
-    parseLeadingInteger,
   );
-  const pointsPerPossession = parseRightMetricPair(
-    rows,
+  const pointsPerPossession = metricValues(
+    text,
     "Points per Possession",
+    "(\\d+(?:,\\d+)?)",
     "BDB_PDF_TEAM_POSSESSION",
-    parseDecimal,
-  );
-  const timeLeadingSeconds = parseRightMetricPair(
-    rows,
+  ).map((value) => Number(value.replace(",", ".")));
+  const timeLeadingSeconds = metricValues(
+    text,
     "Tempo na Liderança",
+    "(\\d{1,3}:\\d{2})",
     "BDB_PDF_TEAM_TIME_LEADING",
-    parseClock,
-  );
-
-  const leadChangesRow = requireValue(
-    rowContaining(rows, "Mudanças na Liderança"),
-    "BDB_PDF_GAME_LEAD_CHANGES",
-  );
-  const timesTiedRow = requireValue(
-    rowContaining(rows, "Vezes Empatadas"),
-    "BDB_PDF_GAME_TIMES_TIED",
-  );
+  ).map((value) => parseClock(value, "BDB_PDF_TEAM_TIME_LEADING"));
+  const single = (label: string, code: string) =>
+    Number(requireMatch(text, new RegExp(`${label}\\s+(\\d+)`), code)[1]);
   const game = {
-    leadChanges: parseInteger(
-      itemTextIn(leadChangesRow, 490, 520),
-      "BDB_PDF_GAME_LEAD_CHANGES",
-    ),
-    timesTied: parseInteger(
-      itemTextIn(timesTiedRow, 490, 520),
-      "BDB_PDF_GAME_TIMES_TIED",
-    ),
+    leadChanges: single("Mudanças na Liderança", "BDB_PDF_GAME_LEAD_CHANGES"),
+    timesTied: single("Vezes Empatadas", "BDB_PDF_GAME_TIMES_TIED"),
   };
 
   return {
@@ -409,6 +266,10 @@ function parseName(
   rowIndex: number,
 ): { name: string; captain: boolean } {
   const statRow = requireValue(rows[rowIndex], "BDB_PDF_PLAYER_ROW");
+  const nameEnd = requireValue(
+    participationItem(statRow)?.x,
+    "BDB_PDF_PLAYER_NAME",
+  );
   const fragments: Array<{ y: number; text: string }> = [];
   for (
     let index = Math.max(0, rowIndex - 2);
@@ -419,7 +280,7 @@ function parseName(
     if (Math.abs(candidate.y - statRow.y) > 6) continue;
     const text = compact(
       candidate.items
-        .filter((item) => item.x >= 48 && item.x < 160)
+        .filter((item) => item.x >= NAME_COLUMN_START && item.x < nameEnd)
         .map((item) => item.str)
         .join(" "),
     );
@@ -436,8 +297,7 @@ function parseName(
 function isPlayerRow(row: TextRow): boolean {
   const jersey = itemIn(row, 29, 48);
   if (!/^\*?(?:0|00|[1-9]\d?)$/.test(jersey ?? "")) return false;
-  const participation = playerStatCells(row).participation;
-  return /^\d{1,3}:\d{2}$/.test(participation ?? "") || participation === "NJ";
+  return participationItem(row) !== undefined;
 }
 
 function parsePlayer(rows: TextRow[], rowIndex: number): ParsedBoxscorePlayer {
@@ -512,7 +372,7 @@ function parsePlayer(rows: TextRow[], rowIndex: number): ParsedBoxscorePlayer {
 function parseTeamHeader(
   row: TextRow,
 ): { name: string; abbreviation: string } | null {
-  const match = rowText(row).match(/^(.+?) \(([A-Z]{2,5})\)(?:\s|$)/);
+  const match = rowText(row).match(/^(.+?) \(([A-Z0-9]{2,5})\)(?:\s|$)/);
   return match
     ? {
         name: compact(requireValue(match[1], "BDB_PDF_TEAM_HEADER")),
@@ -614,7 +474,14 @@ export function parseFibaGeniusBoxscore(
       ] as const;
     });
   const headerIndexes = rows
-    .map((row, index) => (parseTeamHeader(row) ? index : -1))
+    .map((row, index) =>
+      parseTeamHeader(row) &&
+      rows
+        .slice(index + 1, index + 4)
+        .some((next) => rowText(next).includes("Arremessos"))
+        ? index
+        : -1,
+    )
     .filter((index) => index >= 0);
   if (headerIndexes.length !== 2) throw new Error("BDB_PDF_TEAM_COUNT");
   const venueAndDate = rows.find((row) =>
