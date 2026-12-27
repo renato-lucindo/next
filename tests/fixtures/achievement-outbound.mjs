@@ -42,18 +42,28 @@ export function achievementOutbound(
       return Response.json({
         disputeId: f.source.disputeId,
         setupVersion: 0,
-        topScorers: {
+        statistics: {
           regularGames: 1,
-          uncertainGames: 0,
-          points: 30,
-          athletes: [
-            {
-              personId: f.id(500),
-              name: "Atleta",
-              nickname: null,
-              team: "Equipe 1",
-            },
-          ],
+          unphasedGames: 0,
+          leaders: ["points", "assists", "rebounds", "blocks", "steals"].map(
+            (metric) => ({
+              metric,
+              measuredGames: metric === "points" ? 1 : 0,
+              missingGames: metric === "points" ? 0 : 1,
+              value: metric === "points" ? 30 : null,
+              athletes:
+                metric === "points"
+                  ? [
+                      {
+                        personId: f.id(500),
+                        name: "Atleta",
+                        nickname: null,
+                        team: "Equipe 1",
+                      },
+                    ]
+                  : [],
+            }),
+          ),
         },
       });
     if (name === "complete_dispute_with_achievements") {

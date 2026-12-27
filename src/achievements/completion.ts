@@ -9,11 +9,21 @@ import {
 const uuid = z.uuid().transform((v) => v.toLowerCase()),
   revision = z.number().int().min(0).max(2147483646),
   fingerprint = z.string().regex(/^[a-f0-9]{64}$/u);
-const topScorersSchema = z
+export const leaderMetrics = [
+  "points",
+  "assists",
+  "rebounds",
+  "blocks",
+  "steals",
+] as const;
+const metric = z.enum(leaderMetrics);
+const leaderSchema = z
   .object({
-    regularGames: revision,
-    uncertainGames: revision,
-    points: z.number().int().min(1).nullable(),
+    metric,
+    /** Regular-season games with and without this number for who played. */
+    measuredGames: revision,
+    missingGames: revision,
+    value: z.number().int().min(1).nullable(),
     athletes: z
       .array(
         z
@@ -28,12 +38,22 @@ const topScorersSchema = z
       .max(1000),
   })
   .strict()
-  .refine((v) => (v.points === null) === (v.athletes.length === 0));
+  .refine((v) => (v.value === null) === (v.athletes.length === 0));
+const statisticsSchema = z
+  .object({
+    regularGames: revision,
+    unphasedGames: revision,
+    leaders: z
+      .array(leaderSchema)
+      .length(leaderMetrics.length)
+      .refine((v) => v.every((l, i) => l.metric === leaderMetrics[i])),
+  })
+  .strict();
 export const completionSourceSchema = z
   .object({
     disputeId: uuid,
     setupVersion: revision,
-    topScorers: topScorersSchema,
+    statistics: statisticsSchema,
   })
   .strict();
 /** What the administrator checks before concluding the championship. */
@@ -55,7 +75,7 @@ export const completionViewSchema = z
       )
       .max(1000),
     needs: placementSuggestionSchema.shape.needs,
-    topScorers: topScorersSchema,
+    statistics: statisticsSchema,
   })
   .strict();
 /** Echoes what was checked; the server recalculates and refuses any difference. */
@@ -67,7 +87,13 @@ export const completeDisputeSchema = z
     expectedSetupVersion: revision,
     expectedContextFingerprint: fingerprint,
     placements: placementGroupsSchema,
-    topScorerIds: z.array(uuid).max(1000),
+    leaders: z
+      .array(
+        z
+          .object({ metric, personIds: z.array(uuid).min(1).max(1000) })
+          .strict(),
+      )
+      .max(leaderMetrics.length),
   })
   .strict();
 export type CompletionView = z.infer<typeof completionViewSchema>;
@@ -78,8 +104,13 @@ export const completionPlacements = (view: CompletionView) =>
     position: p.position,
     registrationIds: p.registrations.map((r) => r.id),
   }));
-export const completionScorers = (view: CompletionView) =>
-  view.topScorers.athletes.map((a) => a.personId);
+export const completionLeaders = (view: CompletionView) =>
+  view.statistics.leaders
+    .filter((l) => l.athletes.length)
+    .map((l) => ({
+      metric: l.metric,
+      personIds: l.athletes.map((a) => a.personId),
+    }));
 /** True when the command still says exactly what the server calculates now. */
 export function sameCompletion(command: CompleteDispute, view: CompletionView) {
   const placements = (groups: CompleteDispute["placements"]) =>
@@ -88,13 +119,17 @@ export function sameCompletion(command: CompleteDispute, view: CompletionView) {
         .map((p) => [p.position, [...p.registrationIds].sort()] as const)
         .sort((a, b) => a[0] - b[0]),
     );
+  const leaders = (items: CompleteDispute["leaders"]) =>
+    items
+      .flatMap((l) => l.personIds.map((id) => `${l.metric}:${id}`))
+      .sort()
+      .join();
   return (
     command.disputeId === view.disputeId &&
     command.expectedContextFingerprint === view.contextFingerprint &&
     command.expectedSetupVersion === view.setupVersion &&
     placements(command.placements) === placements(completionPlacements(view)) &&
-    [...command.topScorerIds].sort().join() ===
-      completionScorers(view).sort().join()
+    leaders(command.leaders) === leaders(completionLeaders(view))
   );
 }
 

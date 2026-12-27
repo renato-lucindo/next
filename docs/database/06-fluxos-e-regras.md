@@ -146,7 +146,7 @@ Nome e apelido nas tabelas de estatística: cada jogo publicado congela `name`/`
 ## E13. Conquistas e perfis
 
 - Conquistas: `get_achievement_workspace` / `get_achievement_context` / `list_achievement_athletes` → `save_achievement_draft` (rascunho versionado, nunca publica) → `confirm_achievements` (snapshot público em `published_achievements`). Sugestão ≠ decisão; nada é premiado automaticamente (ADR 015). Leitura pública: `get_public_achievements`.
-- Conclusão com conquistas: `get_dispute_completion_source` (cestinha da fase regular) → `complete_dispute_with_achievements` (rascunho, confirmação e status `completed` na mesma transação; [ADR 025](../decisoes/025-conquistas-na-conclusao.md)).
+- Conclusão com conquistas: `get_dispute_completion_source` (líderes da fase regular) → `complete_dispute_with_achievements` (rascunho, confirmação e status `completed` na mesma transação; [ADR 025](../decisoes/025-conquistas-na-conclusao.md)).
 - Perfis: `get_player_profile_proposal` → `confirm_player_profile` (versão em `player_profile_versions`, cartão em `published_player_profiles`). Editar o cadastro não republica. Público: nome, apelido, ano/idade, altura, peso, posição, cidade/UF; nunca sexo, data completa, registro, mão dominante, biografia (ADR 017). Leituras públicas: `get_player_career_source`, `get_player_career_with_age`, `list_initial_player_cards`.
 
 ## E14. Administração e visibilidade

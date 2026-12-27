@@ -3238,7 +3238,7 @@ test("achievement routes authorize before body, derive suggestions and recover d
     assert.equal(completion.status, 200);
     const checked = await completion.json();
     assert.equal(checked.needs, null);
-    assert.equal(checked.topScorers.points, 30);
+    assert.equal(checked.statistics.leaders[0].value, 30);
     const complete = {
       commandId: a.id(960),
       disputeId: a.source.disputeId,
@@ -3249,11 +3249,10 @@ test("achievement routes authorize before body, derive suggestions and recover d
         position: p.position,
         registrationIds: p.registrations.map((r) => r.id),
       })),
-      topScorerIds: checked.topScorers.athletes.map((x) => x.personId),
+      leaders: [{ metric: "points", personIds: [a.id(500)] }],
     };
     assert.equal(
-      (await send("/completion", "POST", { ...complete, topScorerIds: [] }))
-        .status,
+      (await send("/completion", "POST", { ...complete, leaders: [] })).status,
       409,
     );
     assert.equal(options.completions, undefined);

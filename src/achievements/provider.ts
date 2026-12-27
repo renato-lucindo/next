@@ -192,7 +192,7 @@ export class SupabaseAchievements {
       suggestion,
     });
   }
-  /** Placements and regular-season top scorer to check before concluding. */
+  /** Placements and regular-season leaders to check before concluding. */
   async completion(token: string, disputeId: string) {
     disputeId = uuid(disputeId);
     const [ctx, source] = await Promise.all([
@@ -240,7 +240,7 @@ export class SupabaseAchievements {
         })),
       })),
       needs: suggestion.needs,
-      topScorers: source.topScorers,
+      statistics: source.statistics,
     });
   }
   /** The results of the context, read with the format in use. */

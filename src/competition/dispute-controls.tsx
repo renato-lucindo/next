@@ -3,7 +3,7 @@ import { AdminDialog } from "./admin-dialog";
 import { api, ApiFailure, isSessionFailure } from "./api";
 import {
   completionPlacements,
-  completionScorers,
+  completionLeaders,
   completionViewSchema,
   type CompleteDispute,
   type CompletionView,
@@ -104,7 +104,7 @@ export function DisputeControls({
       expectedSetupVersion: view.setupVersion,
       expectedContextFingerprint: view.contextFingerprint,
       placements: completionPlacements(view),
-      topScorerIds: completionScorers(view),
+      leaders: completionLeaders(view),
     };
     setBusy(true);
     setError("");

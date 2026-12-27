@@ -1,31 +1,47 @@
 -- Concluding a championship publishes, in the same transaction, the placements the
--- administrator checked and the regular-season top scorer. Nothing is changed in
+-- administrator checked and the regular-season statistical leaders. Nothing is changed in
 -- existing functions or data.
 
--- Regular season only. A game without a confirmed phase, or a player without known
--- points, makes the award uncertain: it is reported and never guessed.
-create function private.dispute_top_scorers(did uuid) returns jsonb
+-- Regular season only: points for every championship and, when the games came with
+-- a box score, assists, rebounds, blocks and steals. A game without a confirmed
+-- phase, or without the number of someone who played, leaves the award undecided:
+-- it is reported and never guessed. Ties award everyone.
+create function private.dispute_leaders(did uuid) returns jsonb
 language sql stable set search_path='' as $$
  with facts as (
-  select p.person_id,p.game_id,p.snapshot#>>'{fact,phase}' phase,
-   (p.snapshot#>>'{fact,played}')::boolean played,
-   (p.snapshot#>>'{fact,scoring,points}')::integer points,
-   p.snapshot#>>'{fact,registration,name}' team
+  select p.person_id,p.game_id,p.snapshot#>>'{fact,phase}' phase,p.snapshot#>'{fact,scoring}' scoring,
+   p.snapshot#>'{fact,advanced,statistics}' advanced,p.snapshot#>>'{fact,registration,name}' team,
+   (p.snapshot#>>'{fact,played}')::boolean played
   from public.published_player_games p where p.dispute_id=did
- ),totals as (
-  select person_id,sum(points) points,string_agg(distinct team,' / ') team
-  from facts where phase='round_robin' and played group by person_id
- ),checks as (
+ ),games as (
   select count(distinct game_id) filter(where phase='round_robin') regular,
-   count(distinct game_id) filter(where phase is null or (phase='round_robin' and played and points is null)) uncertain
-  from facts
- ),best as (select nullif(max(points),0) points from totals)
- select jsonb_build_object('regularGames',c.regular,'uncertainGames',c.uncertain,
-  'points',case when c.uncertain=0 then b.points end,
-  'athletes',case when c.uncertain=0 then coalesce((
-   select jsonb_agg(jsonb_build_object('personId',a.id,'name',a.name,'nickname',a.nickname,'team',t.team) order by a.name,a.id)
-   from totals t join public.persons a on a.id=t.person_id where t.points=b.points),'[]'::jsonb) else '[]'::jsonb end)
- from checks c cross join best b
+   count(distinct game_id) filter(where phase is null) unphased from facts
+ ),metrics(ordinal,metric) as (values(1,'points'),(2,'assists'),(3,'rebounds'),(4,'blocks'),(5,'steals')
+ ),cells as (
+  select m.metric,f.person_id,f.game_id,f.team,
+   (case when m.metric='points' then f.scoring else f.advanced end->>m.metric)::integer value
+  from metrics m cross join facts f where f.phase='round_robin' and f.played
+ ),coverage as (
+  select m.ordinal,m.metric,count(distinct c.game_id) filter(where c.value is not null) measured,
+   count(distinct c.game_id) filter(where c.value is null) missing
+  from metrics m left join cells c on c.metric=m.metric group by m.ordinal,m.metric
+ ),totals as (
+  select metric,person_id,sum(value) value,string_agg(distinct team,' / ') team from cells group by metric,person_id
+ ),best as (
+  select v.*,case when v.missing=0 and g.unphased=0
+   then (select nullif(max(t.value),0) from totals t where t.metric=v.metric) end value
+  from coverage v cross join games g
+ )
+ select jsonb_build_object('regularGames',g.regular,'unphasedGames',g.unphased,'leaders',
+  (select jsonb_agg(jsonb_build_object('metric',b.metric,'measuredGames',b.measured,'missingGames',b.missing,'value',b.value,
+   'athletes',coalesce((select jsonb_agg(jsonb_build_object('personId',a.id,'name',a.name,'nickname',a.nickname,'team',t.team) order by a.name,a.id)
+    from totals t join public.persons a on a.id=t.person_id where t.metric=b.metric and t.value=b.value),'[]'::jsonb)) order by b.ordinal) from best b))
+ from games g
+$$;
+create function private.dispute_leader_keys(leaders jsonb) returns text[]
+language sql immutable set search_path='' as $$
+ select coalesce(array_agg(concat(l->>'metric',':',p) order by concat(l->>'metric',':',p)),'{}')
+ from jsonb_array_elements(leaders) l cross join lateral jsonb_array_elements_text(l->'personIds') p
 $$;
 
 create function private.get_dispute_completion_source(did uuid) returns jsonb
@@ -34,7 +50,7 @@ begin
  perform private.achievement_root(did);
  return jsonb_build_object('disputeId',did,
   'setupVersion',coalesce((select version from private.competition_setups where dispute_id=did),0),
-  'topScorers',private.dispute_top_scorers(did));
+  'statistics',private.dispute_leaders(did));
 end$$;
 create function public.get_dispute_completion_source(p_dispute_id uuid) returns jsonb
 language sql set search_path='' as $$select private.get_dispute_completion_source(p_dispute_id)$$;
@@ -44,19 +60,23 @@ language plpgsql security definer set search_path='' as $$
 declare actor uuid:=private.require_competition_admin();cmd uuid;did uuid;admin_command jsonb;result jsonb;
  draft jsonb;honors jsonb:='[]';dv integer;pv integer;
 begin
- if not private.context_keys(c,array['commandId','disputeId','expectedVersion','expectedSetupVersion','expectedContextFingerprint','placements','topScorerIds'])
+ if not private.context_keys(c,array['commandId','disputeId','expectedVersion','expectedSetupVersion','expectedContextFingerprint','placements','leaders'])
   or not private.regulation_uuid(c->'commandId') or not private.regulation_uuid(c->'disputeId')
   or not private.regulation_integer(c->'expectedSetupVersion',0,2147483646)
   or jsonb_typeof(c->'expectedContextFingerprint') is distinct from 'string'
-  or jsonb_typeof(c->'topScorerIds') is distinct from 'array'
+  or jsonb_typeof(c->'leaders') is distinct from 'array'
+  or exists(select 1 from jsonb_array_elements(case when jsonb_typeof(c->'leaders')='array' then c->'leaders' else '[]'::jsonb end) l
+   where not private.context_keys(l,array['metric','personIds']) or not private.regulation_ids(l->'personIds',1000))
   then raise sqlstate 'PT400' using message='invalid_administration';end if;
  cmd:=(c->>'commandId')::uuid;did:=(c->>'disputeId')::uuid;
  admin_command:=jsonb_build_object('commandId',c->'commandId','disputeId',c->'disputeId','expectedVersion',c->'expectedVersion','action','complete','visibility',null,'reason',null);
  result:=private.administration_replay(cmd,actor,admin_command);
  if result is not null then return result;end if;
- if jsonb_array_length(c->'topScorerIds')>0 then
-  honors:=jsonb_build_array(jsonb_build_object('id',gen_random_uuid(),'title','Cestinha do campeonato','personIds',c->'topScorerIds'));
- end if;
+ -- An unknown metric has no title, and the draft validation below refuses it.
+ select coalesce(jsonb_agg(jsonb_build_object('id',gen_random_uuid(),'title',case l.value->>'metric'
+   when 'points' then 'Cestinha do campeonato' when 'assists' then 'Líder em assistências' when 'rebounds' then 'Líder em rebotes'
+   when 'blocks' then 'Líder em tocos' when 'steals' then 'Líder em roubos de bola' end,'personIds',l.value->'personIds') order by l.ordinality),'[]'::jsonb)
+ into honors from jsonb_array_elements(c->'leaders') with ordinality l(value,ordinality);
  draft:=jsonb_build_object('disputeId',did,'placements',c->'placements','honors',honors);
  if not coalesce(private.valid_achievement_draft(draft),false) then raise sqlstate 'PT400' using message='invalid_administration';end if;
  select version into dv from private.achievement_draft_heads where dispute_id=did;
@@ -73,15 +93,16 @@ begin
  -- The championship lock is held from here on, so what was checked is what is stored.
  if coalesce((select version from private.competition_setups where dispute_id=did),0)<>(c->>'expectedSetupVersion')::integer
   or private.get_achievement_context(did)->>'contextFingerprint'<>c->>'expectedContextFingerprint'
-  or coalesce((select jsonb_agg(v order by v) from jsonb_array_elements_text(c->'topScorerIds') v),'[]'::jsonb)
-   <>coalesce((select jsonb_agg(v->>'personId' order by v->>'personId') from jsonb_array_elements(private.dispute_top_scorers(did)->'athletes') v),'[]'::jsonb)
+  or private.dispute_leader_keys(c->'leaders')<>(select private.dispute_leader_keys(jsonb_agg(jsonb_build_object('metric',l->'metric',
+    'personIds',(select coalesce(jsonb_agg(a->'personId'),'[]'::jsonb) from jsonb_array_elements(l->'athletes') a))))
+   from jsonb_array_elements(private.dispute_leaders(did)->'leaders') l)
   then raise sqlstate 'PT409' using message='completion_changed';end if;
  return result;
 end$$;
 create function public.complete_dispute_with_achievements(p_command jsonb) returns jsonb
 language sql set search_path='' as $$select private.complete_dispute_with_achievements(p_command)$$;
 
-revoke all on function private.dispute_top_scorers(uuid),private.get_dispute_completion_source(uuid),public.get_dispute_completion_source(uuid),
+revoke all on function private.dispute_leaders(uuid),private.dispute_leader_keys(jsonb),private.get_dispute_completion_source(uuid),public.get_dispute_completion_source(uuid),
  private.complete_dispute_with_achievements(jsonb),public.complete_dispute_with_achievements(jsonb) from public,anon,authenticated,service_role;
 grant execute on function private.get_dispute_completion_source(uuid),public.get_dispute_completion_source(uuid),
  private.complete_dispute_with_achievements(jsonb),public.complete_dispute_with_achievements(jsonb) to authenticated;

@@ -12,7 +12,8 @@ import {
 import {
   completionPlacementSource,
   completionPlacements,
-  completionScorers,
+  completionLeaders,
+  leaderMetrics,
   sameCompletion,
 } from "./completion";
 import { SupabaseAchievements } from "./provider";
@@ -78,13 +79,22 @@ it("reconhece a disputa de 3º lugar entre os perdedores das semifinais", async 
 
 function backend(setupVersion = 3) {
   const f = achievementBackendFixture(),
-    scorers = {
+    athlete = {
+      personId: id(500),
+      name: "Atleta",
+      nickname: null,
+      team: "Equipe 1",
+    },
+    statistics = {
       regularGames: 1,
-      uncertainGames: 0,
-      points: 30,
-      athletes: [
-        { personId: id(500), name: "Atleta", nickname: null, team: "Equipe 1" },
-      ],
+      unphasedGames: 0,
+      leaders: leaderMetrics.map((metric) => ({
+        metric,
+        measuredGames: 1,
+        missingGames: 0,
+        value: metric === "blocks" ? null : 30,
+        athletes: metric === "blocks" ? [] : [athlete],
+      })),
     },
     setups = {
       get: vi.fn(async () => ({
@@ -103,7 +113,7 @@ function backend(setupVersion = 3) {
             : {
                 disputeId: f.source.disputeId,
                 setupVersion: 3,
-                topScorers: scorers,
+                statistics,
               },
         ),
       setups,
@@ -119,7 +129,6 @@ it("calcula colocações e cestinha para conferência e recusa qualquer diferen�
       { position: 1, registrations: [{ id: id(1), name: "Equipe 1" }] },
       { position: 2, registrations: [{ id: id(2), name: "Equipe 2" }] },
     ],
-    topScorers: { points: 30, athletes: [{ personId: id(500) }] },
   });
   const command = {
     commandId: id(950),
@@ -128,11 +137,18 @@ it("calcula colocações e cestinha para conferência e recusa qualquer diferen�
     expectedSetupVersion: view.setupVersion,
     expectedContextFingerprint: view.contextFingerprint,
     placements: completionPlacements(view),
-    topScorerIds: completionScorers(view),
+    leaders: completionLeaders(view),
   };
+  expect(command.leaders.map((l) => l.metric)).toEqual([
+    "points",
+    "assists",
+    "rebounds",
+    "steals",
+  ]);
   expect(sameCompletion(command, view)).toBe(true);
   for (const change of [
-    { topScorerIds: [] },
+    { leaders: [] },
+    { leaders: command.leaders.slice(1) },
     { placements: command.placements.slice(1) },
     { expectedSetupVersion: 2 },
     { expectedContextFingerprint: "b".repeat(64) },

@@ -631,7 +631,10 @@ test("concluir mostra colocações e cestinha e publica tudo em uma confirmaçã
   const scorer = randomUUID();
   let empty = true;
   let changed = true;
-  const sent: { commandId: string; topScorerIds: string[] }[] = [];
+  const sent: {
+    commandId: string;
+    leaders: { metric: string; personIds: string[] }[];
+  }[] = [];
   await page.route("**/api/achievements/*/completion", (route) => {
     if (route.request().method() === "POST") {
       sent.push(route.request().postDataJSON());
@@ -674,21 +677,34 @@ test("concluir mostra colocações e cestinha e publica tudo em uma confirmaçã
               },
             ],
         needs: empty ? "series_pending" : null,
-        topScorers: empty
-          ? { regularGames: 0, uncertainGames: 0, points: null, athletes: [] }
-          : {
-              regularGames: 12,
-              uncertainGames: 0,
-              points: 185,
-              athletes: [
-                {
-                  personId: scorer,
-                  name: "Atleta Exemplo",
-                  nickname: null,
-                  team: "Lobos",
-                },
-              ],
-            },
+        statistics: {
+          regularGames: empty ? 0 : 12,
+          unphasedGames: 0,
+          leaders: (
+            [
+              ["points", 185],
+              ["assists", 41],
+              ["rebounds", 96],
+              ["blocks", 1],
+              ["steals", 22],
+            ] as const
+          ).map(([metric, value]) => ({
+            metric,
+            measuredGames: empty ? 0 : 12,
+            missingGames: 0,
+            value: empty ? null : value,
+            athletes: empty
+              ? []
+              : [
+                  {
+                    personId: scorer,
+                    name: "Atleta Exemplo",
+                    nickname: null,
+                    team: "Lobos",
+                  },
+                ],
+          })),
+        },
       },
     });
   });
@@ -709,8 +725,9 @@ test("concluir mostra colocações e cestinha e publica tudo em uma confirmaçã
   empty = false;
   await open.click();
   await expect(dialog.getByText("Vice", { exact: true })).toBeVisible();
-  await expect(dialog.getByText("Atleta Exemplo (Lobos)")).toBeVisible();
-  await expect(dialog.getByText("185 pontos na fase regular")).toBeVisible();
+  await expect(dialog.getByText("Atleta Exemplo (Lobos)")).toHaveCount(5);
+  await expect(dialog.getByText("185 pontos", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("1 toco", { exact: true })).toBeVisible();
   await scanAccessibility(page, info, "conclusao");
   await page.screenshot({
     path: `.preview-artifacts/disputas-conclusao-${info.project.name}.png`,
@@ -727,7 +744,11 @@ test("concluir mostra colocações e cestinha e publica tudo em uma confirmaçã
   await expect(page.getByText("Concluído · Privado")).toBeVisible();
   expect(sent).toHaveLength(2);
   expect(sent[1].commandId).not.toBe(sent[0].commandId);
-  expect(sent[1].topScorerIds).toEqual([scorer]);
+  expect(sent[1].leaders).toHaveLength(5);
+  expect(sent[1].leaders[0]).toEqual({
+    metric: "points",
+    personIds: [scorer],
+  });
 });
 
 test("edição mantém descarte fixo e identifica a faixa etária sem perder o rascunho", async ({
