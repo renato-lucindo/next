@@ -2,7 +2,7 @@ import "../ui-system/query-controls.css";
 import { SearchInput } from "../ui-system/query-controls";
 import { useState } from "react";
 import { Modal } from "../ui-system/components";
-import { PROFILE_METRICS, metricLabel } from "./public-model";
+import { metricLabel, type ProfileMetric } from "./public-model";
 import { STATISTICS_METRICS } from "../statistics/metrics";
 import type { ProfileView } from "./view-state";
 
@@ -13,6 +13,7 @@ export function ProfileFilters({
   years,
   championships,
   teams,
+  metrics,
   onClose,
   onApply,
 }: {
@@ -21,6 +22,7 @@ export function ProfileFilters({
   years: number[];
   championships: Option[];
   teams: Option[];
+  metrics: readonly ProfileMetric[];
   onClose: () => void;
   onApply: (patch: Partial<ProfileView>) => void;
 }) {
@@ -224,9 +226,7 @@ export function ProfileFilters({
               <div className="player-check-actions">
                 <button
                   type="button"
-                  onClick={() =>
-                    setDraft({ ...draft, columns: [...PROFILE_METRICS] })
-                  }
+                  onClick={() => setDraft({ ...draft, columns: [...metrics] })}
                 >
                   Todas
                 </button>
@@ -237,7 +237,7 @@ export function ProfileFilters({
                   Nenhuma
                 </button>
               </div>
-              {PROFILE_METRICS.map((m) => (
+              {metrics.map((m) => (
                 <label className="player-check" key={m}>
                   <input
                     type="checkbox"
@@ -246,7 +246,9 @@ export function ProfileFilters({
                       setDraft({
                         ...draft,
                         columns: e.target.checked
-                          ? [...draft.columns, m]
+                          ? metrics.filter(
+                              (k) => k === m || draft.columns.includes(k),
+                            )
                           : draft.columns.filter((k) => k !== m),
                       })
                     }

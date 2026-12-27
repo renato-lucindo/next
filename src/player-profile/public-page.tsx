@@ -4,7 +4,7 @@ import {
   metricColumnStyle,
 } from "../ui-system/metric-layout";
 import { profileCardLines } from "./profile-card";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ApiFailure } from "../competition/api";
 import { compareJerseys } from "../domain/jersey";
 import { PublicHeader, PublicFooter } from "../public-ui/shell";
@@ -19,16 +19,24 @@ import {
   careerStatistics,
   chronologicalGames,
   metricLabel,
+  profileMetrics,
   type ProfileMetric,
   type PublicCareer,
 } from "./public-model";
-import { RECORD_METRICS, profileDate, rankCareerGames } from "./presentation";
+import {
+  SCORING_METRICS,
+  gameMark,
+  profileDate,
+  rankCareerGames,
+  recordMetrics,
+} from "./presentation";
 import {
   CareerHonors,
   CareerRecords,
   TeamTrajectory,
   ProfileGames,
   MetricTerm,
+  detailMetrics,
   gameOutcome,
   scoreKey,
   useGameScores,
@@ -163,6 +171,8 @@ export function PlayerPublicPage() {
       });
   }
   const groups = ready ? careerGroups(ready) : [];
+  const availableMetrics = profileMetrics(ready?.games ?? []),
+    columns = availableMetrics.filter((m) => view.columns.includes(m));
   const teams = [
     ...new Map(
       groups.map((g) => [
@@ -273,12 +283,14 @@ export function PlayerPublicPage() {
       : view.section === "historico"
         ? [
             ...new Map(
-              RECORD_METRICS.flatMap((m) =>
-                rankCareerGames(ready?.games ?? [], m).slice(
-                  0,
-                  view.expanded.includes(m) ? 5 : 1,
-                ),
-              ).map((g) => [g.fact.gameId, g]),
+              recordMetrics(ready?.games ?? [])
+                .flatMap((m) =>
+                  rankCareerGames(ready?.games ?? [], m).slice(
+                    0,
+                    view.expanded.includes(m) ? 5 : 1,
+                  ),
+                )
+                .map((g) => [g.fact.gameId, g]),
             ).values(),
           ]
         : view.section === "resumo"
@@ -330,15 +342,31 @@ export function PlayerPublicPage() {
     (ready.page.honors.length || ready.page.teamPlacements.length)
   );
   const headline = careerStatistics(summaryRows[0].games, id ?? "");
+  // Rebounds and assists join the headline when the whole season records them.
+  const headlineMetrics = [
+      ...SCORING_METRICS,
+      ...(["rebounds", "assists"] as const).filter(
+        (m) => headline?.metrics[m].status === "available",
+      ),
+    ],
+    // The overview keeps an even set; "Carreira" lists every record.
+    previewMetrics = recordMetrics(ready?.games ?? []).slice(0, 6);
   const compact = useCompactPublicLayout();
+  const listedGames =
+    view.section === "jogos"
+      ? pageGames
+      : view.section === "resumo"
+        ? recent
+        : [];
   // The headline numbers stay above every tab, so their abbreviations always apply.
   const legendMetrics: (ProfileMetric | "games")[] = [
     ...new Set<ProfileMetric | "games">([
       "games",
-      ...RECORD_METRICS,
-      ...(view.section === "estatisticas" ? view.columns : []),
-      ...(view.section === "jogos" && !compact
-        ? (["foulsCommitted"] as const)
+      ...headlineMetrics,
+      ...(view.section === "estatisticas" ? columns : []),
+      ...(view.section === "jogos" && !compact ? detailMetrics(pageGames) : []),
+      ...(compact && listedGames.some((g) => g.fact.advanced)
+        ? (["rebounds", "assists"] as const)
         : []),
     ]),
   ];
@@ -388,9 +416,9 @@ export function PlayerPublicPage() {
     <section className="player-career-preview">
       <h2>Recordes da carreira</h2>
       <ul className="player-record-preview">
-        {RECORD_METRICS.map((m) => {
+        {previewMetrics.map((m) => {
           const best = rankCareerGames(ready.games, m)[0],
-            mark = best?.fact.scoring?.[m] || null;
+            mark = (best && gameMark(best, m)) || null;
           return (
             <li key={m}>
               <a
@@ -533,7 +561,7 @@ export function PlayerPublicPage() {
                     {summaryRows[0].label} · Por jogo
                   </h2>
                   <dl>
-                    {(["games", ...RECORD_METRICS] as const).map((m) => (
+                    {(["games", ...headlineMetrics] as const).map((m) => (
                       <div key={m}>
                         <dt>
                           <MetricTerm metric={m} />
@@ -587,7 +615,7 @@ export function PlayerPublicPage() {
                               <th scope="col">
                                 <MetricTerm metric="games" />
                               </th>
-                              {RECORD_METRICS.map((m) => (
+                              {headlineMetrics.map((m) => (
                                 <th scope="col" key={m}>
                                   <MetricTerm metric={m} />
                                 </th>
@@ -606,7 +634,7 @@ export function PlayerPublicPage() {
                                         .length
                                     }
                                   </td>
-                                  {RECORD_METRICS.map((m) => (
+                                  {headlineMetrics.map((m) => (
                                     <td key={m} className="bb-metric-value">
                                       {value(summary, m)}
                                     </td>
@@ -702,7 +730,12 @@ export function PlayerPublicPage() {
                       }}
                     >
                       <table
-                        className="player-stats-table"
+                        className={`player-stats-table${columns.length > 5 ? " player-stats-wide" : ""}`}
+                        style={
+                          {
+                            "--player-stats-columns": columns.length,
+                          } as CSSProperties
+                        }
                         aria-label="Estatísticas por campeonato"
                       >
                         <thead>
@@ -720,7 +753,7 @@ export function PlayerPublicPage() {
                                 Campeonato
                               </button>
                             </th>
-                            {(["games", ...view.columns] as const).map((m) => (
+                            {(["games", ...columns] as const).map((m) => (
                               <th
                                 className="bb-metric-column"
                                 style={metricColumnStyle(
@@ -809,7 +842,7 @@ export function PlayerPublicPage() {
                                 <td>
                                   {g.games.filter((p) => p.fact.played).length}
                                 </td>
-                                {view.columns.map((m) => (
+                                {columns.map((m) => (
                                   <td key={m} className="bb-metric-value">
                                     {value(
                                       summaries.get(g.key) ?? null,
@@ -967,6 +1000,7 @@ export function PlayerPublicPage() {
                       )
                     : teams
                 }
+                metrics={availableMetrics}
                 onClose={() => setFilters(null)}
                 onApply={(patch) => {
                   setFilters(null);

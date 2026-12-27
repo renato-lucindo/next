@@ -32,6 +32,13 @@ describe("contexto do perfil v9", () => {
       "threeMade",
       "freeMade",
       "foulsCommitted",
+      "minutes",
+      "rebounds",
+      "assists",
+      "turnovers",
+      "steals",
+      "blocks",
+      "efficiency",
     ]);
   });
   it("rejeita identidade inválida e normaliza páginas sem fabricar estado", () => {

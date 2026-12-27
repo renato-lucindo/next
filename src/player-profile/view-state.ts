@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { PROFILE_METRICS, type ProfileMetric } from "./public-model";
+import {
+  DEFAULT_PROFILE_METRICS,
+  PROFILE_METRICS,
+  type ProfileMetric,
+} from "./public-model";
 import { RECORD_METRICS, type RecordMetric } from "./presentation";
 
 export const PROFILE_TABS = [
@@ -55,7 +59,7 @@ export function readProfileLocation(hash: string) {
         ? PROFILE_METRICS.filter((m) =>
             p.get("colunasPerfil")!.split(",").includes(m),
           )
-        : [...PROFILE_METRICS],
+        : [...DEFAULT_PROFILE_METRICS],
       sort: [
         "competition",
         "team",

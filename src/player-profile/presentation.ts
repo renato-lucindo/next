@@ -1,22 +1,52 @@
 import type { ConfirmedPlayerGame } from "./participation-contract";
 import type { PlayerProfilePage } from "./page-contract";
 
-export type RecordMetric = "points" | "twoMade" | "threeMade" | "freeMade";
-export const RECORD_METRICS: RecordMetric[] = [
+export const SCORING_METRICS = [
   "points",
   "twoMade",
   "threeMade",
   "freeMade",
-];
+] as const;
+export const BOXSCORE_RECORD_METRICS = [
+  "rebounds",
+  "assists",
+  "steals",
+  "blocks",
+] as const;
+export const RECORD_METRICS = [
+  ...SCORING_METRICS,
+  ...BOXSCORE_RECORD_METRICS,
+] as const;
+export type RecordMetric = (typeof RECORD_METRICS)[number];
+/** Null when the game's source does not record the metric. */
+export function gameMark(game: ConfirmedPlayerGame, metric: RecordMetric) {
+  if (!game.fact.played) return null;
+  switch (metric) {
+    case "rebounds":
+    case "assists":
+    case "steals":
+    case "blocks":
+      return game.fact.advanced?.statistics[metric] ?? null;
+    default:
+      return game.fact.scoring?.[metric] ?? null;
+  }
+}
+/** Box score records only exist for athletes with box score games. */
+export const recordMetrics = (
+  games: ConfirmedPlayerGame[],
+): readonly RecordMetric[] =>
+  games.some((g) => g.fact.played && g.fact.advanced !== null)
+    ? RECORD_METRICS
+    : SCORING_METRICS;
 export function rankCareerGames(
   games: ConfirmedPlayerGame[],
   metric: RecordMetric,
 ) {
   return games
-    .filter((g) => g.fact.played && g.fact.scoring !== null)
+    .filter((g) => gameMark(g, metric) !== null)
     .sort(
       (a, b) =>
-        b.fact.scoring![metric] - a.fact.scoring![metric] ||
+        gameMark(b, metric)! - gameMark(a, metric)! ||
         (b.game.date ?? "").localeCompare(a.game.date ?? "") ||
         (b.game.time ?? "").localeCompare(a.game.time ?? "") ||
         b.fact.gameId.localeCompare(a.fact.gameId),

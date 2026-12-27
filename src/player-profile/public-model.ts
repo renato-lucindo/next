@@ -2,23 +2,70 @@ import {
   aggregateCareerStatistics,
   validateCareerFacts,
 } from "../statistics/aggregate";
-import type { StatisticsMetric } from "../statistics/metrics";
+import {
+  STATISTICS_METRICS,
+  type StatisticsMetric,
+} from "../statistics/metrics";
 import type { ConfirmedPlayerGame } from "./participation-contract";
 import type { PlayerProfilePage } from "./page-contract";
 
-export const PROFILE_METRICS = [
+/** Known for every published game, from a sheet or from a box score. */
+export const SHEET_PROFILE_METRICS = [
   "points",
   "twoMade",
   "threeMade",
   "freeMade",
   "foulsCommitted",
 ] as const;
+/** Only box score games record these. */
+export const BOXSCORE_PROFILE_METRICS = [
+  "minutes",
+  "rebounds",
+  "assists",
+  "turnovers",
+  "steals",
+  "blocks",
+  "efficiency",
+  "offensiveRebounds",
+  "defensiveRebounds",
+  "foulsReceived",
+  "fieldGoalPercentage",
+  "threePointPercentage",
+  "freeThrowPercentage",
+  "plusMinus",
+] as const;
+export const PROFILE_METRICS = [
+  ...SHEET_PROFILE_METRICS,
+  ...BOXSCORE_PROFILE_METRICS,
+] as const;
 export type ProfileMetric = (typeof PROFILE_METRICS)[number];
+/** The remaining ones are offered in "Filtrar e ajustar". */
+export const DEFAULT_PROFILE_METRICS: ProfileMetric[] = PROFILE_METRICS.slice(
+  0,
+  PROFILE_METRICS.indexOf("efficiency") + 1,
+);
+export const hasBoxscore = (games: ConfirmedPlayerGame[]) =>
+  games.some((g) => g.fact.played && g.fact.advanced !== null);
+export const profileMetrics = (
+  games: ConfirmedPlayerGame[],
+): readonly ProfileMetric[] =>
+  hasBoxscore(games) ? PROFILE_METRICS : SHEET_PROFILE_METRICS;
 export type PublicCareer = {
   page: PlayerProfilePage;
   games: ConfirmedPlayerGame[];
   history: PlayerProfilePage["history"];
 };
+
+const coverageOf = (metric: ProfileMetric) =>
+  metric === "foulsCommitted"
+    ? "foulGames"
+    : metric === "foulsReceived"
+      ? "foulsReceivedGames"
+      : metric === "plusMinus"
+        ? "plusMinusGames"
+        : (BOXSCORE_PROFILE_METRICS as readonly string[]).includes(metric)
+          ? "advancedGames"
+          : "scoringGames";
 
 export function careerStatistics(
   games: ConfirmedPlayerGame[],
@@ -33,10 +80,7 @@ export function careerStatistics(
   // The profile describes the entire selected participation, never a partial average.
   if (summary)
     for (const metric of PROFILE_METRICS) {
-      const covered =
-        metric === "foulsCommitted"
-          ? summary.coverage.foulGames
-          : summary.coverage.scoringGames;
+      const covered = summary.coverage[coverageOf(metric)];
       if (!summary.gamesPlayed || covered !== summary.gamesPlayed)
         summary.metrics[metric] = { status: "unavailable", value: null };
     }
@@ -99,11 +143,11 @@ export function validatePublicCareer(career: PublicCareer) {
 export const metricLabel = (metric: StatisticsMetric) =>
   metric === "foulsCommitted"
     ? "FC"
-    : (
+    : ((
         {
           points: "PTS",
           twoMade: "2P",
           threeMade: "3P",
           freeMade: "LL",
         } as Partial<Record<StatisticsMetric, string>>
-      )[metric];
+      )[metric] ?? STATISTICS_METRICS[metric].label);

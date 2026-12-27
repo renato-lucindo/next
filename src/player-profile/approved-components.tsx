@@ -6,14 +6,15 @@ import {
 import { useEffect, useState } from "react";
 import type { PublicCareer } from "./public-model";
 import type { ConfirmedPlayerGame } from "./participation-contract";
-import { metricLabel } from "./public-model";
+import { hasBoxscore, metricLabel, type ProfileMetric } from "./public-model";
 import { api } from "../competition/api";
 import { publicResultSchema } from "../publication/pdf-contract";
 import { publicDetailLink } from "../public-ui/navigation";
 import { STATISTICS_METRICS } from "../statistics/metrics";
 import { useNameTooltip } from "../statistics/reference/tooltip";
 import {
-  RECORD_METRICS,
+  gameMark,
+  recordMetrics,
   rankCareerGames,
   groupPlacements,
   groupHonors,
@@ -73,7 +74,7 @@ export function MetricTerm({
   metric,
   onClick,
 }: {
-  metric: RecordMetric | "foulsCommitted" | "games";
+  metric: ProfileMetric | "games";
   onClick?: () => void;
 }) {
   const name = metric === "games" ? "Jogos" : STATISTICS_METRICS[metric].name;
@@ -157,21 +158,27 @@ function Outcome({
     </span>
   ) : null;
 }
-const DETAIL_METRICS = [
-  "twoMade",
-  "threeMade",
-  "freeMade",
-  "foulsCommitted",
-] as const;
+/** Columns after PTS in the complete list; box score ones need a box score game. */
+export const detailMetrics = (games: ConfirmedPlayerGame[]) =>
+  [
+    "twoMade",
+    "threeMade",
+    "freeMade",
+    ...(hasBoxscore(games)
+      ? (["rebounds", "assists", "steals", "blocks"] as const)
+      : []),
+    "foulsCommitted",
+  ] as const;
 function gameMetric(
   game: ConfirmedPlayerGame,
-  metric: (typeof DETAIL_METRICS)[number],
+  metric: ReturnType<typeof detailMetrics>[number],
 ) {
-  if (!game.fact.played) return "—";
   return (
     (metric === "foulsCommitted"
-      ? game.fact.foulsCommitted?.value
-      : game.fact.scoring?.[metric]) ?? "—"
+      ? game.fact.played
+        ? game.fact.foulsCommitted?.value
+        : null
+      : gameMark(game, metric)) ?? "—"
   );
 }
 export function ProfileGames({
@@ -186,7 +193,8 @@ export function ProfileGames({
   /** Adds the remaining game marks where the width allows. */
   detailed?: boolean;
 }) {
-  const compact = useCompactProfileGames();
+  const compact = useCompactProfileGames(),
+    details = detailed ? detailMetrics(games) : [];
   if (!games.length)
     return <p className="player-empty">Nenhum jogo encontrado.</p>;
   return (
@@ -197,7 +205,7 @@ export function ProfileGames({
       tabIndex={0}
     >
       <table
-        className={`player-games-table profile-games-table${compact ? " profile-games-compact" : ""}${detailed ? " player-games-detailed" : ""}`}
+        className={`player-games-table profile-games-table${compact ? " profile-games-compact" : ""}${detailed ? " player-games-detailed" : ""}${details.length > 4 ? " player-games-boxscore" : ""}`}
         aria-label={label}
       >
         {!compact && (
@@ -206,10 +214,9 @@ export function ProfileGames({
             <col className="player-game-outcome-col" />
             <col />
             <col className="player-game-points-col" />
-            {detailed &&
-              DETAIL_METRICS.map((m) => (
-                <col key={m} className="player-game-points-col" />
-              ))}
+            {details.map((m) => (
+              <col key={m} className="player-game-points-col" />
+            ))}
           </colgroup>
         )}
         <thead className={compact ? "player-sr-only" : undefined}>
@@ -227,12 +234,11 @@ export function ProfileGames({
               <th scope="col">
                 <MetricTerm metric="points" />
               </th>
-              {detailed &&
-                DETAIL_METRICS.map((m) => (
-                  <th scope="col" key={m}>
-                    <MetricTerm metric={m} />
-                  </th>
-                ))}
+              {details.map((m) => (
+                <th scope="col" key={m}>
+                  <MetricTerm metric={m} />
+                </th>
+              ))}
             </tr>
           )}
         </thead>
@@ -258,6 +264,13 @@ export function ProfileGames({
                                 : "—"}
                             </span>{" "}
                             PTS
+                            {g.fact.played && g.fact.advanced && (
+                              <span className="player-game-marks">
+                                {" "}
+                                · {gameMark(g, "rebounds")} REB ·{" "}
+                                {gameMark(g, "assists")} AST
+                              </span>
+                            )}
                           </span>
                         </>
                       }
@@ -294,10 +307,9 @@ export function ProfileGames({
                   <td className="player-game-points">
                     {g.fact.played ? (g.fact.scoring?.points ?? "—") : "—"}
                   </td>
-                  {detailed &&
-                    DETAIL_METRICS.map((m) => (
-                      <td key={m}>{gameMetric(g, m)}</td>
-                    ))}
+                  {details.map((m) => (
+                    <td key={m}>{gameMetric(g, m)}</td>
+                  ))}
                 </>
               )}
             </tr>
@@ -465,6 +477,10 @@ const recordNames: Record<RecordMetric, string> = {
   twoMade: "2 Pontos Convertidos",
   threeMade: "3 Pontos Convertidos",
   freeMade: "Lances Livres Convertidos",
+  rebounds: "Rebotes",
+  assists: "Assistências",
+  steals: "Bolas Recuperadas",
+  blocks: "Tocos",
 };
 
 export function CareerRecords({
@@ -491,9 +507,9 @@ export function CareerRecords({
             <th scope="col">Marca, data e confronto</th>
           </tr>
         </thead>
-        {RECORD_METRICS.map((metric) => {
+        {recordMetrics(career.games).map((metric) => {
           const covered = rankCareerGames(career.games, metric),
-            ranking = covered.filter((g) => g.fact.scoring![metric] > 0),
+            ranking = covered.filter((g) => gameMark(g, metric)! > 0),
             open = expanded.includes(metric),
             label = recordNames[metric];
           return (
@@ -548,7 +564,7 @@ export function CareerRecords({
                                 {i + 1}º
                               </span>
                               <span className="player-record-value">
-                                {g.fact.scoring![metric]}
+                                {gameMark(g, metric)}
                               </span>
                               <span className="player-record-date">
                                 {profileDate(g.game.date)}
