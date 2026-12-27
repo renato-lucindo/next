@@ -277,8 +277,10 @@ Invoker, sem admin: só exige `auth.uid()` igual a `ownerId`. `operation = { id,
 | `finish_pdf_source`  | command jsonb                   | jsonb, volatile | authenticated + admin | wrapper → `private.finish_pdf_source` (DEFINER)  | `boxscore/provider` | 20261023233646 |
 | `get_pdf_review`     | source_id uuid                  | jsonb, stable   | authenticated + admin | invoker; RLS admin das tabelas                   | `boxscore/provider` | 20261023234404 |
 | `get_pdf_source`     | id uuid                         | jsonb, stable   | authenticated + admin | invoker; RLS admin das tabelas                   | `boxscore/provider` | 20261023233646 |
+| `get_pdf_setup`      | source_id uuid, dispute_id uuid | jsonb, stable   | authenticated + admin | invoker; RLS admin das tabelas                   | `boxscore/provider` | 20261227193000 |
 | `list_pdf_sources`   | dispute_id uuid, offset integer | jsonb, stable   | authenticated + admin | invoker; RLS admin das tabelas                   | `boxscore/provider` | 20261023233646 |
 | `prepare_pdf_source` | command jsonb                   | jsonb, volatile | authenticated + admin | wrapper → `private.prepare_pdf_source` (DEFINER) | `boxscore/provider` | 20261023233646 |
+| `setup_pdf_review`   | command jsonb                   | jsonb, volatile | authenticated + admin | wrapper → `private.setup_pdf_review` (DEFINER)   | `boxscore/provider` | 20261227193000 |
 | `save_pdf_review`    | command jsonb                   | jsonb, volatile | authenticated + admin | wrapper → `private.save_pdf_review` (DEFINER)    | `boxscore/provider` | 20261023234404 |
 
 ### Publicação de partidas

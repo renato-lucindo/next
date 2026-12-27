@@ -2,6 +2,14 @@
 
 Atualizado em 27/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
 
+## Criar jogo e elenco pela revisão do PDF — 27/12/2026
+
+- Pedido: trazer do sistema anterior a criação automática do que falta, com o verificador de compatibilidade de nomes.
+- A revisão do PDF compara equipes, jogo e atletas com os cadastros e, em uma confirmação, cria o jogo, inscreve a equipe, cadastra e inscreve atletas e associa as linhas ([ADR 026](decisoes/026-criacao-pela-revisao-do-pdf.md)).
+- Cada atleta mostra os cadastros parecidos com a porcentagem. Nomes sem sobrenome do meio, com iniciais ou cortados são reconhecidos (`src/boxscore/name-compatibility.ts`). Nome parecido nunca é associado sozinho, a não ser com a mesma equipe e a mesma camisa.
+- Migration `20261227193000_pdf_setup` (só funções novas). Conferido em cópia local com os box scores reais da Série Ouro. Nenhum dado real foi criado por esta entrega.
+- O local do jogo deixa de receber a data quando o PDF não informa o ginásio.
+
 ## Conquistas ao concluir o campeonato — 27/12/2026
 
 - Pedido: ao terminar o campeonato, atribuir a colocação à equipe e aos jogadores e premiar o cestinha só com pontos da fase regular. Com boxscore, também os líderes em assistências, rebotes, tocos e roubos. No empate, vence quem jogou menos partidas da fase regular.

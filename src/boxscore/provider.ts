@@ -20,6 +20,11 @@ import {
   type PreparePdfSource,
   type SavePdfReview,
 } from "./source-contract";
+import {
+  pdfSetupContextSchema,
+  setupPdfReviewSchema,
+  type SetupPdfReview,
+} from "./setup-contract";
 type Functions = Database["public"]["Functions"];
 type PdfRpc =
   | "get_pdf_source"
@@ -27,7 +32,9 @@ type PdfRpc =
   | "list_pdf_sources"
   | "prepare_pdf_source"
   | "finish_pdf_source"
-  | "save_pdf_review";
+  | "save_pdf_review"
+  | "get_pdf_setup"
+  | "setup_pdf_review";
 const conflicts = {
   source_upload_incomplete:
     "O arquivo ainda não foi recebido por completo. Reenvie o mesmo PDF para concluir.",
@@ -35,7 +42,19 @@ const conflicts = {
     "A revisão mudou em outra sessão. Recarregue antes de salvar.",
   idempotency_conflict:
     "Este envio já foi usado com outros dados. Retome a conferência para continuar.",
+  athlete_already_registered:
+    "Um dos atletas já está inscrito neste campeonato. Recarregue a revisão antes de criar.",
+  identity_confirmation_required:
+    "Já existe cadastro com um dos nomes novos. Recarregue a revisão e escolha o cadastro ou confirme o homônimo.",
+  test_global_read_only:
+    "Este campeonato é de teste e não pode criar equipes ou pessoas.",
 } as const;
+const rejections: Record<string, string> = {
+  jersey_taken:
+    "Uma das camisas foi ocupada no elenco. Recarregue a revisão antes de criar.",
+  review_reason_required:
+    "Este PDF já foi publicado. Informe o motivo da revisão antes de criar.",
+};
 export class SupabasePdfSources {
   constructor(
     private readonly config: { url: string; key: string },
@@ -126,6 +145,28 @@ export class SupabasePdfSources {
       throw unavailable();
     return r;
   }
+  setup(token: string, id: string, disputeId: string) {
+    return this.read(
+      pdfSetupContextSchema,
+      "get_pdf_setup",
+      { p_source_id: id, p_dispute_id: disputeId },
+      token,
+    );
+  }
+  async applySetup(token: string, input: SetupPdfReview) {
+    const parsed = setupPdfReviewSchema.safeParse(input);
+    if (!parsed.success) throw badInput();
+    const { review } = parsed.data,
+      r = await this.read(
+        saveResultSchema,
+        "setup_pdf_review",
+        { p_command: parsed.data },
+        token,
+      );
+    if (r.id !== review.sourceId || r.version !== review.expectedVersion + 1)
+      throw unavailable();
+    return r;
+  }
   private async read<T, N extends PdfRpc>(
     schema: z.ZodType<T>,
     name: N,
@@ -171,6 +212,8 @@ export class SupabasePdfSources {
           code,
           conflicts[code as keyof typeof conflicts],
         );
+      if (response.status === 400 && Object.hasOwn(rejections, code))
+        throw new HttpError(400, code, rejections[code]);
       if (response.status === 400) throw badInput();
       throw new HttpError(409, "version_conflict", conflicts.version_conflict);
     }

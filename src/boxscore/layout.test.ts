@@ -114,6 +114,18 @@ describe("FIBA report variations found in real games", () => {
     );
   });
 
+  it("does not take the date for a venue when the report has none", () => {
+    const without = edited((item) =>
+      item.str.includes("Hora de Início")
+        ? { ...item, str: item.str.replace(/^[^,]*,\s*/u, "") }
+        : item,
+    );
+    expect(parseFibaGeniusBoxscore(without)).toEqual({
+      ...parseFibaGeniusBoxscore(source),
+      venue: "",
+    });
+  });
+
   it("calculates efficiency when the export leaves the column out", () => {
     const top = Math.max(
       ...source[0].filter((i) => /\bEF\b/.test(i.str)).map((i) => i.y),

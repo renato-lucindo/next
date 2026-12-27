@@ -109,6 +109,10 @@ import {
   type SaveGameEditor,
 } from "../games/officiating-contract";
 import { SupabasePdfSources } from "../boxscore/provider";
+import {
+  setupPdfReviewSchema,
+  type SetupPdfReview,
+} from "../boxscore/setup-contract";
 import { SupabasePdfOriginals } from "../boxscore/storage";
 import { extractSupportedPdf } from "../boxscore/extract";
 import { pdfRejection } from "../boxscore/failure";
@@ -1210,6 +1214,25 @@ export class SessionStore extends DurableObject<Env> {
         return this.pdfSources.saveReview(
           accessToken,
           savePdfReviewSchema.parse(command),
+        );
+      }),
+    );
+  }
+  getPdfSetup(id: string, disputeId: string) {
+    return safely(() =>
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.pdfSources.setup(accessToken, id, disputeId);
+      }),
+    );
+  }
+  setupPdfReview(command: SetupPdfReview) {
+    return safely(() =>
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.pdfSources.applySetup(
+          accessToken,
+          setupPdfReviewSchema.parse(command),
         );
       }),
     );

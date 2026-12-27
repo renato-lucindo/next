@@ -930,6 +930,10 @@ export type Database = {
         Returns: Json;
       };
       get_pdf_review: { Args: { p_source_id: string }; Returns: Json };
+      get_pdf_setup: {
+        Args: { p_source_id: string; p_dispute_id: string };
+        Returns: Json;
+      };
       get_pdf_source: { Args: { p_id: string }; Returns: Json };
       get_person: { Args: { p_id: string }; Returns: Json };
       list_initial_player_cards: { Args: { p_after?: string }; Returns: Json };
@@ -1171,6 +1175,7 @@ export type Database = {
         Args: { p_command: Json };
         Returns: Json;
       };
+      setup_pdf_review: { Args: { p_command: Json }; Returns: Json };
       save_pdf_review: { Args: { p_command: Json }; Returns: Json };
       save_person: { Args: { p_command: Json }; Returns: Json };
       apply_roster_reuse: {
