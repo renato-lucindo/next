@@ -1,5 +1,5 @@
 import { STATISTICS_METRICS } from "../statistics/metrics";
-import { STATISTICS_COLUMN_PRESETS } from "../statistics/query-contract";
+import { SCORESHEET_PLAYER_COLUMNS } from "../statistics/query-contract";
 
 // Every team starts five players in each game: starts are an athlete-only measure.
 const TEAM_BASE_METRICS = Object.fromEntries(
@@ -43,7 +43,7 @@ export const sheetTeamMetric = (key: TeamMetric) => {
   };
 };
 export const TEAM_METRIC_KEYS = Object.keys(TEAM_METRICS) as TeamMetric[];
-const simple = STATISTICS_COLUMN_PRESETS.essentials.filter(
+const simple = SCORESHEET_PLAYER_COLUMNS.filter(
   (m): m is Exclude<typeof m, "gamesStarted"> =>
     m !== "pointsShare" && m !== "gamesStarted",
 );

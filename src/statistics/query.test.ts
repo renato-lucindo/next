@@ -7,6 +7,7 @@ import {
   compareStatisticsRows,
   compareGamesStarted,
 } from "./query";
+import { SCORESHEET_PLAYER_COLUMNS, scoresheetColumns } from "./query-contract";
 import {
   confirmedManualFixture,
   confirmedPdfFixture,
@@ -422,4 +423,21 @@ it("página informa se a disputa tem titularidade conhecida", () => {
       (r) => r.metrics.gamesStarted.value === r.metrics.games.value,
     ),
   ).toBe(true);
+});
+
+it("essenciais do boxscore trazem dados do boxscore e viram súmula sem ele", () => {
+  const { columns } = parseStatisticsQuery(
+    new URLSearchParams("preset=essentials"),
+  );
+  expect(columns).toEqual(
+    expect.arrayContaining(["rebounds", "assists", "steals", "blocks"]),
+  );
+  expect(scoresheetColumns(columns)).toEqual(SCORESHEET_PLAYER_COLUMNS);
+  expect(scoresheetColumns(columns.filter((c) => c !== "minutes"))).toEqual(
+    SCORESHEET_PLAYER_COLUMNS,
+  );
+  expect(scoresheetColumns(["points", "assists", "games"])).toEqual([
+    "games",
+    "points",
+  ]);
 });

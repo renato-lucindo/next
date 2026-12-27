@@ -38,6 +38,7 @@ import {
   updateStatisticsQuery,
   STATISTICS_COLUMN_PRESETS,
   SCORESHEET_PLAYER_COLUMNS,
+  scoresheetColumns,
   type StatisticsQuery,
 } from "./query-contract";
 import { PageButton } from "../ui-system/page-button";
@@ -116,15 +117,13 @@ export function StatisticsPageView() {
         ? {
             ...loadedData,
             // Apply the desktop order even for mobile's "all" preset.
-            columns: scoreKeys.filter((key) =>
-              loadedData.columns.includes(key),
-            ),
+            columns: scoresheetColumns(loadedData.columns),
           }
         : loadedData,
     [loadedData],
   );
   const selectedColumns = scoresheetOnly
-    ? draft.columns.filter((key) => scoreKeys.includes(key))
+    ? scoresheetColumns(draft.columns)
     : draft.columns;
   const latestRoute = useRef(route);
   const form = useRef<HTMLFormElement>(null),
@@ -445,12 +444,15 @@ export function StatisticsPageView() {
                         <ColumnPicker
                           options={[
                             { key: "team", label: "Equipe", name: "" },
-                            ...[
-                              ...new Set([
-                                ...scoreKeys,
-                                ...(scoresheetOnly ? [] : draft.columns),
-                              ]),
-                            ].map((key) => ({
+                            ...(data?.hasBoxscore
+                              ? metricKeys
+                              : [
+                                  ...new Set([
+                                    ...scoreKeys,
+                                    ...(scoresheetOnly ? [] : draft.columns),
+                                  ]),
+                                ]
+                            ).map((key) => ({
                               key,
                               label: referenceMetric(key).label,
                               name: referenceMetric(key).name,

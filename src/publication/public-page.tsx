@@ -12,6 +12,15 @@ import { publicResultSchema, type PublicResult } from "./pdf-contract";
 import { STATISTICS_METRICS } from "../statistics/metrics";
 import { GameHint } from "./game-hint";
 import {
+  boxscoreColumns,
+  boxscoreRows,
+  boxscoreText,
+  boxscoreTotal,
+  isBoxscoreGame,
+  type BoxscoreColumn,
+  type BoxscorePlayer,
+} from "./boxscore-view";
+import {
   gameRows,
   gameTotals,
   gameLeaders,
@@ -41,6 +50,190 @@ const percentage = (made: number, attempted: number | null) =>
     ? `${((made / attempted) * 100).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
     : "—";
 
+/** Shirt, name, starter and captain: the same in the sheet and in the box score. */
+function AthleteCells({
+  player: p,
+  disputeId,
+}: {
+  player: Pick<GamePlayer, "jersey" | "person" | "starter" | "captain">;
+  disputeId: string;
+}) {
+  return (
+    <>
+      <td className="jersey-cell">{p.jersey}</td>
+      <th scope="row" className="athlete-cell">
+        <div className="athlete-line">
+          <span className="athlete-text">
+            <a
+              className="athlete-name"
+              title={p.person.name}
+              aria-label={publicPlayerAccessibleName(
+                p.person.name,
+                p.person.nickname,
+              )}
+              href={publicDetailLink(`/atleta.html#${p.person.id}`, disputeId)}
+            >
+              {publicPlayerName(p.person.name, p.person.nickname)}
+            </a>
+            {p.starter && (
+              <span
+                className="starter-symbol"
+                role="img"
+                aria-label="Titular do jogo"
+              >
+                {" "}
+                *
+              </span>
+            )}
+          </span>
+          {p.captain && (
+            <span className="captain" role="img" aria-label="Capitão">
+              CAP
+            </span>
+          )}
+        </div>
+      </th>
+    </>
+  );
+}
+function BoxscoreTable({
+  result: r,
+  side,
+  columns,
+}: {
+  result: PublicResult;
+  side: Side;
+  columns: BoxscoreColumn[];
+}) {
+  if (!isBoxscoreGame(r)) return null;
+  const rows = gameRows(r, side, "all"),
+    played = boxscoreRows(r, side);
+  return (
+    <table
+      className="roster-table boxscore-table"
+      aria-label="Participações e estatísticas publicadas"
+    >
+      <caption className="sr-only">
+        {r.game[side].name}: Jogo todo. Titulares com asterisco; CAP identifica
+        o capitão.
+      </caption>
+      <colgroup>
+        <col className="jersey-col" />
+        <col className="name-col" />
+        {columns.map((c) => (
+          <col key={c.key} className={`${c.kind}-col`} />
+        ))}
+      </colgroup>
+      <thead>
+        <tr>
+          <th scope="col" className="jersey-cell">
+            Nº
+          </th>
+          <th scope="col" className="athlete-cell">
+            Atleta
+          </th>
+          {columns.map((c) => (
+            <th
+              key={c.key}
+              scope="col"
+              className={c.key === "points" ? "points-cell" : undefined}
+            >
+              <GameHint
+                className="game-header-tip"
+                text={c.name}
+                aria-label={`${c.label}: ${c.name}`}
+              >
+                {c.label}
+              </GameHint>
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((p) => {
+          const player = p.played ? (p as unknown as BoxscorePlayer) : null;
+          return (
+            <tr
+              key={p.person.id}
+              data-jersey={p.jersey}
+              data-played={String(p.played)}
+              className={p.starter ? "starter" : undefined}
+            >
+              <AthleteCells player={p} disputeId={r.disputeId} />
+              {columns.map((c) => {
+                const value = player && c.value(player),
+                  best = Math.max(0, ...played.map((q) => c.value(q) ?? 0)),
+                  text = boxscoreText(c, value);
+                return (
+                  <td
+                    key={c.key}
+                    data-stat={c.key}
+                    className={c.key === "points" ? "points-cell" : undefined}
+                  >
+                    {!player || value === null ? (
+                      <span
+                        role="img"
+                        aria-label={
+                          player ? "Dado não informado" : "Não participou"
+                        }
+                      >
+                        —
+                      </span>
+                    ) : (
+                      <>
+                        {c.highlight && value > 0 && value === best ? (
+                          <strong className="stat-leader">{text}</strong>
+                        ) : (
+                          text
+                        )}
+                        {c.attempted && `/${c.attempted(player)}`}
+                      </>
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
+          );
+        })}
+      </tbody>
+      <tfoot>
+        <tr>
+          {/* Team rebounds and turnovers are not in the individual lines. */}
+          <th colSpan={2} scope="row" className="total-label">
+            Total dos atletas
+          </th>
+          {columns.map((c) => {
+            const total = c.total ? boxscoreTotal(played, c.value) : null,
+              attempts = c.attempted
+                ? boxscoreTotal(played, c.attempted)
+                : null;
+            return (
+              <td
+                key={c.key}
+                className={
+                  c.key === "points"
+                    ? "points-cell"
+                    : c.kind === "shooting"
+                      ? "total-free"
+                      : undefined
+                }
+              >
+                {c.total && boxscoreText(c, total)}
+                {attempts !== null && total !== null && (
+                  <>
+                    /{attempts}
+                    <small>{percentage(total, attempts)}</small>
+                  </>
+                )}
+              </td>
+            );
+          })}
+        </tr>
+      </tfoot>
+    </table>
+  );
+}
+
 export function PublicGameView({ result: r }: { result: PublicResult }) {
   const [period, setPeriod] = useState<Period>("all");
   const [selected, setSelected] = useState<GamePlayer | null>(null);
@@ -48,6 +241,7 @@ export function PublicGameView({ result: r }: { result: PublicResult }) {
     closeButton = useRef<HTMLButtonElement>(null),
     opener = useRef<HTMLButtonElement | null>(null);
   const periods = r.facts.teams.home.periods;
+  const boxscore = isBoxscoreGame(r) ? boxscoreColumns(r) : null;
   const article = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const align = () => {
@@ -259,7 +453,9 @@ export function PublicGameView({ result: r }: { result: PublicResult }) {
           )}
         </div>
       </div>
-      <div className="teams-grid public-rosters">
+      <div
+        className={`teams-grid public-rosters${boxscore ? " boxscore-rosters" : ""}`}
+      >
         {sides.map((side) => {
           const rows = gameRows(r, side, period),
             totals = gameTotals(r, side, period),
@@ -289,201 +485,163 @@ export function PublicGameView({ result: r }: { result: PublicResult }) {
                 aria-label={`Participações de ${r.game[side].name}: ${periodName(period)}`}
                 tabIndex={0}
               >
-                <table
-                  className="roster-table"
-                  aria-label="Participações e estatísticas publicadas"
-                >
-                  <caption className="sr-only">
-                    {r.game[side].name}: {periodName(period)}. Titulares com
-                    asterisco; CAP identifica o capitão.
-                  </caption>
-                  <colgroup>
-                    <col className="jersey-col" />
-                    <col className="name-col" />
-                    {scoringKeys.map((key) => (
-                      <col key={key} className="stat-col" />
-                    ))}
-                    <col className="foul-col" />
-                  </colgroup>
-                  <thead>
-                    <tr>
-                      <th scope="col" className="jersey-cell">
-                        Nº
-                      </th>
-                      <th scope="col" className="athlete-cell">
-                        Atleta
-                      </th>
-                      {metrics.map((m) => (
-                        <th
-                          key={m.key}
-                          scope="col"
-                          className={`bb-metric-column ${m.key === "points" ? "points-cell" : ""}`}
-                        >
-                          <GameHint
-                            className="game-header-tip"
-                            text={m.name}
-                            aria-label={`${m.label}: ${m.name}`}
-                          >
-                            {m.label}
-                          </GameHint>
-                        </th>
+                {boxscore ? (
+                  <BoxscoreTable result={r} side={side} columns={boxscore} />
+                ) : (
+                  <table
+                    className="roster-table"
+                    aria-label="Participações e estatísticas publicadas"
+                  >
+                    <caption className="sr-only">
+                      {r.game[side].name}: {periodName(period)}. Titulares com
+                      asterisco; CAP identifica o capitão.
+                    </caption>
+                    <colgroup>
+                      <col className="jersey-col" />
+                      <col className="name-col" />
+                      {scoringKeys.map((key) => (
+                        <col key={key} className="stat-col" />
                       ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((p) => {
-                      const status = disciplineName(p),
-                        gd = p.status === "GD" || p.status === "D";
-                      const foulLabel = `${stat(p.fouls)}${gd ? " GD" : ""}`;
-                      const unknown =
-                        p.played === null
-                          ? "Participação no período não informada"
-                          : p.played === false
-                            ? "Não participou"
-                            : "Dado não informado";
-                      return (
-                        <tr
-                          key={p.person.id}
-                          data-jersey={p.jersey}
-                          data-played={String(p.played)}
-                          className={p.starter ? "starter" : undefined}
-                        >
-                          <td className="jersey-cell">{p.jersey}</td>
-                          <th scope="row" className="athlete-cell">
-                            <div className="athlete-line">
-                              <span className="athlete-text">
-                                <a
-                                  className="athlete-name"
-                                  title={p.person.name}
-                                  aria-label={publicPlayerAccessibleName(
-                                    p.person.name,
-                                    p.person.nickname,
-                                  )}
-                                  href={publicDetailLink(
-                                    `/atleta.html#${p.person.id}`,
-                                    r.disputeId,
-                                  )}
-                                >
-                                  {publicPlayerName(
-                                    p.person.name,
-                                    p.person.nickname,
-                                  )}
-                                </a>
-                                {p.starter && (
-                                  <span
-                                    className="starter-symbol"
-                                    role="img"
-                                    aria-label="Titular do jogo"
-                                  >
-                                    {" "}
-                                    *
-                                  </span>
-                                )}
-                              </span>
-                              {p.captain && (
-                                <span
-                                  className="captain"
-                                  role="img"
-                                  aria-label="Capitão"
-                                >
-                                  CAP
-                                </span>
-                              )}
-                            </div>
-                          </th>
-                          {scoringKeys.map((key) => (
-                            <td
-                              key={key}
-                              data-stat={key}
-                              className={
-                                key === "points" ? "points-cell" : undefined
-                              }
+                      <col className="foul-col" />
+                    </colgroup>
+                    <thead>
+                      <tr>
+                        <th scope="col" className="jersey-cell">
+                          Nº
+                        </th>
+                        <th scope="col" className="athlete-cell">
+                          Atleta
+                        </th>
+                        {metrics.map((m) => (
+                          <th
+                            key={m.key}
+                            scope="col"
+                            className={`bb-metric-column ${m.key === "points" ? "points-cell" : ""}`}
+                          >
+                            <GameHint
+                              className="game-header-tip"
+                              text={m.name}
+                              aria-label={`${m.label}: ${m.name}`}
                             >
-                              {p[key] === null ? (
-                                <span role="img" aria-label={unknown}>
+                              {m.label}
+                            </GameHint>
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map((p) => {
+                        const status = disciplineName(p),
+                          gd = p.status === "GD" || p.status === "D";
+                        const foulLabel = `${stat(p.fouls)}${gd ? " GD" : ""}`;
+                        const unknown =
+                          p.played === null
+                            ? "Participação no período não informada"
+                            : p.played === false
+                              ? "Não participou"
+                              : "Dado não informado";
+                        return (
+                          <tr
+                            key={p.person.id}
+                            data-jersey={p.jersey}
+                            data-played={String(p.played)}
+                            className={p.starter ? "starter" : undefined}
+                          >
+                            <AthleteCells player={p} disputeId={r.disputeId} />
+                            {scoringKeys.map((key) => (
+                              <td
+                                key={key}
+                                data-stat={key}
+                                className={
+                                  key === "points" ? "points-cell" : undefined
+                                }
+                              >
+                                {p[key] === null ? (
+                                  <span role="img" aria-label={unknown}>
+                                    —
+                                  </span>
+                                ) : p[key] > 0 && p[key] === leaders[key] ? (
+                                  <strong className="stat-leader">
+                                    {p[key]}
+                                  </strong>
+                                ) : (
+                                  p[key]
+                                )}
+                              </td>
+                            ))}
+                            <td
+                              className="foul-cell"
+                              data-not-played={p.played === false || undefined}
+                            >
+                              {p.played === false ? (
+                                <span role="img" aria-label="Não participou">
                                   —
                                 </span>
-                              ) : p[key] > 0 && p[key] === leaders[key] ? (
-                                <strong className="stat-leader">
-                                  {p[key]}
-                                </strong>
                               ) : (
-                                p[key]
+                                <GameHint
+                                  className={`foul-button${status ? " discipline" : ""}`}
+                                  text={status ?? "Faltas cometidas"}
+                                  aria-label={`${foulLabel}: ${p.person.name}. ${status ?? "Detalhar faltas"}. ${periodName(period)}`}
+                                  aria-haspopup="dialog"
+                                  onClick={(e) => {
+                                    opener.current = e.currentTarget;
+                                    setSelected(p);
+                                  }}
+                                >
+                                  {foulLabel}
+                                </GameHint>
                               )}
                             </td>
-                          ))}
-                          <td
-                            className="foul-cell"
-                            data-not-played={p.played === false || undefined}
+                          </tr>
+                        );
+                      })}
+                      {Array.from(
+                        { length: Math.max(0, 12 - rows.length) },
+                        (_, i) => (
+                          <tr
+                            key={`empty-${i}`}
+                            className="filler"
+                            aria-hidden="true"
                           >
-                            {p.played === false ? (
-                              <span role="img" aria-label="Não participou">
-                                —
+                            <td className="jersey-cell" />
+                            <td className="athlete-cell" />
+                            <td />
+                            <td />
+                            <td />
+                            <td />
+                            <td />
+                          </tr>
+                        ),
+                      )}
+                    </tbody>
+                    <tfoot>
+                      <tr>
+                        <th colSpan={2} scope="row" className="total-label">
+                          Total da equipe
+                        </th>
+                        <td className="points-cell">{stat(totals.points)}</td>
+                        <td>{totals.two}</td>
+                        <td>{totals.three}</td>
+                        <td className="total-free">
+                          <span className="sr-only">LL da equipe: </span>
+                          <span>
+                            {totals.free}/{stat(totals.attempts)}
+                          </span>
+                          <small>
+                            {totals.attempts === null ? (
+                              <span className="sr-only">
+                                tentativas não informadas
                               </span>
                             ) : (
-                              <GameHint
-                                className={`foul-button${status ? " discipline" : ""}`}
-                                text={status ?? "Faltas cometidas"}
-                                aria-label={`${foulLabel}: ${p.person.name}. ${status ?? "Detalhar faltas"}. ${periodName(period)}`}
-                                aria-haspopup="dialog"
-                                onClick={(e) => {
-                                  opener.current = e.currentTarget;
-                                  setSelected(p);
-                                }}
-                              >
-                                {foulLabel}
-                              </GameHint>
+                              percentage(totals.free, totals.attempts)
                             )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                    {Array.from(
-                      { length: Math.max(0, 12 - rows.length) },
-                      (_, i) => (
-                        <tr
-                          key={`empty-${i}`}
-                          className="filler"
-                          aria-hidden="true"
-                        >
-                          <td className="jersey-cell" />
-                          <td className="athlete-cell" />
-                          <td />
-                          <td />
-                          <td />
-                          <td />
-                          <td />
-                        </tr>
-                      ),
-                    )}
-                  </tbody>
-                  <tfoot>
-                    <tr>
-                      <th colSpan={2} scope="row" className="total-label">
-                        Total da equipe
-                      </th>
-                      <td className="points-cell">{stat(totals.points)}</td>
-                      <td>{totals.two}</td>
-                      <td>{totals.three}</td>
-                      <td className="total-free">
-                        <span className="sr-only">LL da equipe: </span>
-                        <span>
-                          {totals.free}/{stat(totals.attempts)}
-                        </span>
-                        <small>
-                          {totals.attempts === null ? (
-                            <span className="sr-only">
-                              tentativas não informadas
-                            </span>
-                          ) : (
-                            percentage(totals.free, totals.attempts)
-                          )}
-                        </small>
-                      </td>
-                      <td>{stat(totals.fouls)}</td>
-                    </tr>
-                  </tfoot>
-                </table>
+                          </small>
+                        </td>
+                        <td>{stat(totals.fouls)}</td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                )}
               </div>
               <dl className="staff">
                 <div>
@@ -508,9 +666,13 @@ export function PublicGameView({ result: r }: { result: PublicResult }) {
           {[
             ["*", "Titular do jogo"],
             ["CAP", "Capitão"],
-            ...metrics.map((m) => [m.label, m.name]),
-            ["5", "Excluído por cinco faltas"],
-            ["GD", "Desqualificado"],
+            ...(boxscore ?? metrics).map((m) => [m.label, m.name]),
+            ...(boxscore
+              ? []
+              : [
+                  ["5", "Excluído por cinco faltas"],
+                  ["GD", "Desqualificado"],
+                ]),
             ["—", "Não participou ou dado não informado"],
           ].map(([code, name]) => (
             <div key={code}>
