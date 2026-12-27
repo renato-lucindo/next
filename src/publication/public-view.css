@@ -1669,3 +1669,48 @@
     padding-block: 0;
   }
 }
+
+/* Box score completo: uma equipe abaixo da outra, com o nome fixo na rolagem. */
+.public-site.scoresheet-public .boxscore-rosters {
+  grid-template-columns: minmax(0, 1fr);
+}
+.public-site.scoresheet-public .boxscore-table .time-col {
+  width: 3.75rem;
+}
+.public-site.scoresheet-public .boxscore-table .shooting-col {
+  width: 3.75rem;
+}
+.public-site.scoresheet-public .boxscore-table .count-col {
+  width: 2.25rem;
+}
+.public-site.scoresheet-public .boxscore-table td,
+.public-site.scoresheet-public
+  .boxscore-table
+  thead
+  th:not(.jersey-cell, .athlete-cell) {
+  padding-inline: 0.25rem;
+  white-space: nowrap;
+}
+.public-site.scoresheet-public .boxscore-table .game-header-tip {
+  text-align: right;
+}
+.public-site.scoresheet-public .boxscore-table {
+  min-width: 54.5rem;
+}
+@media (max-width: 600px) {
+  .public-site.scoresheet-public .boxscore-table .name-col {
+    width: 9rem;
+  }
+  .public-site.scoresheet-public .boxscore-table {
+    min-width: 52rem;
+  }
+}
+@media (min-width: 1200px) {
+  .public-site.scoresheet-public .boxscore-table .time-col,
+  .public-site.scoresheet-public .boxscore-table .shooting-col {
+    width: 4.75rem;
+  }
+  .public-site.scoresheet-public .boxscore-table .count-col {
+    width: 3rem;
+  }
+}
