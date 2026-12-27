@@ -25,6 +25,8 @@ export function achievementOutbound(
         "get_achievement_draft_version",
         "get_achievement_publication_version",
         "get_public_achievements",
+        "get_dispute_completion_source",
+        "complete_dispute_with_achievements",
       ].includes(name)
     )
       return null;
@@ -36,6 +38,47 @@ export function achievementOutbound(
     else assert.equal(request.headers.get("authorization"), null);
     const args = await request.json();
     if (name === "get_achievement_context") return Response.json(f.source);
+    if (name === "get_dispute_completion_source")
+      return Response.json({
+        disputeId: f.source.disputeId,
+        setupVersion: 0,
+        statistics: {
+          regularGames: 1,
+          unphasedGames: 0,
+          leaders: ["points", "assists", "rebounds", "blocks", "steals"].map(
+            (metric) => ({
+              metric,
+              measuredGames: metric === "points" ? 1 : 0,
+              missingGames: metric === "points" ? 0 : 1,
+              value: metric === "points" ? 30 : null,
+              games: metric === "points" ? 1 : null,
+              athletes:
+                metric === "points"
+                  ? [
+                      {
+                        personId: f.id(500),
+                        name: "Atleta",
+                        nickname: null,
+                        team: "Equipe 1",
+                      },
+                    ]
+                  : [],
+            }),
+          ),
+        },
+      });
+    if (name === "complete_dispute_with_achievements") {
+      options.completions = (options.completions ?? 0) + 1;
+      return Response.json({
+        disputeId: args.p_command.disputeId,
+        version: args.p_command.expectedVersion + 1,
+        status: "completed",
+        visibility: "public",
+        wasPublic: true,
+        isTest: false,
+        lockReason: "game",
+      });
+    }
     if (name === "get_achievement_workspace") {
       const value = structuredClone(workspace),
         draftOffset = args.p_draft_offset ?? 0,

@@ -1,11 +1,10 @@
-import { useId, type ReactNode } from "react";
+import { useId, useRef, type ReactNode } from "react";
 import { positions } from "../text-import/contract";
 import type { Person } from "./contract";
 export function PersonFields({
   person,
   change,
   originalAthlete,
-  originalCoach,
   contextual,
   gender,
   requiredRole,
@@ -15,7 +14,6 @@ export function PersonFields({
   person: Person;
   change: (person: Person) => void;
   originalAthlete: boolean;
-  originalCoach: boolean;
   contextual: boolean;
   gender: "masculino" | "feminino";
   requiredRole: "athlete" | "coach" | null;
@@ -25,6 +23,8 @@ export function PersonFields({
   const patch = (value: Partial<Person>) => change({ ...person, ...value });
   const birthDate = person.athlete?.birthDate;
   const positionListId = useId();
+  /** Unchecking and checking again must not lose the private data. */
+  const uncheckedAthlete = useRef<Person["athlete"]>(null);
   return (
     <div className="person-fields-grid">
       <label className="person-name-field">
@@ -55,18 +55,19 @@ export function PersonFields({
             type="checkbox"
             name="athleteRole"
             checked={!!person.athlete}
-            disabled={originalAthlete || requiredRole === "athlete"}
-            onChange={(e) =>
+            disabled={athleteOnly || requiredRole === "athlete"}
+            onChange={(e) => {
+              if (!e.target.checked) uncheckedAthlete.current = person.athlete;
               patch({
                 athlete: e.target.checked
-                  ? {
+                  ? (uncheckedAthlete.current ?? {
                       sex: gender === "feminino" ? "female" : "male",
                       birthDate: null,
                       federationRegistration: null,
-                    }
+                    })
                   : null,
-              })
-            }
+              });
+            }}
           />
           Atleta
         </label>
@@ -76,7 +77,7 @@ export function PersonFields({
               type="checkbox"
               name="coachRole"
               checked={person.coach}
-              disabled={originalCoach || requiredRole === "coach"}
+              disabled={requiredRole === "coach"}
               onChange={(e) => patch({ coach: e.target.checked })}
             />
             Técnico

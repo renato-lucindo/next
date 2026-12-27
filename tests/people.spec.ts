@@ -2044,3 +2044,53 @@ test("Enter cadastra o nome digitado quando ninguém é encontrado", async ({
     "Atleta Nova",
   );
 });
+
+test("retirar o papel de técnico e recuperar os dados de atleta desmarcado", async ({
+  page,
+}) => {
+  const f = await fixture(page);
+  f.persons.set(id(10), {
+    ...emptyPerson(id(10)),
+    coach: true,
+    name: "Ana Silva",
+    athlete: {
+      sex: "female",
+      birthDate: "2000-02-29",
+      federationRegistration: "123456",
+    },
+    version: 1,
+    savedAt: timestamp,
+  });
+  f.roster.set(id(20), {
+    id: id(20),
+    registrationId: id(5),
+    personId: id(10),
+    jersey: "7",
+    active: true,
+    version: 1,
+  });
+  await open(page);
+  await page
+    .getByRole("button", { name: "Editar pessoa Ana Silva", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog");
+  const athlete = dialog.getByLabel("Atleta", { exact: true });
+  const coach = dialog.getByLabel("Técnico", { exact: true });
+  await athlete.uncheck();
+  await coach.uncheck();
+  await dialog
+    .getByRole("button", { name: "Salvar pessoa", exact: true })
+    .click();
+  await expect(dialog.getByRole("alert")).toContainText(
+    "Marque ao menos um papel",
+  );
+  await athlete.check();
+  await dialog
+    .getByRole("button", { name: "Salvar pessoa", exact: true })
+    .click();
+  await expect(dialog).toHaveCount(0);
+  expect(f.persons.get(id(10))).toMatchObject({
+    coach: false,
+    athlete: { birthDate: "2000-02-29", federationRegistration: "123456" },
+  });
+});

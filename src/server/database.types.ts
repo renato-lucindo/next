@@ -62,12 +62,15 @@ export type Database = {
       coaches: {
         Row: {
           person_id: string;
+          removed_at: string | null;
         };
         Insert: {
           person_id: string;
+          removed_at?: string | null;
         };
         Update: {
           person_id?: string;
+          removed_at?: string | null;
         };
         Relationships: [
           {
@@ -948,6 +951,14 @@ export type Database = {
       };
       get_player_profile_version: {
         Args: { p_person_id: string; p_version: number };
+        Returns: Json;
+      };
+      get_dispute_completion_source: {
+        Args: { p_dispute_id: string };
+        Returns: Json;
+      };
+      complete_dispute_with_achievements: {
+        Args: { p_command: Json };
         Returns: Json;
       };
       get_public_achievements: {

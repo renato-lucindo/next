@@ -205,6 +205,8 @@ Invoker, sem admin: só exige `auth.uid()` igual a `ownerId`. `operation = { id,
 | `save_competition_administration`     | command jsonb                       | jsonb, volatile | authenticated + admin | próprio DEFINER                                              | `competition/provider`      | 20261117160828 |
 | `save_competition_setup`              | command jsonb                       | jsonb, volatile | authenticated + admin | wrapper → `private.save_competition_setup` (DEFINER)         | `regulation/setup-provider` | 20261107213937 |
 | `save_dispute_administration`         | command jsonb                       | jsonb, volatile | authenticated + admin | próprio DEFINER                                              | `competition/provider`      | 20261117160828 |
+| `get_dispute_completion_source`       | dispute_id uuid                     | jsonb           | authenticated + admin | wrapper → DEFINER                                            | `achievements/provider`     | 20261227171500 |
+| `complete_dispute_with_achievements`  | command jsonb                       | jsonb, volatile | authenticated + admin | wrapper → DEFINER                                            | `competition/provider`      | 20261227171500 |
 
 ### Importação de elenco por texto
 
