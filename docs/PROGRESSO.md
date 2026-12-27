@@ -1,6 +1,13 @@
 # Progresso atual
 
-Atualizado em 26/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
+Atualizado em 27/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
+
+## Retirar papel do cadastro — 27/12/2026
+
+- Pedido: permitir retirar o papel de técnico de quem foi cadastrado assim por engano. Antes o banco recusava sempre (`role_removal_not_supported`) e a caixa ficava travada.
+- **Técnico** pode ser desmarcado em Editar pessoa quando não há vínculo ativo na comissão. Vínculos encerrados e súmulas antigas são preservados, e o papel pode voltar.
+- **Atleta** só pode ser desmarcado se nunca foi usado (elenco, ficha ou premiação).
+- Migration `20261227171000_role_removal`. Testes em `src/people/role-removal-database.test.ts` e `tests/people.spec.ts`.
 
 ## Técnico que também joga — 26/12/2026
 

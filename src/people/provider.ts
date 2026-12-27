@@ -33,6 +33,10 @@ export const rejections = {
   jersey_taken: "Esta camisa já está em uso neste elenco. Informe outra.",
   federation_registration_taken:
     "Este registro federativo já pertence a outro atleta. Confira o número ou busque o cadastro existente.",
+  coach_role_in_use:
+    "Esta pessoa ainda está na comissão técnica de uma equipe. Encerre esse vínculo antes de retirar o papel de técnico.",
+  athlete_role_in_use:
+    "Esta pessoa já fez parte de um elenco, tem ficha publicada ou premiação. O papel de atleta precisa ficar para preservar o histórico.",
   test_global_read_only:
     "Campeonatos de teste não alteram o cadastro global de pessoas.",
 } as const;
