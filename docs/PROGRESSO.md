@@ -1,6 +1,13 @@
 # Progresso atual
 
-Atualizado em 26/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
+Atualizado em 27/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
+
+## Conquistas ao concluir o campeonato — 27/12/2026
+
+- Pedido: ao terminar o campeonato, atribuir a colocação à equipe e aos jogadores e premiar o cestinha só com pontos da fase regular.
+- **Concluir campeonato** mostra as colocações e o cestinha calculados; uma confirmação conclui e publica tudo na mesma transação ([ADR 025](decisoes/025-conquistas-na-conclusao.md)). O que não puder ser determinado aparece como aviso e não é publicado.
+- Migration `20261227171500_dispute_completion_achievements` (só funções novas), aplicada no merge.
+- A tela antiga **Colocações e honrarias** continua sem acesso no formato atual. Outros prêmios (ex.: MVP) ainda não têm tela.
 
 ## Técnico que também joga — 26/12/2026
 

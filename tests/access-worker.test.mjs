@@ -3234,6 +3234,33 @@ test("achievement routes authorize before body, derive suggestions and recover d
     assert.equal((await send("", "POST", a.draft)).status, 503);
     assert.equal((await send("", "POST", a.draft)).status, 200);
     assert.equal(options.achievementSaves, 1);
+    const completion = await send("/completion");
+    assert.equal(completion.status, 200);
+    const checked = await completion.json();
+    assert.equal(checked.needs, null);
+    assert.equal(checked.topScorers.points, 30);
+    const complete = {
+      commandId: a.id(960),
+      disputeId: a.source.disputeId,
+      expectedVersion: 1,
+      expectedSetupVersion: checked.setupVersion,
+      expectedContextFingerprint: checked.contextFingerprint,
+      placements: checked.placements.map((p) => ({
+        position: p.position,
+        registrationIds: p.registrations.map((r) => r.id),
+      })),
+      topScorerIds: checked.topScorers.athletes.map((x) => x.personId),
+    };
+    assert.equal(
+      (await send("/completion", "POST", { ...complete, topScorerIds: [] }))
+        .status,
+      409,
+    );
+    assert.equal(options.completions, undefined);
+    const completed = await send("/completion", "POST", complete);
+    assert.equal(completed.status, 200);
+    assert.equal((await completed.json()).status, "completed");
+    assert.equal(options.completions, 1);
     assert.equal((await send("/drafts/1")).status, 200);
     assert.equal((await send("/drafts/0")).status, 400);
     assert.equal((await send("/drafts/99")).status, 404);

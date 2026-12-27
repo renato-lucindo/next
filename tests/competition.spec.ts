@@ -304,6 +304,14 @@ async function fixture(
     return route.fulfill({ json: updated });
   });
   return {
+    start: () => {
+      for (const s of saved?.seasons ?? [])
+        for (const d of s.disputes)
+          changes.set(d.id, {
+            ...administration(d.id),
+            status: "in_progress",
+          });
+    },
     requireRenameReason: () => {
       renameReasonRequired = true;
     },
@@ -608,6 +616,118 @@ test("protege a identificação no diálogo e administra a visibilidade pela lis
   await confirmCancel.click();
   await expect(confirmation).toBeHidden();
   await expect(edit.getByText("Cancelado · Público")).toBeVisible();
+});
+
+test("concluir mostra colocações e cestinha e publica tudo em uma confirmação", async ({
+  page,
+}, info) => {
+  const state = await fixture(page);
+  await page.goto("http://127.0.0.1:5174/foundation.html");
+  await create(page);
+  state.start();
+  const disputeId = state.saved()!.seasons[0].disputes[0].id;
+  const fingerprint = "a".repeat(64);
+  const team = randomUUID();
+  const scorer = randomUUID();
+  let empty = true;
+  let changed = true;
+  const sent: { commandId: string; topScorerIds: string[] }[] = [];
+  await page.route("**/api/achievements/*/completion", (route) => {
+    if (route.request().method() === "POST") {
+      sent.push(route.request().postDataJSON());
+      if (changed) {
+        changed = false;
+        return route.fulfill({
+          status: 409,
+          json: {
+            error: {
+              code: "completion_changed",
+              message: "Os resultados mudaram durante a conferência.",
+            },
+          },
+        });
+      }
+      return route.fulfill({
+        json: {
+          disputeId,
+          version: 2,
+          status: "completed",
+          visibility: "private",
+          wasPublic: false,
+          isTest: false,
+          lockReason: "game",
+        } satisfies DisputeAdministration,
+      });
+    }
+    return route.fulfill({
+      json: {
+        disputeId,
+        contextFingerprint: fingerprint,
+        setupVersion: 1,
+        placements: empty
+          ? []
+          : [
+              { position: 1, registrations: [{ id: team, name: "Lobos" }] },
+              {
+                position: 2,
+                registrations: [{ id: randomUUID(), name: "Águias" }],
+              },
+            ],
+        needs: empty ? "series_pending" : null,
+        topScorers: empty
+          ? { regularGames: 0, uncertainGames: 0, points: null, athletes: [] }
+          : {
+              regularGames: 12,
+              uncertainGames: 0,
+              points: 185,
+              athletes: [
+                {
+                  personId: scorer,
+                  name: "Atleta Exemplo",
+                  nickname: null,
+                  team: "Lobos",
+                },
+              ],
+            },
+      },
+    });
+  });
+  await editFirstDispute(page);
+  const open = page
+    .getByRole("region", { name: "Situação do campeonato" })
+    .getByRole("button", { name: "Concluir campeonato", exact: true });
+  await open.click();
+  const dialog = page.getByRole("dialog", {
+    name: "Concluir campeonato",
+    exact: true,
+  });
+  await expect(dialog.getByText(/^Colocações não calculadas/)).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Concluir sem conquistas" }),
+  ).toBeEnabled();
+  await dialog.getByRole("button", { name: "Fechar confirmação" }).click();
+  empty = false;
+  await open.click();
+  await expect(dialog.getByText("Vice", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Atleta Exemplo (Lobos)")).toBeVisible();
+  await expect(dialog.getByText("185 pontos na fase regular")).toBeVisible();
+  await scanAccessibility(page, info, "conclusao");
+  await page.screenshot({
+    path: `.preview-artifacts/disputas-conclusao-${info.project.name}.png`,
+  });
+  const confirm = dialog.getByRole("button", {
+    name: "Concluir e publicar conquistas",
+  });
+  await confirm.click();
+  await expect(
+    dialog.getByText("Os resultados mudaram durante a conferência."),
+  ).toBeVisible();
+  await confirm.click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText("Concluído · Privado")).toBeVisible();
+  expect(sent).toHaveLength(2);
+  expect(sent[1].commandId).not.toBe(sent[0].commandId);
+  expect(sent[1].topScorerIds).toEqual([scorer]);
 });
 
 test("edição mantém descarte fixo e identifica a faixa etária sem perder o rascunho", async ({
