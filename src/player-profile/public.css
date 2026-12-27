@@ -1175,15 +1175,25 @@ body:has(.player-page) #metric-tooltip[hidden] {
     display: inline-block;
     font-weight: 600;
   }
-  .player-page .player-stats-table :is(th, td).player-champ {
-    min-width: 6.5rem;
+  /* Fixed widths: a long championship wraps instead of pushing the marks out. */
+  .player-page .player-stats-table {
+    table-layout: fixed;
+    min-width: 19rem;
+  }
+  :root .player-page .player-stats-table :is(th, td).player-champ {
+    width: auto;
+    min-width: 0;
     max-width: none;
     padding-inline: 0.25rem;
+  }
+  :root .player-page .player-stats-table tbody .player-champ > * {
+    white-space: normal;
   }
   .player-page .player-stats-table thead th.player-champ {
     text-align: left;
   }
   :root .player-page .player-stats-table :is(th, td):not(.player-champ) {
+    width: 2rem;
     min-width: 0 !important;
     padding-inline: 0.25rem !important;
   }

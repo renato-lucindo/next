@@ -408,6 +408,10 @@ test("celular: todas as métricas padrão cabem na tabela sem rolagem lateral", 
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const f = await playerPublicFixture(page, { long: true });
+  for (const g of f.source.participations) {
+    g.fact.context.name = "Circuito Capixaba de Basquete";
+    g.fact.context.division = "Série Bronze";
+  }
   await page.goto(f.url + "?secao=estatisticas");
   const region = page.getByRole("region", {
     name: "Estatísticas por campeonato",
