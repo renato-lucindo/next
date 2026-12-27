@@ -70,13 +70,19 @@ test("v9: quatro abas, síntese branca, legenda final curta e nenhum painel extr
       .locator("tbody tr"),
   ).toHaveCount(5);
   await expect(page.locator(".player-records")).toHaveCount(0);
-  for (const row of await page.locator(".player-summary tbody tr").all())
-    expect(await row.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(
-      "rgb(255, 255, 255)",
-    );
-  await expect(page.locator(".player-summary thead th").first()).toHaveText(
-    "Resumo",
+  // Uma única temporada: os números ficam só no topo, sem a tabela repetida.
+  await expect(page.locator(".player-summary")).toHaveCount(0);
+  await expect(page.locator(".player-headline h2")).toHaveText(
+    "2026 · Por jogo",
   );
+  await expect(page.locator(".player-headline dt")).toHaveText([
+    "J",
+    "PTS",
+    "2P",
+    "3P",
+    "LL",
+  ]);
+  await expect(page.locator(".player-headline dd").first()).toHaveText("25");
   await expect(
     page.getByText(
       /Médias por jogo|Evolução|Siglas e cobertura|J conta os jogos/,
@@ -371,3 +377,45 @@ for (const width of [320, 390, 1366, 1920])
         ).violations,
       ).toEqual([]);
   });
+
+test("resumo por temporada aparece quando há mais de uma e resultado acompanha o placar", async ({
+  page,
+}) => {
+  const f = await playerPublicFixture(page);
+  const result = confirmedManualFixture();
+  await page.goto(f.url);
+  await expect(page.locator(".player-summary tbody tr")).toHaveCount(2);
+  await expect(page.locator(".player-summary thead th").first()).toHaveText(
+    "Resumo",
+  );
+  const game = f.source.participations.find(
+    (p) => p.fact.gameId === result.id,
+  )!;
+  const { home, away } = result.facts.teams;
+  const won =
+    game.fact.side === "home"
+      ? home.points > away.points
+      : away.points > home.points;
+  await expect(
+    page
+      .locator(`.player-recent tr[data-game="${result.id}"]`)
+      .getByRole("img", { name: won ? "Vitória" : "Derrota", exact: true }),
+  ).toBeVisible();
+});
+
+test("celular: todas as métricas padrão cabem na tabela sem rolagem lateral", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const f = await playerPublicFixture(page, { long: true });
+  await page.goto(f.url + "?secao=estatisticas");
+  const region = page.getByRole("region", {
+    name: "Estatísticas por campeonato",
+    exact: true,
+  });
+  await expect(region.locator("tbody tr")).toHaveCount(20);
+  await expect(region.locator("tbody .player-row-year").first()).toBeVisible();
+  expect(
+    await region.evaluate((e) => e.scrollWidth - e.clientWidth),
+  ).toBeLessThanOrEqual(1);
+});

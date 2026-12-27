@@ -131,16 +131,60 @@ export function GameContext({ game }: { game: ConfirmedPlayerGame }) {
 }
 export const gameHref = (game: ConfirmedPlayerGame) =>
   publicDetailLink(`/resultado.html#${game.fact.gameId}`, game.fact.disputeId);
+/** Result for the athlete's team; pending or unavailable scores have none. */
+export function gameOutcome(game: ConfirmedPlayerGame, score?: string) {
+  const points = score?.split(" × ").map(Number);
+  if (points?.length !== 2 || !points.every(Number.isFinite)) return null;
+  const [own, other] =
+    game.fact.side === "home" ? points : [points[1], points[0]];
+  return own === other ? null : own > other ? "V" : "D";
+}
+function Outcome({
+  game,
+  score,
+}: {
+  game: ConfirmedPlayerGame;
+  score?: string;
+}) {
+  const outcome = gameOutcome(game, score);
+  return outcome ? (
+    <span
+      className={`player-outcome player-outcome-${outcome === "V" ? "win" : "loss"}`}
+      role="img"
+      aria-label={outcome === "V" ? "Vitória" : "Derrota"}
+    >
+      {outcome}
+    </span>
+  ) : null;
+}
+const DETAIL_METRICS = [
+  "twoMade",
+  "threeMade",
+  "freeMade",
+  "foulsCommitted",
+] as const;
+function gameMetric(
+  game: ConfirmedPlayerGame,
+  metric: (typeof DETAIL_METRICS)[number],
+) {
+  if (!game.fact.played) return "—";
+  return (
+    (metric === "foulsCommitted"
+      ? game.fact.foulsCommitted?.value
+      : game.fact.scoring?.[metric]) ?? "—"
+  );
+}
 export function ProfileGames({
   games,
   scores,
   label,
-  matchupHeading = "Confronto",
+  detailed = false,
 }: {
   games: ConfirmedPlayerGame[];
   scores: Record<string, string>;
   label: string;
-  matchupHeading?: string;
+  /** Adds the remaining game marks where the width allows. */
+  detailed?: boolean;
 }) {
   const compact = useCompactProfileGames();
   if (!games.length)
@@ -153,14 +197,19 @@ export function ProfileGames({
       tabIndex={0}
     >
       <table
-        className={`player-games-table profile-games-table${compact ? " profile-games-compact" : ""}`}
+        className={`player-games-table profile-games-table${compact ? " profile-games-compact" : ""}${detailed ? " player-games-detailed" : ""}`}
         aria-label={label}
       >
         {!compact && (
           <colgroup>
             <col className="player-game-date-col" />
+            <col className="player-game-outcome-col" />
             <col />
             <col className="player-game-points-col" />
+            {detailed &&
+              DETAIL_METRICS.map((m) => (
+                <col key={m} className="player-game-points-col" />
+              ))}
           </colgroup>
         )}
         <thead className={compact ? "player-sr-only" : undefined}>
@@ -171,10 +220,19 @@ export function ProfileGames({
           ) : (
             <tr>
               <th scope="col">Data</th>
-              <th scope="col">{matchupHeading}</th>
+              <th scope="col">
+                <span className="player-sr-only">Resultado</span>
+              </th>
+              <th scope="col">Confronto</th>
               <th scope="col">
                 <MetricTerm metric="points" />
               </th>
+              {detailed &&
+                DETAIL_METRICS.map((m) => (
+                  <th scope="col" key={m}>
+                    <MetricTerm metric={m} />
+                  </th>
+                ))}
             </tr>
           )}
         </thead>
@@ -187,8 +245,11 @@ export function ProfileGames({
                     <ProfileMatchRow
                       metadata={
                         <>
-                          <span className="player-game-date">
-                            {profileDate(g.game.date)}
+                          <span className="player-game-when">
+                            <span className="player-game-date">
+                              {profileDate(g.game.date)}
+                            </span>
+                            <Outcome game={g} score={scores[scoreKey(g)]} />
                           </span>
                           <span>
                             <span className="player-game-points">
@@ -221,6 +282,9 @@ export function ProfileGames({
                     {profileDate(g.game.date)}
                   </td>
                   <td>
+                    <Outcome game={g} score={scores[scoreKey(g)]} />
+                  </td>
+                  <td>
                     <a className="player-game-link" href={gameHref(g)}>
                       <MatchTeams game={g} score={scores[scoreKey(g)]} />
                       <GameContext game={g} />
@@ -230,6 +294,10 @@ export function ProfileGames({
                   <td className="player-game-points">
                     {g.fact.played ? (g.fact.scoring?.points ?? "—") : "—"}
                   </td>
+                  {detailed &&
+                    DETAIL_METRICS.map((m) => (
+                      <td key={m}>{gameMetric(g, m)}</td>
+                    ))}
                 </>
               )}
             </tr>

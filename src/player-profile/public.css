@@ -292,29 +292,46 @@
   margin-top: 1.25rem;
 }
 .player-record-preview {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(4rem, 1fr));
-  overflow-x: auto;
-  text-align: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.player-record-preview li {
+  border-top: 1px solid var(--bb-line);
+}
+.player-record-preview li:last-child {
+  border-bottom: 1px solid var(--bb-line);
 }
 .player-record-preview a {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  column-gap: 0.75rem;
   align-items: center;
-  justify-content: center;
-  gap: 0.25rem;
-  padding: 0.65rem 0;
-  border-right: 1px solid var(--bb-line);
+  min-height: 3.5rem;
+  padding: 0.375rem 0.25rem;
 }
-.player-record-preview a:last-child {
-  border: 0;
+.player-record-preview a:hover {
+  background: #f5f8fc;
 }
 .player-record-preview strong {
-  font-size: calc(1.5rem + 0.125rem);
+  grid-row: 1 / span 2;
+  font-size: 1.625rem;
+  line-height: 1.2;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
-.player-record-preview span {
+.player-record-preview-name {
+  color: var(--bb-text);
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+.player-record-preview-name:last-child {
+  grid-row: 1 / span 2;
+}
+.player-record-preview-game {
   color: var(--bb-muted);
-  font-size: calc(0.875rem + 0.125rem);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
 }
 .player-toolbar {
   display: flex;
@@ -825,7 +842,6 @@ body:has(.player-page) #metric-tooltip[hidden] {
     column-gap: 2rem;
     align-items: start;
   }
-  .player-intro.player-with-honors::after,
   .player-overview::after {
     content: "";
     position: absolute;
@@ -842,6 +858,16 @@ body:has(.player-page) #metric-tooltip[hidden] {
   }
   .player-desktop-honors {
     display: block;
+    position: relative;
+    align-self: stretch;
+  }
+  .player-desktop-honors::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: -1rem;
+    width: 1px;
+    background: var(--bb-line);
   }
   .player-mobile-honors {
     display: none;
@@ -1003,4 +1029,243 @@ body:has(.player-page) #metric-tooltip[hidden] {
 }
 .player-records-compact .player-record-ranking:nth-child(odd) {
   background: #f5f8fc;
+}
+
+/* Headline identity: shirt number, name and the season's numbers above the tabs. */
+.player-identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem;
+  min-width: 0;
+}
+.player-identity-text {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+.player-shirt {
+  flex: none;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 4.5rem;
+  height: 4.5rem;
+  padding-inline: 0.5rem;
+  border-radius: var(--bb-radius);
+  background: var(--bb-blue);
+  color: #fff;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.player-headline {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin-top: 0.875rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--bb-line);
+}
+.player-page .player-headline h2 {
+  margin: 0 0 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--bb-muted);
+}
+.player-headline dl {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+}
+.player-headline dl > div {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  min-width: 0;
+}
+.player-headline dl > div + div {
+  border-inline-start: 1px solid var(--bb-line);
+}
+.player-headline dd {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.player-headline dt {
+  color: var(--bb-muted);
+  font-size: 0.875rem;
+}
+.player-page .player-headline .player-term {
+  min-height: 1.5rem;
+}
+.player-headline dl > div:nth-child(2) dd {
+  color: var(--bb-blue);
+}
+
+/* Result of the athlete's team; the letter carries the meaning, not the color. */
+.player-outcome {
+  display: inline-grid;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.player-outcome-win {
+  background: #e3f4e6;
+  color: #0b5c1b;
+}
+.player-outcome-loss {
+  background: #edf0f4;
+  color: #45566a;
+}
+.player-game-when {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.player-games-table .player-game-outcome-col {
+  width: 2.25rem;
+}
+.player-overview > :first-child:not(.player-summary) {
+  border-top: 0;
+  margin-top: 0;
+  padding-top: 0;
+}
+
+@media (max-width: 639px) {
+  .player-intro {
+    padding: 1rem;
+  }
+  .player-identity {
+    gap: 0.75rem;
+  }
+  .player-shirt {
+    min-width: 3.5rem;
+    height: 3.5rem;
+    font-size: 1.75rem;
+  }
+  .player-headline {
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+  }
+  .player-headline dd {
+    font-size: 1.375rem;
+  }
+  .player-tab-panel {
+    padding: 0.75rem;
+  }
+  .player-outcome {
+    width: 1.125rem;
+    height: 1.125rem;
+    font-size: 0.6875rem;
+  }
+  /* The year joins the team line, so every default mark fits without scrolling. */
+  .player-page .player-stats-table :is(.player-year, .player-age) {
+    display: none;
+  }
+  /* Weight tells the team link apart from the year beside it. */
+  .player-page .player-stats-table small a {
+    display: inline-block;
+    font-weight: 600;
+  }
+  .player-page .player-stats-table :is(th, td).player-champ {
+    min-width: 6.5rem;
+    max-width: none;
+    padding-inline: 0.25rem;
+  }
+  .player-page .player-stats-table thead th.player-champ {
+    text-align: left;
+  }
+  :root .player-page .player-stats-table :is(th, td):not(.player-champ) {
+    min-width: 0 !important;
+    padding-inline: 0.25rem !important;
+  }
+  .player-page .player-stats-table .player-term {
+    min-width: 0;
+  }
+  .player-page .player-legend dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .player-page .player-legend dl > div {
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+  }
+}
+@media (min-width: 640px) {
+  .player-page .player-games-table .player-game-date-col {
+    width: 6.25rem;
+  }
+  .player-games-detailed .player-game-points-col {
+    width: 3.75rem;
+  }
+  /* Records: mark, match, competition and date share one line. */
+  .player-records-compact .player-record-game .profile-match-row {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1.4fr) minmax(0, 1fr) 7rem;
+    align-items: center;
+    gap: 1rem;
+  }
+  .player-records-compact .player-record-game .profile-match-metadata {
+    grid-area: 1 / 1 / 2 / -1;
+  }
+  .player-records-compact .player-matchup {
+    grid-area: 1 / 2;
+    max-width: none;
+    width: 100%;
+  }
+  .player-records-compact .profile-match-context {
+    grid-area: 1 / 3;
+    text-align: left;
+  }
+  .player-records-compact .player-game-context {
+    text-align: left;
+  }
+}
+@media (min-width: 640px) {
+  /* The published card reads as one line beside the shirt. */
+  .player-bio {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.125rem 1.25rem;
+    margin-top: 0.5rem;
+  }
+}
+@media (min-width: 1050px) {
+  .player-record-preview a {
+    min-height: 4.5rem;
+  }
+  .player-intro {
+    padding-block: 1rem;
+  }
+  .player-overview:has(.player-summary) .player-career-preview {
+    margin-top: 1rem;
+    padding-top: 1rem;
+  }
+  /* The season table takes part of the column, so the marks pair up. */
+  .player-overview:has(.player-summary) .player-record-preview {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.25rem;
+  }
+  .player-overview:has(.player-summary) .player-record-preview a {
+    min-height: 3.125rem;
+    padding-block: 0.25rem;
+  }
+  .player-overview:has(.player-summary)
+    .player-record-preview
+    li:nth-last-child(2) {
+    border-bottom: 1px solid var(--bb-line);
+  }
+  .player-overview:not(:has(.player-summary)) .player-career-preview {
+    grid-row: 1;
+    border-top: 0;
+    margin-top: 0;
+    padding-top: 0;
+  }
 }

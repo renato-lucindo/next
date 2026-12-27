@@ -22,13 +22,15 @@ import {
   type ProfileMetric,
   type PublicCareer,
 } from "./public-model";
-import { RECORD_METRICS, rankCareerGames } from "./presentation";
+import { RECORD_METRICS, profileDate, rankCareerGames } from "./presentation";
 import {
   CareerHonors,
   CareerRecords,
   TeamTrajectory,
   ProfileGames,
   MetricTerm,
+  gameOutcome,
+  scoreKey,
   useGameScores,
 } from "./approved-components";
 import {
@@ -40,6 +42,7 @@ import {
 } from "./view-state";
 import { ProfileFilters } from "./profile-filters";
 import { useProfilePanelSpace } from "./panel-space";
+import { useCompactPublicLayout } from "../public-ui/use-compact-layout";
 import { PageButton } from "../ui-system/page-button";
 
 const readLocation = () => readProfileLocation(window.location.hash);
@@ -326,14 +329,22 @@ export function PlayerPublicPage() {
     ready &&
     (ready.page.honors.length || ready.page.teamPlacements.length)
   );
-  const legendMetrics: (ProfileMetric | "games")[] =
-    view.section === "estatisticas"
-      ? ["games", ...view.columns]
-      : view.section === "historico"
-        ? [...RECORD_METRICS]
-        : view.section === "jogos"
-          ? ["points"]
-          : ["games", ...RECORD_METRICS];
+  const headline = careerStatistics(summaryRows[0].games, id ?? "");
+  const compact = useCompactPublicLayout();
+  // The headline numbers stay above every tab, so their abbreviations always apply.
+  const legendMetrics: (ProfileMetric | "games")[] = [
+    ...new Set<ProfileMetric | "games">([
+      "games",
+      ...RECORD_METRICS,
+      ...(view.section === "estatisticas" ? view.columns : []),
+      ...(view.section === "jogos" && !compact
+        ? (["foulsCommitted"] as const)
+        : []),
+    ]),
+  ];
+  const showsOutcomes =
+    (view.section === "resumo" || view.section === "jogos") &&
+    visibleGames.some((g) => gameOutcome(g, scores[scoreKey(g)]));
   const sort = (key: string) =>
     update({
       sort: key,
@@ -376,27 +387,39 @@ export function PlayerPublicPage() {
   const preview = ready ? (
     <section className="player-career-preview">
       <h2>Recordes da carreira</h2>
-      <div className="player-record-preview">
-        {RECORD_METRICS.map((m) => (
-          <a
-            key={m}
-            href={`#${id}?${profileQuery({ ...view, section: "historico" }, origin)}`}
-            onClick={(e) => {
-              if (!e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
-                e.preventDefault();
-                update({ section: "historico" }, true);
-              }
-            }}
-          >
-            <strong>
-              {(rankCareerGames(ready.games, m)[0]?.fact.scoring?.[m] ||
-                null) ??
-                "—"}
-            </strong>
-            <span>{metricLabel(m)}</span>
-          </a>
-        ))}
-      </div>
+      <ul className="player-record-preview">
+        {RECORD_METRICS.map((m) => {
+          const best = rankCareerGames(ready.games, m)[0],
+            mark = best?.fact.scoring?.[m] || null;
+          return (
+            <li key={m}>
+              <a
+                href={`#${id}?${profileQuery({ ...view, section: "historico" }, origin)}`}
+                onClick={(e) => {
+                  if (!e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+                    e.preventDefault();
+                    update({ section: "historico" }, true);
+                  }
+                }}
+              >
+                <strong>{mark ?? "—"}</strong>
+                <span className="player-record-preview-name">
+                  {STATISTICS_METRICS[m].name}
+                </span>
+                {mark !== null && best && (
+                  <span className="player-record-preview-game">
+                    {profileDate(best.game.date)} ·{" "}
+                    {
+                      best.game[best.fact.side === "home" ? "away" : "home"]
+                        .name
+                    }
+                  </span>
+                )}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
       <div className="player-link-footer">
         <a
           href={`#${id}?${profileQuery({ ...view, section: "historico" }, origin)}`}
@@ -451,43 +474,80 @@ export function PlayerPublicPage() {
               className={`player-intro ${hasHonors ? "player-with-honors" : ""}`}
             >
               <header className="player-identity">
-                <h1>{name}</h1>
-                {name !== ready.page.identity.name && (
-                  <p className="player-full-name">{ready.page.identity.name}</p>
+                {latest && latest.fact.jersey !== null && (
+                  <span className="player-shirt" aria-hidden="true">
+                    {latest.fact.jersey}
+                  </span>
                 )}
-                {latest && (
-                  <>
-                    <p className="player-current-team">
-                      <a
-                        href={publicDetailLink(
-                          `/equipe.html#${latest.fact.registration.team.id}?registrationId=${latest.fact.registration.registrationId}`,
-                          latest.fact.disputeId,
+                <div className="player-identity-text">
+                  <h1>{name}</h1>
+                  {name !== ready.page.identity.name && (
+                    <p className="player-full-name">
+                      {ready.page.identity.name}
+                    </p>
+                  )}
+                  {latest && (
+                    <>
+                      <p className="player-current-team">
+                        <a
+                          href={publicDetailLink(
+                            `/equipe.html#${latest.fact.registration.team.id}?registrationId=${latest.fact.registration.registrationId}`,
+                            latest.fact.disputeId,
+                          )}
+                        >
+                          {latest.fact.registration.name}
+                        </a>
+                        {latest.fact.jersey === null ? null : (
+                          <span className="player-sr-only">{` · #${latest.fact.jersey}`}</span>
                         )}
-                      >
-                        {latest.fact.registration.name}
-                      </a>
-                      {latest.fact.jersey === null
-                        ? null
-                        : ` · #${latest.fact.jersey}`}
-                    </p>
-                    <p className="player-current-context">
-                      {latest.fact.context.name} {latest.fact.context.year} ·{" "}
-                      {latest.fact.context.category}
-                    </p>
-                  </>
-                )}
-                {!!cardLines.length && (
-                  <ul className="player-bio">
-                    {cardLines.map((line, index) => (
-                      <li key={index}>{line}</li>
-                    ))}
-                  </ul>
-                )}
+                      </p>
+                      <p className="player-current-context">
+                        {latest.fact.context.name} {latest.fact.context.year} ·{" "}
+                        {latest.fact.context.category}
+                        {latest.fact.context.division
+                          ? ` · ${latest.fact.context.division}`
+                          : ""}
+                      </p>
+                    </>
+                  )}
+                  {!!cardLines.length && (
+                    <ul className="player-bio">
+                      {cardLines.map((line, index) => (
+                        <li key={index}>{line}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
               </header>
               {hasHonors && (
                 <div className="player-desktop-honors">
                   <CareerHonors career={ready} prefix="header-" />
                 </div>
+              )}
+              {!!appearances.length && (
+                <section
+                  className="player-headline"
+                  aria-labelledby="player-headline-title"
+                >
+                  <h2 id="player-headline-title">
+                    {summaryRows[0].label} · Por jogo
+                  </h2>
+                  <dl>
+                    {(["games", ...RECORD_METRICS] as const).map((m) => (
+                      <div key={m}>
+                        <dt>
+                          <MetricTerm metric={m} />
+                        </dt>
+                        <dd>
+                          {m === "games"
+                            ? summaryRows[0].games.filter((g) => g.fact.played)
+                                .length
+                            : value(headline, m)}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
               )}
             </div>
             <div className="player-tabs-shell">
@@ -514,54 +574,56 @@ export function PlayerPublicPage() {
                 {view.section !== tab.key &&
                 tab.key !== "resumo" ? null : tab.key === "resumo" ? (
                   <div className="player-overview">
-                    <section
-                      className="player-summary"
-                      aria-label="Resumo de temporada e carreira"
-                      tabIndex={0}
-                    >
-                      <table aria-label="Resumo de temporada e carreira">
-                        <thead>
-                          <tr>
-                            <th scope="col">Resumo</th>
-                            <th scope="col">
-                              <MetricTerm metric="games" />
-                            </th>
-                            {RECORD_METRICS.map((m) => (
-                              <th scope="col" key={m}>
-                                <MetricTerm metric={m} />
+                    {years.length > 1 && (
+                      <section
+                        className="player-summary"
+                        aria-label="Resumo de temporada e carreira"
+                        tabIndex={0}
+                      >
+                        <table aria-label="Resumo de temporada e carreira">
+                          <thead>
+                            <tr>
+                              <th scope="col">Resumo</th>
+                              <th scope="col">
+                                <MetricTerm metric="games" />
                               </th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {summaryRows.map((row) => {
-                            const summary = careerStatistics(row.games, id!);
-                            return (
-                              <tr key={row.label}>
-                                <th scope="row">{row.label}</th>
-                                <td>
-                                  {
-                                    row.games.filter((g) => g.fact.played)
-                                      .length
-                                  }
-                                </td>
-                                {RECORD_METRICS.map((m) => (
-                                  <td key={m} className="bb-metric-value">
-                                    {value(summary, m)}
+                              {RECORD_METRICS.map((m) => (
+                                <th scope="col" key={m}>
+                                  <MetricTerm metric={m} />
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {summaryRows.map((row) => {
+                              const summary = careerStatistics(row.games, id!);
+                              return (
+                                <tr key={row.label}>
+                                  <th scope="row">{row.label}</th>
+                                  <td>
+                                    {
+                                      row.games.filter((g) => g.fact.played)
+                                        .length
+                                    }
                                   </td>
-                                ))}
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </section>
+                                  {RECORD_METRICS.map((m) => (
+                                    <td key={m} className="bb-metric-value">
+                                      {value(summary, m)}
+                                    </td>
+                                  ))}
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </section>
+                    )}
                     <section className="player-recent">
+                      <h2>Últimos jogos</h2>
                       <ProfileGames
                         games={recent}
                         scores={scores}
                         label="Últimos jogos"
-                        matchupHeading="Últimos jogos"
                       />
                       <div className="player-link-footer">
                         <a
@@ -722,6 +784,11 @@ export function PlayerPublicPage() {
                                       : ""}
                                   </span>
                                   <small>
+                                    {compact && (
+                                      <span className="player-row-year">
+                                        {g.history.context.year} ·{" "}
+                                      </span>
+                                    )}
                                     <a
                                       href={publicDetailLink(
                                         `/equipe.html#${g.history.registration.team.id}?registrationId=${g.history.registration.registrationId}`,
@@ -773,9 +840,11 @@ export function PlayerPublicPage() {
                       expanded={view.expanded}
                       onChange={(expanded) => update({ expanded })}
                     />
-                    <div className="player-mobile-honors">
-                      <CareerHonors career={ready} />
-                    </div>
+                    {hasHonors && (
+                      <div className="player-mobile-honors">
+                        <CareerHonors career={ready} />
+                      </div>
+                    )}
                     <TeamTrajectory career={ready} />
                   </div>
                 ) : (
@@ -830,6 +899,7 @@ export function PlayerPublicPage() {
                       games={pageGames}
                       scores={scores}
                       label="Jogos do atleta"
+                      detailed
                     />
                     {pager("games")}
                   </section>
@@ -850,6 +920,18 @@ export function PlayerPublicPage() {
                     </dd>
                   </div>
                 ))}
+                {showsOutcomes && (
+                  <>
+                    <div>
+                      <dt>V</dt>
+                      <dd>Vitórias</dd>
+                    </div>
+                    <div>
+                      <dt>D</dt>
+                      <dd>Derrotas</dd>
+                    </div>
+                  </>
+                )}
               </dl>
             </section>
             {filters && (

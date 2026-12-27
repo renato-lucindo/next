@@ -41,7 +41,10 @@ test("perfil público mantém identidade, metadados publicados e navegação de 
   ).toHaveCount(0);
   await expect(summary(page).locator("tbody tr")).toHaveCount(2);
   await expect(page.locator(".player-legend")).toBeVisible();
-  await page.getByRole("button", { name: "J: Jogos", exact: true }).focus();
+  await page
+    .locator(".player-headline")
+    .getByRole("button", { name: "J: Jogos", exact: true })
+    .focus();
   await expect(page.getByRole("tooltip")).toHaveText("Jogos");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("tooltip")).not.toBeVisible();
@@ -124,9 +127,7 @@ test("histórico e jogos carregam todas as páginas antes da paginação local",
   await page.getByRole("button", { name: "Próxima", exact: true }).click();
   await expect(stats(page).locator("tbody tr")).toHaveCount(5);
   await tab(page, "Visão geral");
-  await expect(
-    summary(page).locator("tbody tr").last().locator("td").first(),
-  ).toHaveText("25");
+  await expect(page.locator(".player-headline dd").first()).toHaveText("25");
 });
 test("ordenação, modo, nenhuma coluna e recarga preservam valores sem novas leituras de carreira", async ({
   page,
@@ -173,19 +174,19 @@ test("leitura incompleta ou alterada não exibe carreira parcial; retry recupera
   f.state.failPage = 2;
   await page.goto(f.url);
   await expect(page.getByRole("alert")).toContainText("Não foi possível");
-  await expect(summary(page)).toHaveCount(0);
+  await expect(page.locator(".player-headline")).toHaveCount(0);
   f.state.failPage = 0;
   f.state.changedPage = 2;
   await page.getByRole("button", { name: "Tentar novamente" }).click();
   await expect(page.getByRole("alert")).toContainText("publicações mudaram");
-  await expect(summary(page)).toHaveCount(0);
+  await expect(page.locator(".player-headline")).toHaveCount(0);
   f.state.changedPage = 0;
   await page.getByRole("button", { name: "Tentar novamente" }).click();
-  await expect(summary(page)).toBeVisible();
+  await expect(page.locator(".player-headline")).toBeVisible();
   await tab(page, "Estatísticas");
   await expect(stats(page).locator("tbody tr")).toHaveCount(20);
 });
-test("perfil sem jogos mantém apenas metadados públicos e zero de J", async ({
+test("perfil sem jogos mantém apenas metadados públicos, sem números", async ({
   page,
 }) => {
   const f = await playerPublicFixture(page, { profileOnly: true });
@@ -194,10 +195,10 @@ test("perfil sem jogos mantém apenas metadados públicos e zero de J", async ({
   await expect(
     page.getByText("Trajetória confirmada.", { exact: true }),
   ).toHaveCount(0);
-  await expect(summary(page).locator("tbody tr").last()).toContainText("—");
-  await expect(
-    summary(page).locator("tbody tr").last().locator("td").first(),
-  ).toHaveText("0");
+  await expect(page.locator(".player-headline")).toHaveCount(0);
+  await expect(page.locator(".player-recent")).toContainText(
+    "Nenhum jogo encontrado.",
+  );
   await expect(page.locator(".player-with-honors")).toHaveCount(0);
   await tab(page, "Estatísticas");
   await expect(

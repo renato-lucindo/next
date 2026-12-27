@@ -2,6 +2,11 @@
 
 Atualizado em 26/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
 
+## Reforma visual do perfil do jogador — 27/12/2026
+
+- Só apresentação (`src/player-profile`): camisa e números da temporada no topo, V/D nos jogos, mais métricas em Ver jogos, recordes com data e adversário e tabela de Estatísticas que cabe no celular. Regras em `docs/design/PUBLICO.md`.
+- Próximo passo: aprovação do visual pelo responsável, merge e alinhamento do site da FECABA.
+
 ## Técnico que também joga — 26/12/2026
 
 - Pedido: mostrar os técnicos na busca de **Adicionar atleta** da preparação, para não duplicar o cadastro de quem também joga.
