@@ -12,6 +12,7 @@ import type { Database } from "../server/database.types";
 import {
   achievementContextSchema,
   achievementCandidateListingSchema,
+  type AchievementContext,
 } from "./context-contract";
 import {
   saveAchievementDraftSchema,
@@ -31,10 +32,16 @@ import {
   achievementSuggestionViewSchema,
 } from "./view-contract";
 import { suggestPlacements } from "./suggest";
+import {
+  completionPlacementSource,
+  completionSourceSchema,
+  completionViewSchema,
+} from "./completion";
 type Functions = Database["public"]["Functions"];
 type Rpc =
   | "get_achievement_workspace"
   | "get_achievement_context"
+  | "get_dispute_completion_source"
   | "list_achievement_athletes"
   | "save_achievement_draft"
   | "get_achievement_draft_version"
@@ -169,19 +176,7 @@ export class SupabaseAchievements {
     if (ctx.disputeId !== c.disputeId) throw unavailable();
     if (ctx.contextFingerprint !== c.expectedContextFingerprint)
       throw new HttpError(409, "context_conflict", messages.context_conflict);
-    let regulation = ctx.regulation;
-    if (this.setups) {
-      const setup = await this.setups.get(token, c.disputeId);
-      // The results above and the format must describe the same moment.
-      if (setup.contextFingerprint !== regulation.contextFingerprint)
-        throw new HttpError(409, "context_conflict", messages.context_conflict);
-      regulation = {
-        ...regulation,
-        version: Math.max(1, setup.version),
-        definition: setup.definition,
-        savedAt: setup.savedAt ?? new Date(0).toISOString(),
-      };
-    }
+    const { regulation } = await this.currentRegulation(token, ctx);
     const suggestion = suggestPlacements(
       {
         disputeId: c.disputeId,
@@ -196,6 +191,75 @@ export class SupabaseAchievements {
       contextFingerprint: ctx.contextFingerprint,
       suggestion,
     });
+  }
+  /** Placements and regular-season leaders to check before concluding. */
+  async completion(token: string, disputeId: string) {
+    disputeId = uuid(disputeId);
+    const [ctx, source] = await Promise.all([
+      this.rpc(
+        achievementContextSchema,
+        "get_achievement_context",
+        { p_dispute_id: disputeId },
+        token,
+      ),
+      this.rpc(
+        completionSourceSchema,
+        "get_dispute_completion_source",
+        { p_dispute_id: disputeId },
+        token,
+      ),
+    ]);
+    if (ctx.disputeId !== disputeId || source.disputeId !== disputeId)
+      throw unavailable();
+    const { regulation, setupVersion } = await this.currentRegulation(
+      token,
+      ctx,
+    );
+    if (setupVersion !== null && setupVersion !== source.setupVersion)
+      throw new HttpError(409, "context_conflict", messages.context_conflict);
+    const placementSource = completionPlacementSource(regulation.definition),
+      suggestion = suggestPlacements(
+        {
+          disputeId,
+          expectedRegulationVersion: regulation.version,
+          expectedContextFingerprint: regulation.contextFingerprint,
+          source: placementSource,
+        },
+        regulation,
+      ),
+      names = new Map(ctx.registrations.map((r) => [r.id, r.name]));
+    return completionViewSchema.parse({
+      disputeId,
+      contextFingerprint: ctx.contextFingerprint,
+      setupVersion: source.setupVersion,
+      placements: suggestion.placements.map((p) => ({
+        position: p.position,
+        registrations: p.registrationIds.map((id) => ({
+          id,
+          name: names.get(id),
+        })),
+      })),
+      needs: suggestion.needs,
+      statistics: source.statistics,
+    });
+  }
+  /** The results of the context, read with the format in use. */
+  private async currentRegulation(token: string, ctx: AchievementContext) {
+    const { regulation, disputeId } = ctx;
+    if (!this.setups) return { regulation, setupVersion: null };
+    const setup = await this.setups.get(token, disputeId);
+    // The results above and the format must describe the same moment.
+    if (setup.contextFingerprint !== regulation.contextFingerprint)
+      throw new HttpError(409, "context_conflict", messages.context_conflict);
+    return {
+      regulation: {
+        ...regulation,
+        version: Math.max(1, setup.version),
+        definition: setup.definition,
+        savedAt: setup.savedAt ?? new Date(0).toISOString(),
+      },
+      setupVersion: setup.version,
+    };
   }
   async save(token: string, input: unknown) {
     const parsed = saveAchievementDraftSchema.safeParse(input);

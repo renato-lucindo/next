@@ -745,3 +745,28 @@ body:has(.dispute-catalog[data-active="true"]) .access-header button {
     font-size: calc(1rem + var(--dispute-font-increase));
   }
 }
+.dispute-completion {
+  margin: 0.75rem 0 0;
+  border-top: 1px solid var(--bb-line);
+}
+.dispute-completion > div {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: 0.5rem;
+  padding: 0.375rem 0;
+  border-bottom: 1px solid var(--bb-line);
+}
+.dispute-completion dt {
+  color: var(--bb-muted);
+}
+.dispute-completion dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.dispute-completion dd > :is(span, small) {
+  display: block;
+}
+.dispute-completion-notes {
+  margin: 0.75rem 0 0;
+  padding-inline-start: 1.125rem;
+}

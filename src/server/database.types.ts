@@ -953,6 +953,14 @@ export type Database = {
         Args: { p_person_id: string; p_version: number };
         Returns: Json;
       };
+      get_dispute_completion_source: {
+        Args: { p_dispute_id: string };
+        Returns: Json;
+      };
+      complete_dispute_with_achievements: {
+        Args: { p_command: Json };
+        Returns: Json;
+      };
       get_public_achievements: {
         Args: { p_dispute_id: string };
         Returns: Json;

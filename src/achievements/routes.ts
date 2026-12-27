@@ -5,6 +5,7 @@ import { HttpError, jsonResponse, readMutationJson } from "../server/http";
 import { saveAchievementDraftSchema } from "./draft-contract";
 import { confirmAchievementsSchema } from "./publication-contract";
 import { previewAchievementsSchema } from "./view-contract";
+import { completeDisputeSchema } from "./completion";
 import { SupabaseAchievements } from "./provider";
 const bad = () =>
   new HttpError(400, "invalid_input", "Contexto da premiação inválido.");
@@ -61,6 +62,11 @@ export async function achievementRoute(request: Request, env: Env, url: URL) {
       return jsonResponse(r.value);
     }
     if (url.search) throw bad();
+    if (tail === "/completion") {
+      const r = await session.getDisputeCompletion(id.data);
+      if (!r.ok) throw new HttpError(r.status, r.code, r.message);
+      return jsonResponse(r.value);
+    }
     const version = /^\/(drafts|confirmations)\/([0-9]+)$/u.exec(tail);
     if (version) {
       const n = Number(version[2]);
@@ -76,7 +82,7 @@ export async function achievementRoute(request: Request, env: Env, url: URL) {
   if (url.search) throw bad();
   if (
     request.method === "POST" &&
-    ["", "/suggestion", "/confirm"].includes(tail)
+    ["", "/suggestion", "/confirm", "/completion"].includes(tail)
   ) {
     if (
       request.headers.get("origin") !== env.APP_ORIGIN ||
@@ -102,6 +108,16 @@ export async function achievementRoute(request: Request, env: Env, url: URL) {
       });
       if (c.disputeId !== id.data) throw bad();
       const r = await session.confirmAchievements(c);
+      if (!r.ok) throw new HttpError(r.status, r.code, r.message);
+      return jsonResponse(r.value);
+    }
+    if (tail === "/completion") {
+      const c = await readMutationJson(request, completeDisputeSchema, {
+        origin: env.APP_ORIGIN,
+        maxBytes: 262144,
+      });
+      if (c.disputeId !== id.data) throw bad();
+      const r = await session.completeDispute(c);
       if (!r.ok) throw new HttpError(r.status, r.code, r.message);
       return jsonResponse(r.value);
     }

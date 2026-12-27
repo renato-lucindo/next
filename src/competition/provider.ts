@@ -21,6 +21,7 @@ import {
   type SaveCompetitionAdministration,
 } from "./administration-contract";
 
+import type { CompleteDispute } from "../achievements/completion";
 import {
   disputeListPageSchema,
   type DisputeListQuery,
@@ -104,6 +105,19 @@ export class SupabaseCompetitions {
         token,
       ),
     );
+  }
+  /** Concludes the championship and publishes its achievements together. */
+  async complete(token: string, command: CompleteDispute) {
+    const result = checked(
+      disputeAdministrationSchema,
+      await this.rpc(
+        "complete_dispute_with_achievements",
+        { p_command: command },
+        token,
+      ),
+    );
+    if (result.disputeId !== command.disputeId) throw unavailable();
+    return result;
   }
   async saveWithAdministration(
     token: string,
@@ -212,6 +226,10 @@ const conflictMessages: Record<string, string> = {
     "O campeonato já tem dependências. Naipe, categoria e divisão estão travados.",
   season_year_locked:
     "O ano está travado porque uma categoria desta temporada já tem dependências.",
+  completion_changed:
+    "Os resultados mudaram durante a conferência. Confira de novo antes de concluir.",
+  context_conflict:
+    "Os resultados mudaram durante a conferência. Confira de novo antes de concluir.",
   dispute_closed: "Reabra o campeonato antes de alterar dados esportivos.",
   dispute_pending_games: "Resolva os jogos pendentes antes de concluir.",
   invalid_dispute_transition:
