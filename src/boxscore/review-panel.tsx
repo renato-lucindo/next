@@ -22,6 +22,7 @@ import {
   type PdfReviewDocument,
   type SavePdfReview,
 } from "./source-contract";
+import { PdfSetupPanel } from "./setup-panel";
 import { suggestPdfPlayer } from "./matching";
 import { PdfPublicationPanel } from "../publication/pdf-panel";
 type Props = {
@@ -45,6 +46,7 @@ export function PdfReviewPanel(props: Props) {
     [status, setStatus] = useState(""),
     [epoch, setEpoch] = useState(0);
   const [publicationLocked, setPublicationLocked] = useState(false),
+    [setupLocked, setSetupLocked] = useState(false),
     [reviewReason, setReviewReason] = useState("");
   const [games, setGames] = useState<GameSnapshot[]>([]),
     [gameQuery, setGameQuery] = useState(""),
@@ -78,7 +80,7 @@ export function PdfReviewPanel(props: Props) {
       !busy &&
       publicationGuard.current() &&
       auxGuard.current() &&
-      (!(dirty || uncertain) ||
+      (!(dirty || uncertain || setupLocked) ||
         window.confirm(
           "Há alterações da revisão não salvas ou um envio não confirmado. Deseja sair?",
         ))
@@ -238,7 +240,8 @@ export function PdfReviewPanel(props: Props) {
     };
   }, [props.enabled, doc?.disputeId, doc?.gameId, epoch]);
   function change(next: PdfReviewDocument) {
-    if (busy || uncertain || conflict || publicationLocked) return;
+    if (busy || uncertain || conflict || publicationLocked || setupLocked)
+      return;
     setDoc(next);
     setStatus("");
   }
@@ -295,7 +298,15 @@ export function PdfReviewPanel(props: Props) {
     }
   }
   async function save() {
-    if (!doc || !snapshot || busy || conflict || publicationLocked) return;
+    if (
+      !doc ||
+      !snapshot ||
+      busy ||
+      conflict ||
+      publicationLocked ||
+      setupLocked
+    )
+      return;
     const result = savePdfReviewSchema.safeParse(
       pending.current ?? {
         commandId: crypto.randomUUID(),
@@ -347,7 +358,12 @@ export function PdfReviewPanel(props: Props) {
     }
   }
   const disabled =
-      busy || uncertain || conflict || !props.enabled || publicationLocked,
+      busy ||
+      uncertain ||
+      conflict ||
+      !props.enabled ||
+      publicationLocked ||
+      setupLocked,
     source = snapshot?.source;
   return (
     <section className="pdf-review" aria-busy={busy}>
@@ -409,6 +425,32 @@ export function PdfReviewPanel(props: Props) {
               onSessionLost={props.onSessionLost}
               onChange={(id) => resetTarget({ disputeId: id, gameId: null })}
             />
+            {context &&
+              (!doc.gameId || doc.mappings.some((m) => !m.rosterEntryId)) && (
+                <PdfSetupPanel
+                  key={`${doc.disputeId}:${doc.gameId}:${snapshot!.version}:${epoch}`}
+                  snapshot={snapshot!}
+                  doc={doc}
+                  gender={context.gender}
+                  reason={reviewReason}
+                  disabled={
+                    busy ||
+                    uncertain ||
+                    conflict ||
+                    !props.enabled ||
+                    publicationLocked
+                  }
+                  onLock={setSetupLocked}
+                  onSessionLost={props.onSessionLost}
+                  onCreated={(message) => {
+                    void load().then(() => {
+                      setStatus(message);
+                      setEpoch((v) => v + 1);
+                    });
+                    props.onSaved();
+                  }}
+                />
+              )}
             <fieldset disabled={disabled}>
               <legend>Associar a um jogo</legend>
               <label>
@@ -673,7 +715,11 @@ export function PdfReviewPanel(props: Props) {
             <div className="competition-actions">
               <button
                 disabled={
-                  busy || conflict || !props.enabled || publicationLocked
+                  busy ||
+                  conflict ||
+                  !props.enabled ||
+                  publicationLocked ||
+                  setupLocked
                 }
                 onClick={() => void save()}
               >
@@ -724,6 +770,7 @@ export function PdfReviewPanel(props: Props) {
                   uncertain ||
                   conflict ||
                   dirty ||
+                  setupLocked ||
                   auxiliary
                 }
                 guard={publicationGuard}

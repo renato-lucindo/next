@@ -7,6 +7,11 @@ import {
   type PdfSource,
   type PdfReviewSnapshot,
 } from "../../src/boxscore/source-contract";
+import {
+  setupPdfReviewSchema,
+  type PdfSetupContext,
+  type SetupPdfReview,
+} from "../../src/boxscore/setup-contract";
 import { gamesFixture } from "./games";
 import { tid } from "./text-import";
 export const pdfPath =
@@ -75,7 +80,10 @@ export async function pdfFixture(page: Page) {
   const sources = new Map<string, PdfSource>(),
     reviews = new Map<string, PdfReviewSnapshot>(),
     receipts = new Map<string, unknown>(),
-    uploads: string[] = [];
+    uploads: string[] = [],
+    setups: SetupPdfReview[] = [],
+    people: PdfSetupContext["people"] = [];
+  let setupUncertain = false;
   let uncertain = false,
     expire = false,
     conflict = false;
@@ -112,6 +120,60 @@ export async function pdfFixture(page: Page) {
           error: { code: "invalid_session", message: "Entre novamente." },
         },
       });
+    }
+    if (url.pathname.endsWith("/setup")) {
+      if (request.method() === "GET") {
+        const disputeId = url.searchParams.get("disputeId");
+        return route.fulfill({
+          json: {
+            registrations: [...games.registrations.values()]
+              .filter((r) => r.disputeId === disputeId)
+              .map((r) => ({
+                id: r.id,
+                name: r.name,
+                teamId: r.teamId,
+                teamName: r.team.name,
+                abbreviation: r.team.abbreviation,
+              })),
+            teams: [
+              {
+                id: tid(700),
+                name: "Instituto Viva Vida",
+                abbreviation: "IVV",
+              },
+            ],
+            games: [...games.games.values()]
+              .filter((g) => g.disputeId === disputeId)
+              .map((g) => ({
+                id: g.id,
+                homeRegistrationId: g.homeRegistrationId,
+                awayRegistrationId: g.awayRegistrationId,
+                date: g.date,
+                time: g.time,
+                number: g.number,
+              })),
+            people,
+          } satisfies PdfSetupContext,
+        });
+      }
+      const command = setupPdfReviewSchema.parse(request.postDataJSON());
+      setups.push(command);
+      reviews.set(id, {
+        source: sources.get(id)!,
+        document: { ...command.review.document, gameId: null },
+        version: 1,
+        savedAt,
+      });
+      if (setupUncertain) {
+        setupUncertain = false;
+        return route.fulfill({
+          status: 503,
+          json: {
+            error: { code: "access_unavailable", message: "Sem resposta." },
+          },
+        });
+      }
+      return route.fulfill({ json: { id, version: 1 } });
     }
     if (request.method() === "GET") {
       if (id) {
@@ -223,6 +285,11 @@ export async function pdfFixture(page: Page) {
     sources,
     reviews,
     uploads,
+    setups,
+    people,
+    pdfSetupUncertain: () => {
+      setupUncertain = true;
+    },
     pdfUncertain: () => {
       uncertain = true;
     },
