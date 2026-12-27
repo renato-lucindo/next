@@ -586,9 +586,9 @@ export function parseFibaGeniusBoxscore(
     rowText(row).includes(labels.startTime),
   );
   if (!venueAndDate) throw new Error("BDB_PDF_SCHEDULE");
-  const venue = compact(
-    requireValue(rowText(venueAndDate).split(",")[0], "BDB_PDF_SCHEDULE"),
-  );
+  // Without a venue the line starts at the date, which must not become one.
+  const [place, ...afterPlace] = rowText(venueAndDate).split(",");
+  const venue = afterPlace.length ? compact(place) : "";
   const statistics = parseTeamStatistics(rows, labels);
   const result: ParsedBoxscore = {
     format: "FIBA_GENIUS_SPORTS",

@@ -166,3 +166,82 @@
     width: 100%;
   }
 }
+
+/* Criação a partir do PDF: equipes lado a lado e uma linha por atleta. */
+.pdf-setup {
+  background: #f5f7fb;
+  border: 1px solid #b8c6db;
+  padding: 0.875rem;
+  margin-block: 1.125rem;
+}
+.pdf-setup fieldset {
+  background: #fff;
+  min-width: 0;
+}
+.pdf-setup-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: 0 0.75rem;
+}
+.pdf-setup-wide {
+  grid-column: 1 / -1;
+}
+.pdf-setup-teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 0 0.75rem;
+}
+.pdf-setup-rows {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.pdf-setup-rows li {
+  padding-block: 0.5rem;
+  border-top: 1px solid #d5deea;
+}
+.pdf-setup-rows li[data-blocked] {
+  border-left: 0.1875rem solid #b45309;
+  padding-left: 0.625rem;
+}
+.pdf-setup select,
+.pdf-setup input {
+  width: 100%;
+  min-width: 0;
+}
+.pdf-setup-rows input {
+  margin-top: 0.375rem;
+}
+.pdf-setup-rows p {
+  margin: 0.25rem 0;
+}
+.pdf-setup-name {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.pdf-setup-name span {
+  flex: none;
+}
+.pdf-setup-rows button {
+  margin: 0.375rem 0.375rem 0 0;
+  text-align: left;
+}
+.pdf-setup-issue {
+  color: #8a3b00;
+}
+.pdf-setup-confirm {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  background: #f5f7fb;
+  padding-block: 0.625rem;
+}
+.pdf-setup-confirm p {
+  margin: 0;
+  flex: 1 1 16rem;
+}
