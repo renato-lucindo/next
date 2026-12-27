@@ -1,6 +1,12 @@
 # Progresso atual
 
-Atualizado em 24/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
+Atualizado em 26/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
+
+## Técnico que também joga — 26/12/2026
+
+- Pedido: mostrar os técnicos na busca de **Adicionar atleta** da preparação, para não duplicar o cadastro de quem também joga.
+- A busca passa a trazer todas as pessoas, com **Técnico** ao lado de quem ainda não é atleta. Ao usar um técnico, o mesmo cadastro recebe o papel de atleta e entra no elenco (`src/people/quick-athlete.tsx`). O operador vê o técnico na lista, mas só o administrador pode incluí-lo.
+- Sem mudança de banco nem de regra. Testes em `tests/sheet-preparation.spec.ts`.
 
 ## Formato e classificação — 24/12/2026
 

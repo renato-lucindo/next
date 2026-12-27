@@ -7,6 +7,8 @@ import { ageWarningText, type AgeWarning } from "./age-warning";
 import {
   emptyPerson,
   personListingSchema,
+  personSchema,
+  personSnapshotSchema,
   savePersonSchema,
   type SavePerson,
 } from "./contract";
@@ -27,6 +29,8 @@ export type AddedAthlete = {
 type Props = {
   registration: { id: string; name: string; disputeId: string };
   gender: "masculino" | "feminino";
+  /** False for profiles that cannot change an existing person. */
+  canEditPeople: boolean;
   roster: PreparationSide["roster"];
   /** People already listed in this game, by either team. */
   related: ReadonlySet<string>;
@@ -54,7 +58,12 @@ export function QuickAthleteDialog(props: Props) {
     [federation, setFederation] = useState(""),
     [jersey, setJersey] = useState(""),
     [matches, setMatches] = useState<Match[]>([]),
-    [person, setPerson] = useState<{ id: string; name: string } | null>(null),
+    [person, setPerson] = useState<{
+      id: string;
+      name: string;
+      /** A coach who still has to receive the athlete role. */
+      coachOnly?: boolean;
+    } | null>(null),
     [created, setCreated] = useState(false),
     [enrolled, setEnrolled] = useState<AddedAthlete | null>(null),
     [homonym, setHomonym] = useState(false),
@@ -82,7 +91,7 @@ export function QuickAthleteDialog(props: Props) {
     const controller = new AbortController();
     const timer = setTimeout(() => {
       void api(
-        `/api/people?q=${encodeURIComponent(query)}&kind=athlete&offset=0`,
+        `/api/people?q=${encodeURIComponent(query)}&kind=all&offset=0`,
         personListingSchema,
         undefined,
         controller.signal,
@@ -103,7 +112,11 @@ export function QuickAthleteDialog(props: Props) {
   }, [query, person]);
 
   function choose(match: Match) {
-    setPerson({ id: match.id, name: match.name });
+    setPerson({
+      id: match.id,
+      name: match.name,
+      coachOnly: !match.athlete,
+    });
     setHomonym(false);
     setError("");
     pendingPerson.current = null;
@@ -126,8 +139,33 @@ export function QuickAthleteDialog(props: Props) {
     setError("");
     try {
       let target = person;
-      if (!target) {
-        if (!pendingPerson.current) {
+      if (!target || target.coachOnly) {
+        if (!pendingPerson.current && target) {
+          // Same person, one more role: everything else is sent as it is saved.
+          const { version, savedAt, ...current } = await api(
+            `/api/people/${target.id}`,
+            personSnapshotSchema,
+          );
+          void savedAt;
+          if (current.athlete)
+            // Someone else gave the role meanwhile: only the roster is missing.
+            target = { id: target.id, name: target.name };
+          else
+            pendingPerson.current = savePersonSchema.parse({
+              commandId: crypto.randomUUID(),
+              expectedVersion: version,
+              disputeId: registration.disputeId,
+              confirmHomonym: false,
+              person: personSchema.parse({
+                ...current,
+                athlete: {
+                  sex: props.gender === "feminino" ? "female" : "male",
+                  birthDate: null,
+                  federationRegistration: null,
+                },
+              }),
+            });
+        } else if (!pendingPerson.current) {
           const draft = savePersonSchema.safeParse({
             commandId: crypto.randomUUID(),
             expectedVersion: 0,
@@ -153,15 +191,22 @@ export function QuickAthleteDialog(props: Props) {
           pendingPerson.current = draft.data;
         }
         const command = pendingPerson.current;
-        const saved = await api("/api/people", saveRosterResultSchema, command);
-        if (saved.id !== command.person.id)
-          throw new Error("A resposta não corresponde ao cadastro enviado.");
-        target = { id: saved.id, name: command.person.name };
-        pendingPerson.current = null;
+        if (command) {
+          const saved = await api(
+            "/api/people",
+            saveRosterResultSchema,
+            command,
+          );
+          if (saved.id !== command.person.id)
+            throw new Error("A resposta não corresponde ao cadastro enviado.");
+          target = { id: saved.id, name: command.person.name };
+          pendingPerson.current = null;
+          setCreated(true);
+        }
         setPerson(target);
-        setCreated(true);
         setHomonym(false);
       }
+      if (!target) return;
       let athlete = enrolled;
       if (!athlete) {
         const own = props.roster.find((r) => r.personId === target.id);
@@ -345,7 +390,9 @@ export function QuickAthleteDialog(props: Props) {
           </label>
           {person && !created && (
             <p className="quick-athlete-chosen">
-              Atleta já cadastrado.{" "}
+              {person.coachOnly
+                ? "Já cadastrado como técnico. Será incluído também como atleta."
+                : "Atleta já cadastrado."}{" "}
               <button
                 type="button"
                 className="secondary"
@@ -366,12 +413,13 @@ export function QuickAthleteDialog(props: Props) {
           {!person && matches.length > 0 && (
             <section
               className="quick-athlete-matches"
-              aria-label="Atletas já cadastrados"
+              aria-label="Pessoas já cadastradas"
             >
               <h4>Já cadastrados com nome parecido</h4>
               <ul>
                 {matches.map((m) => {
                   const inGame = props.related.has(m.id),
+                    blocked = !m.athlete && !props.canEditPeople,
                     context = m.contexts[0];
                   return (
                     <li key={m.id}>
@@ -380,17 +428,20 @@ export function QuickAthleteDialog(props: Props) {
                         {m.nickname && ` · ${m.nickname}`}
                         {m.publicBirthYear && ` · ${m.publicBirthYear}`}
                         <small>
+                          {!m.athlete && "Técnico · "}
                           {props.roster.some((r) => r.personId === m.id)
                             ? "Já está neste elenco"
                             : context
                               ? `${context.teamName} · ${context.year} · ${context.category}`
                               : "Sem participação registrada"}
+                          {blocked &&
+                            " · Só o administrador pode incluir como atleta"}
                         </small>
                       </span>
                       <button
                         type="button"
                         className="secondary"
-                        disabled={inGame}
+                        disabled={inGame || blocked}
                         aria-label={
                           inGame
                             ? `${m.name} já está neste jogo`

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { PreviousPreparation } from "../src/games/preparation-contract";
-import { savePersonSchema } from "../src/people/contract";
+import { emptyPerson, savePersonSchema } from "../src/people/contract";
 import { saveRosterSchema } from "../src/people/roster-contract";
 import { scanAccessibility as scan } from "./fixtures/accessibility";
 import {
@@ -255,6 +255,94 @@ test("usa atleta já cadastrado e, com 12 relacionados, só inclui no elenco", a
   await expect(
     page.getByRole("option", { name: "Pedro Existente" }),
   ).toBeVisible();
+});
+
+const coach = {
+  id: tid(701),
+  name: "Fernanda Técnica",
+  nickname: null,
+  publicBirthYear: null,
+  athlete: false,
+  coach: true,
+  contexts: [],
+};
+
+test("técnico já cadastrado aparece na busca e vira atleta sem duplicar a pessoa", async ({
+  page,
+}, info) => {
+  const f = await desktopSheetFixture(page),
+    api = await peopleRoutes(page, f, [coach]);
+  await page.route(`**/api/people/${coach.id}`, (r) =>
+    r.fulfill({
+      json: {
+        ...emptyPerson(coach.id),
+        name: coach.name,
+        dominantHand: "right",
+        coach: true,
+        version: 4,
+        savedAt: "2026-10-20T20:00:00Z",
+      },
+    }),
+  );
+  api.fail.roster = 400;
+  await openDesktopSheet(page);
+  await page.getByRole("button", { name: "Adicionar atleta A" }).click();
+  const dialog = page.getByRole("dialog", { name: /^Adicionar atleta/u });
+  await dialog.getByLabel("Nome do atleta").fill("Fernanda");
+  await expect(dialog.getByText("Técnico · Sem participação")).toBeVisible();
+  await dialog.getByRole("button", { name: "Usar Fernanda Técnica" }).click();
+  await expect(
+    dialog.getByText("Será incluído também como atleta."),
+  ).toBeVisible();
+  await scan(page, info, "preparacao");
+  await dialog.getByLabel("Camisa", { exact: true }).fill("33");
+  await dialog.getByRole("button", { name: "Adicionar ao jogo" }).click();
+  await expect(dialog.getByText("Vínculo recusado.")).toBeVisible();
+  await dialog.getByRole("button", { name: "Adicionar ao jogo" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByLabel("Camisa de Fernanda Técnica")).toHaveValue("33");
+  expect(api.people).toHaveLength(1);
+  expect(api.people[0]).toMatchObject({
+    expectedVersion: 4,
+    person: {
+      id: coach.id,
+      coach: true,
+      dominantHand: "right",
+      athlete: { sex: "female" },
+    },
+  });
+  expect(api.links).toHaveLength(2);
+});
+
+test("operador vê o técnico na busca, mas não muda o cadastro dele", async ({
+  page,
+}) => {
+  const f = await desktopSheetFixture(page),
+    api = await peopleRoutes(page, f, [coach]);
+  await page.route("**/api/session", (r) =>
+    r.fulfill({ json: { authenticated: true, role: "game_operator" } }),
+  );
+  await page.route("**/api/games/*/edit-access", (r) =>
+    r.fulfill({
+      json: {
+        canEdit: true,
+        canEditMatchup: true,
+        lockedReason: null,
+        editableUntil: null,
+      },
+    }),
+  );
+  await openDesktopSheet(page);
+  await page.getByRole("button", { name: "Adicionar atleta A" }).click();
+  const dialog = page.getByRole("dialog", { name: /^Adicionar atleta/u });
+  await dialog.getByLabel("Nome do atleta").fill("Fernanda");
+  await expect(
+    dialog.getByText("Só o administrador pode incluir como atleta"),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Usar Fernanda Técnica" }),
+  ).toBeDisabled();
+  expect(api.people).toHaveLength(0);
 });
 
 test("operador registra o W.O. em uma única tela, do jogo à publicação", async ({
