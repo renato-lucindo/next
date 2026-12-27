@@ -1175,7 +1175,7 @@ body:has(.player-page) #metric-tooltip[hidden] {
     display: inline-block;
     font-weight: 600;
   }
-  /* Fixed widths: a long championship wraps instead of pushing the marks out. */
+  /* Fixed widths: a long championship never pushes the marks out. */
   .player-page .player-stats-table {
     table-layout: fixed;
     min-width: 19rem;
@@ -1186,8 +1186,24 @@ body:has(.player-page) #metric-tooltip[hidden] {
     max-width: none;
     padding-inline: 0.25rem;
   }
-  :root .player-page .player-stats-table tbody .player-champ > * {
-    white-space: normal;
+  /* One line: the championship shortens and its category stays readable. */
+  :root .player-page .player-stats-table .player-competition-name {
+    display: flex;
+  }
+  .player-competition-title,
+  .player-competition-detail {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: pre;
+  }
+  .player-competition-title {
+    flex: 1 100 auto;
+    min-width: 2.5rem;
+    max-width: max-content;
+  }
+  .player-competition-detail {
+    flex: none;
+    max-width: 75%;
   }
   .player-page .player-stats-table thead th.player-champ {
     text-align: left;

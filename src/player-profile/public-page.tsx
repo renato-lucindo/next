@@ -773,15 +773,19 @@ export function PlayerPublicPage() {
                                 )}
                                 <th scope="row" className="player-champ">
                                   <span className="player-competition-name">
-                                    {g.history.context.name}
-                                    {g.history.context.category
-                                      .trim()
-                                      .toLocaleLowerCase("pt-BR") !== "adulto"
-                                      ? ` · ${g.history.context.category}`
-                                      : ""}
-                                    {g.history.context.division
-                                      ? ` · ${g.history.context.division}`
-                                      : ""}
+                                    <span className="player-competition-title">
+                                      {g.history.context.name}
+                                    </span>
+                                    <span className="player-competition-detail">
+                                      {g.history.context.category
+                                        .trim()
+                                        .toLocaleLowerCase("pt-BR") !== "adulto"
+                                        ? ` · ${g.history.context.category}`
+                                        : ""}
+                                      {g.history.context.division
+                                        ? ` · ${g.history.context.division}`
+                                        : ""}
+                                    </span>
                                   </span>
                                   <small>
                                     {compact && (
