@@ -719,6 +719,12 @@ export function PlayerPublicPage() {
                         Limpar filtros
                       </button>
                     )}
+                    {compact && columns.length > 5 && (
+                      <p className="player-scroll-hint">
+                        Deslize a tabela para ver todas as estatísticas{" "}
+                        <span aria-hidden="true">↔</span>
+                      </p>
+                    )}
                     <div
                       className="player-scroll"
                       role="region"

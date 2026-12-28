@@ -1343,3 +1343,12 @@ body:has(.player-page) #metric-tooltip[hidden] {
     background: var(--bb-blue-soft);
   }
 }
+.player-page .player-scroll-hint {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+  padding-bottom: 0.5rem;
+  color: var(--bb-muted);
+  font-size: 0.75rem;
+}

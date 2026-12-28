@@ -472,6 +472,12 @@ export function PublicGameView({ result: r }: { result: PublicResult }) {
                   </a>
                 </h2>
               </div>
+              {boxscore && (
+                <p className="scroll-hint">
+                  Deslize a tabela para ver todas as estatísticas{" "}
+                  <span aria-hidden="true">↔</span>
+                </p>
+              )}
               <div
                 className="table-scroll public-athletes"
                 role="region"

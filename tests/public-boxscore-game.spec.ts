@@ -92,6 +92,9 @@ for (const width of [390, 940, 1366])
       stacked: true,
       clipped: [],
     });
+    await expect(page.locator(".scroll-hint").first()).toBeVisible({
+      visible: width === 390,
+    });
     if (width === 390) {
       // Same density as Jogadores: 11px, one line per athlete, more columns.
       const compact = await tables.first().evaluate((t) => {
