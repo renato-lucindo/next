@@ -1,3 +1,4 @@
+import { confirmPdfSchema } from "../publication/pdf-confirmation";
 import { it, expect, vi, beforeAll } from "vitest";
 import { readFile } from "node:fs/promises";
 import { extractSupportedPdf } from "./extract";
@@ -180,6 +181,81 @@ it("preserves explicit recoverable conflicts without leaking database details", 
     await expect(
       db.finish("jwt", { commandId: id, sourceId: id }),
     ).rejects.toMatchObject({ status: 409, code });
+  }
+});
+it("explains a confirmation refused at any step", async () => {
+  const command = confirmPdfSchema.parse({
+    setup: {
+      teams: [],
+      registrations: [],
+      persons: [],
+      entries: [],
+      game: null,
+      review: {
+        commandId: id,
+        sourceId: id,
+        expectedVersion: 0,
+        document: {
+          disputeId: other,
+          gameId: other,
+          invertSides: false,
+          mappings: [],
+          notes: "",
+        },
+      },
+    },
+    publication: {
+      requestId: id,
+      gameId: other,
+      gameVersion: 1,
+      basePublicationVersion: 0,
+      source: { kind: "pdf", sourceId: id, sourceVersion: 2, reviewVersion: 1 },
+      supplement: {
+        rows: Array.from({ length: 10 }, (_, i) => ({
+          sourceSide: i < 5 ? 0 : 1,
+          sourceIndex: i % 5,
+          played: true,
+          starter: true,
+          captain: i % 5 === 0,
+        })),
+        staff: Object.fromEntries(
+          ["home", "away"].map((side) => [
+            side,
+            {
+              coachStaffEntryId: null,
+              assistantStaffEntryId: null,
+              coachUnknown: true,
+            },
+          ]),
+        ),
+      },
+      authority: {
+        scorePoints: "pdf",
+        periodScores: "none",
+        playerAdvanced: "pdf",
+        foulsReceived: "none",
+        teamAdvanced: "none",
+        gameAdvanced: "none",
+      },
+      sheetVersion: null,
+      reason: "",
+      acceptDivergence: false,
+    },
+  });
+  for (const [status, code] of [
+    [409, "athlete_already_registered"],
+    [400, "pdf_final_tie"],
+    [409, "transfer_required"],
+  ] as const) {
+    const db = new SupabasePdfSources(
+      { url: "https://db.example.test", key: "fixture" },
+      async () => Response.json({ message: code }, { status }),
+    );
+    await expect(db.confirm("jwt", command)).rejects.toMatchObject({
+      status,
+      code,
+      message: expect.stringMatching(/\p{L}+ \p{L}+/u),
+    });
   }
 });
 it("rejects malformed responses and sanitizes provider details", async () => {

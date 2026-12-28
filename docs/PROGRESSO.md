@@ -1,6 +1,13 @@
 # Progresso atual
 
-Atualizado em 27/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
+Atualizado em 28/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
+
+## Importar box score sem preparação manual — 28/12/2026
+
+- Pedido: o box score já tem todas as informações; a tela de preparação deve valer só para jogos de súmula. Fluxo: importar, conferir atletas só em caso de dúvida, ver o jogo como ficará publicado, confirmar ou editar.
+- Titulares, capitão, participação e estatísticas vêm do PDF. Uma confirmação cria o que falta, salva a revisão e publica ([ADR 027](decisoes/027-confirmacao-unica-do-pdf.md)).
+- Os box scores da Série Ouro vêm com o campo de técnico vazio: o jogo é publicado com técnico não informado, a menos que seja escolhido em **Editar**.
+- Migration `20261228160000_pdf_confirmation`. Conferido em cópia local com os 17 box scores FIBA e o do Basketball Site: a prévia é igual ao resultado gravado. O envio pelo admin publicado ainda depende dos arquivos reais.
 
 ## Criar jogo e elenco pela revisão do PDF — 27/12/2026
 

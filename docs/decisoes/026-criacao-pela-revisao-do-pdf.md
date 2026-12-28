@@ -8,4 +8,4 @@ A importação exigia jogo, inscrições e elencos já cadastrados. A revisão p
 - **Escolha automática:** nome igual e único, ou nome compatível com a mesma equipe e a mesma camisa. Qualquer outro cadastro parecido (70% ou mais) espera a escolha. Sem parecido, a tela propõe um atleta novo com o nome do PDF. Nome abreviado exige o nome completo.
 - **Gravação:** `setup_pdf_review` executa os comandos já existentes de equipe, pessoa, inscrição, elenco, jogo e revisão em uma transação. Se um falhar, nada fica. O comando só cria, nunca altera um cadastro existente. Repetir o mesmo envio não duplica.
 - **Camisa:** quando o número já é de outro atleta do elenco, a inscrição fica sem camisa. O jogo usa a camisa do PDF.
-- **Publicação:** continua separada, como na [decisão 011](011-publicacao-por-jogo.md).
+- **Publicação:** era separada; passou à mesma confirmação na [decisão 027](027-confirmacao-unica-do-pdf.md).

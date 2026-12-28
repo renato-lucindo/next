@@ -156,16 +156,24 @@ export const pdfSourceInputSchema = z
 export const preparePdfSourceSchema = z
   .object({ commandId: z.uuid(), source: pdfSourceInputSchema })
   .strict();
-export const pdfSourceSnapshotSchema = pdfSourceInputSchema
-  .extend({
-    ready: z.boolean(),
-    version: z.number().int().min(1).max(2),
-    savedAt: z.iso.datetime({ offset: true }),
-  })
-  .refine((s) => s.version === (s.ready ? 2 : 1));
+const sourceSnapshot = pdfSourceInputSchema.extend({
+  ready: z.boolean(),
+  version: z.number().int().min(1).max(2),
+  savedAt: z.iso.datetime({ offset: true }),
+});
+const sourceState = (s: { version: number; ready: boolean }) =>
+  s.version === (s.ready ? 2 : 1);
+export const pdfSourceSnapshotSchema = sourceSnapshot.refine(sourceState);
 export const pdfSourceListingSchema = z
   .object({
-    items: z.array(pdfSourceSnapshotSchema).max(20),
+    items: z
+      .array(
+        sourceSnapshot
+          /** The result on air came from this document. */
+          .extend({ published: z.boolean().optional() })
+          .refine(sourceState),
+      )
+      .max(20),
     hasMore: z.boolean(),
   })
   .strict();
@@ -237,6 +245,9 @@ export const pdfReviewSnapshotSchema = z
   .refine((s) => (s.version === 0) === (s.savedAt === null));
 export type PreparePdfSource = z.infer<typeof preparePdfSourceSchema>;
 export type PdfSource = z.infer<typeof pdfSourceSnapshotSchema>;
+export type PdfSourceListItem = z.infer<
+  typeof pdfSourceListingSchema
+>["items"][number];
 export type PdfReviewDocument = z.infer<typeof pdfReviewDocumentSchema>;
 export type SavePdfReview = z.infer<typeof savePdfReviewSchema>;
 export type PdfReviewSnapshot = z.infer<typeof pdfReviewSnapshotSchema>;

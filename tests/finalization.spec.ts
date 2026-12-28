@@ -1,5 +1,4 @@
 import { test, expect } from "@playwright/test";
-import { pdfPreparationFixture } from "./fixtures/pdf-preparation";
 import { tid } from "./fixtures/text-import";
 async function enable(page: import("@playwright/test").Page) {
   await page.route("**/foundation.html", async (route) => {
@@ -13,70 +12,6 @@ async function enable(page: import("@playwright/test").Page) {
     });
   });
 }
-for (const lost of [false, true])
-  test(`PDF conclui sem publicação separada; resposta perdida ${lost}`, async ({
-    page,
-  }) => {
-    const f = await pdfPreparationFixture(page, true);
-    await enable(page);
-    await page.goto(
-      `http://127.0.0.1:5174/foundation.html#campeonato/${tid(1)}/${tid(3)}/jogos/pdfs`,
-    );
-    await page
-      .getByRole("button", { name: "Revisar Boxscore-site.pdf", exact: true })
-      .click();
-    await page
-      .getByRole("button", { name: "Completar importação do PDF", exact: true })
-      .click();
-    for (const m of f.review.document.mappings) {
-      const team = f.source.parsed.teams[m.sourceSide];
-      await page
-        .getByLabel(`Participação ${team.name} linha ${m.sourceIndex + 1}`, {
-          exact: true,
-        })
-        .selectOption("played");
-      if (m.sourceIndex < 5)
-        await page
-          .getByLabel(`Titular ${team.name} linha ${m.sourceIndex + 1}`, {
-            exact: true,
-          })
-          .check();
-    }
-    for (const [side, name] of [
-      [0, "Lobos"],
-      [1, "Lobos B"],
-    ] as const) {
-      const m = f.review.document.mappings.find((m) => m.sourceSide === side)!;
-      await page
-        .getByLabel(`Capitão de ${name}`, { exact: true })
-        .selectOption(m.rosterEntryId!);
-      await page
-        .getByLabel(`Técnico de ${name}`, { exact: true })
-        .selectOption("captain");
-    }
-    if (lost) f.losePublish();
-    await page
-      .getByRole("button", {
-        name: "Concluir importação e atualizar resultado",
-        exact: true,
-      })
-      .click();
-    if (lost)
-      await page
-        .getByRole("button", {
-          name: "Repetir finalização do PDF",
-          exact: true,
-        })
-        .click();
-    await expect(
-      page.getByRole("status").filter({ hasText: "Resultado atualizado" }),
-    ).toBeVisible();
-    expect(f.saveAttempts).toHaveLength(0);
-    expect(f.publishAttempts).toHaveLength(lost ? 2 : 1);
-    if (lost) expect(f.publishAttempts[0]).toBe(f.publishAttempts[1]);
-    expect(JSON.parse(f.publishAttempts[0]).reason).toBe("");
-  });
-
 for (const lost of [false, true])
   test(`súmula finaliza e corrige em uma ação; resposta perdida ${lost}`, async ({
     page,

@@ -7,8 +7,8 @@ import type { PdfReviewDocument, PdfReviewSnapshot } from "./source-contract";
 
 type Team = PdfReviewSnapshot["source"]["parsed"]["teams"][number];
 type Side = 0 | 1;
-/** "" waits for a choice; "skip" leaves the row pending in the review. */
-export type RowChoice = "" | "skip" | "new" | `person:${string}`;
+/** "" waits for a choice. */
+export type RowChoice = "" | "new" | `person:${string}`;
 /** "" waits for a choice. */
 export type TeamChoice =
   "" | "new" | `registration:${string}` | `team:${string}`;
@@ -122,7 +122,6 @@ export type SetupPlan = {
     enrolled: number;
     people: number;
     linked: number;
-    pending: number;
   };
 };
 
@@ -315,7 +314,6 @@ export function planSetup(
       enrolled: chosen.filter((p) => !p.entry).length,
       people: rows.filter((r) => r.choice === "new").length,
       linked: chosen.filter((p) => p.entry).length,
-      pending: rows.filter((r) => r.choice === "skip").length,
     },
   };
 }
@@ -397,7 +395,7 @@ export function buildSetup(
   );
   const entries = new Map<string, string>();
   for (const row of plan.rows) {
-    if (row.choice === "skip" || !row.choice) continue;
+    if (!row.choice) continue;
     let personId = row.choice.slice(7);
     const person = context.people.find((p) => p.id === personId);
     if (person?.entry) {

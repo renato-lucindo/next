@@ -51,6 +51,7 @@ export const pdfSetupContextSchema = z
           .object({
             id: z.uuid(),
             name: z.string(),
+            nickname: z.string().nullable().default(null),
             sex: z.enum(["female", "male"]).nullable(),
             federationRegistration: z.string().nullable(),
             entry: z

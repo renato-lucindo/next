@@ -41,7 +41,14 @@ const percentage = (made: number, attempted: number | null) =>
     ? `${((made / attempted) * 100).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
     : "—";
 
-export function PublicGameView({ result: r }: { result: PublicResult }) {
+export function PublicGameView({
+  result: r,
+  preview = false,
+}: {
+  result: PublicResult;
+  /** Not published yet: same page, without links to pages that may not exist. */
+  preview?: boolean;
+}) {
   const [period, setPeriod] = useState<Period>("all");
   const [selected, setSelected] = useState<GamePlayer | null>(null);
   const dialog = useRef<HTMLDialogElement>(null),
@@ -274,10 +281,14 @@ export function PublicGameView({ result: r }: { result: PublicResult }) {
               <div className="team-heading">
                 <h2>
                   <a
-                    href={publicDetailLink(
-                      `/equipe.html#${r.game[side].team.id}?disputeId=${r.disputeId}&registrationId=${r.game[side].registrationId}`,
-                      r.disputeId,
-                    )}
+                    href={
+                      preview
+                        ? undefined
+                        : publicDetailLink(
+                            `/equipe.html#${r.game[side].team.id}?disputeId=${r.disputeId}&registrationId=${r.game[side].registrationId}`,
+                            r.disputeId,
+                          )
+                    }
                   >
                     {r.game[side].name}
                   </a>
@@ -359,10 +370,14 @@ export function PublicGameView({ result: r }: { result: PublicResult }) {
                                     p.person.name,
                                     p.person.nickname,
                                   )}
-                                  href={publicDetailLink(
-                                    `/atleta.html#${p.person.id}`,
-                                    r.disputeId,
-                                  )}
+                                  href={
+                                    preview
+                                      ? undefined
+                                      : publicDetailLink(
+                                          `/atleta.html#${p.person.id}`,
+                                          r.disputeId,
+                                        )
+                                  }
                                 >
                                   {publicPlayerName(
                                     p.person.name,
