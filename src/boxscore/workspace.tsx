@@ -4,8 +4,11 @@ import {
   pdfSourceListingSchema,
   pdfUploadResultSchema,
   type PdfSource,
+  type PdfSourceListItem,
 } from "./source-contract";
 import { PdfContextPicker, type PdfContext } from "./context-picker";
+import { flexibleCompetitionEnabled } from "../competition/features";
+import { PdfImportPanel } from "./import-panel";
 import { PdfReviewPanel } from "./review-panel";
 import { PdfPublicationBatch } from "../publication/pdf-batch";
 import { readPdfView } from "./view";
@@ -30,12 +33,16 @@ export type PdfWorkspaceProps = {
   onBack: () => void;
 };
 export function PdfSourcesWorkspace(props: PdfWorkspaceProps) {
+  const direct = flexibleCompetitionEnabled();
   const [restored] = useState(() =>
     readPdfView(history.state, props.defaultDisputeId, props.initialContexts),
   );
   const [contexts, setContexts] = useState(restored.contexts),
     [destination, setDestination] = useState(restored.destination),
-    [list, setList] = useState<{ items: PdfSource[]; hasMore: boolean }>({
+    [list, setList] = useState<{
+      items: PdfSourceListItem[];
+      hasMore: boolean;
+    }>({
       items: [],
       hasMore: false,
     }),
@@ -157,6 +164,7 @@ export function PdfSourcesWorkspace(props: PdfWorkspaceProps) {
     busyRef.current = true;
     setBusy(true);
     setError("");
+    let received: string | null = null;
     try {
       for (const j of rows) {
         if (!enabled.current) break;
@@ -182,8 +190,11 @@ export function PdfSourcesWorkspace(props: PdfWorkspaceProps) {
             state: "done",
             message: r.duplicate
               ? "Documento já existente. Retome a revisão; nenhuma cópia foi publicada."
-              : "Arquivo recebido. Revisão pendente.",
+              : direct
+                ? "Arquivo lido. Falta conferir e publicar."
+                : "Arquivo recebido. Revisão pendente.",
           });
+          received = r.id;
           setEpoch((v) => v + 1);
           props.onSaved();
         } catch (e) {
@@ -207,6 +218,9 @@ export function PdfSourcesWorkspace(props: PdfWorkspaceProps) {
       busyRef.current = false;
       setBusy(false);
     }
+    // A single box score goes straight to its preview.
+    if (direct && rows.length === 1 && received && enabled.current)
+      setSelected(received);
   }
   function select(files: FileList | null, source?: PdfSource) {
     if (!files?.length) return;
@@ -271,7 +285,10 @@ export function PdfSourcesWorkspace(props: PdfWorkspaceProps) {
         </div>
         <p className="pdf-help">
           FIBA / Genius Sports ou Basketball Site. Até 10 MiB e 1 a 4 páginas
-          por PDF. Salvar uma revisão não publica o resultado.
+          por PDF.{" "}
+          {direct
+            ? "O jogo só é publicado depois da sua confirmação."
+            : "Salvar uma revisão não publica o resultado."}
         </p>
         <p role="status">
           {busy
@@ -350,7 +367,9 @@ export function PdfSourcesWorkspace(props: PdfWorkspaceProps) {
               <strong>{s.filename}</strong>
               <p>
                 {s.ready
-                  ? "Extraído · revisão em rascunho"
+                  ? direct
+                    ? `${s.parsed.teams[0].name} ${s.parsed.teams[0].score} × ${s.parsed.teams[1].score} ${s.parsed.teams[1].name} · ${s.published ? "Publicado" : "Falta conferir"}`
+                    : "Extraído · revisão em rascunho"
                   : "Envio incompleto · selecione o mesmo PDF para concluir"}
               </p>
               {s.ready ? (
@@ -361,7 +380,8 @@ export function PdfSourcesWorkspace(props: PdfWorkspaceProps) {
                     if (batchGuard.current()) setSelected(s.id);
                   }}
                 >
-                  Revisar {s.filename}
+                  {direct ? (s.published ? "Abrir" : "Conferir") : "Revisar"}{" "}
+                  {s.filename}
                 </button>
               ) : (
                 <label>
@@ -383,7 +403,7 @@ export function PdfSourcesWorkspace(props: PdfWorkspaceProps) {
         {!loading && !list.items.length && (
           <p>Nenhum documento salvo neste destino.</p>
         )}
-        {list.items.length > 0 && (
+        {!direct && list.items.length > 0 && (
           <PdfPublicationBatch
             key={`${destination}:${offset}`}
             sources={list.items}
@@ -399,7 +419,29 @@ export function PdfSourcesWorkspace(props: PdfWorkspaceProps) {
           />
         )}
       </div>
-      {selected && (
+      {selected && direct && (
+        <PdfImportPanel
+          key={selected}
+          sourceId={selected}
+          contexts={contexts}
+          onContexts={addContexts}
+          enabled={props.enabled}
+          guard={reviewGuard}
+          next={
+            list.items.find(
+              (s) => s.ready && !s.published && s.id !== selected,
+            ) ?? null
+          }
+          onNext={setSelected}
+          onSessionLost={props.onSessionLost}
+          onSaved={() => {
+            setEpoch((v) => v + 1);
+            props.onSaved();
+          }}
+          onBack={() => setSelected(null)}
+        />
+      )}
+      {selected && !direct && (
         <PdfReviewPanel
           key={selected}
           sourceId={selected}

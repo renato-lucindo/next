@@ -21,8 +21,14 @@ const staff = z
   .object({
     coachStaffEntryId: z.uuid().nullable(),
     assistantStaffEntryId: z.uuid().nullable(),
+    /** The PDF left the coach blank. Without it, a null coach means the captain coached. */
+    coachUnknown: z.boolean().optional(),
   })
-  .strict();
+  .strict()
+  .refine(
+    (s) =>
+      !s.coachUnknown || (!s.coachStaffEntryId && !s.assistantStaffEntryId),
+  );
 export const pdfSupplementSchema = z
   .object({
     rows: z.array(row).min(10).max(24),
@@ -104,18 +110,10 @@ export function resolvePdfSelection(
         { ...s.staff[side], captainRosterEntryId: captains[0].rosterEntryId },
       ];
     }),
-  ) as {
-    home: {
-      coachStaffEntryId: string | null;
-      assistantStaffEntryId: string | null;
-      captainRosterEntryId: string;
-    };
-    away: {
-      coachStaffEntryId: string | null;
-      assistantStaffEntryId: string | null;
-      captainRosterEntryId: string;
-    };
-  };
+  ) as Record<
+    "home" | "away",
+    z.infer<typeof staff> & { captainRosterEntryId: string }
+  >;
   const d = emptyPersistedSheet();
   d.participants = participants.map(
     ({ rosterEntryId, side, jersey, played, starter }) => ({
@@ -126,7 +124,19 @@ export function resolvePdfSelection(
       starter,
     }),
   );
-  d.staff = selectedStaff;
+  const sheetStaff = ({
+    coachStaffEntryId,
+    assistantStaffEntryId,
+    captainRosterEntryId,
+  }: (typeof selectedStaff)["home"]) => ({
+    coachStaffEntryId,
+    assistantStaffEntryId,
+    captainRosterEntryId,
+  });
+  d.staff = {
+    home: sheetStaff(selectedStaff.home),
+    away: sheetStaff(selectedStaff.away),
+  };
   persistedSheetSchema.parse(d);
   return { participants, staff: selectedStaff };
 }

@@ -1175,6 +1175,7 @@ export type Database = {
         Args: { p_command: Json };
         Returns: Json;
       };
+      confirm_pdf_game: { Args: { p_command: Json }; Returns: Json };
       setup_pdf_review: { Args: { p_command: Json }; Returns: Json };
       save_pdf_review: { Args: { p_command: Json }; Returns: Json };
       save_person: { Args: { p_command: Json }; Returns: Json };

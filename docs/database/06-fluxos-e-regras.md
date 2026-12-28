@@ -128,6 +128,8 @@ Dado publicado ≠ dado salvo: alterar súmula, elenco ou cadastro depois **não
 6. `save_pdf_publication_preparation`: decisões salvas (autoridade por domínio, fallback).
 7. `publish_pdf_game` / `finalize_pdf_game`: publicação.
 
+No admin, os passos 5 a 7 são uma chamada só: `confirm_pdf_game` cria o que falta (`setup_pdf_review`), salva a revisão e publica (`finalize_pdf_game`). Não há preparação salva. `coachUnknown` no `supplement.staff` registra técnico não informado.
+
 PDF original, revisão e publicação são três coisas diferentes. No DEV não há PDFs (`pdf_sources` vazio).
 
 ## E11. Classificação pública

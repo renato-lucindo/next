@@ -55,7 +55,7 @@ type Rpc =
   | "revise_sheet_team_statistics"
   | "publish_pdf_game"
   | "confirm_game_stages";
-const messages = {
+export const publicationMessages = {
   team_disqualifications_review_required:
     "Confira e confirme o total de GD das duas equipes, incluindo zero.",
   fouls_received_mismatch:
@@ -318,14 +318,18 @@ export class SupabasePublications {
         .object({ message: z.string() })
         .safeParse(await providerJson(response));
       const code = body.success ? body.data.message : "";
-      if (Object.hasOwn(messages, code))
+      if (Object.hasOwn(publicationMessages, code))
         throw new HttpError(
           response.status,
           code,
-          messages[code as keyof typeof messages],
+          publicationMessages[code as keyof typeof publicationMessages],
         );
       if (response.status === 400) throw badInput();
-      throw new HttpError(409, "version_conflict", messages.version_conflict);
+      throw new HttpError(
+        409,
+        "version_conflict",
+        publicationMessages.version_conflict,
+      );
     }
     if (name === "get_public_game_detail") {
       await response.body?.cancel().catch(() => undefined);
