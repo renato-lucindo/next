@@ -847,8 +847,9 @@ export function PlayerPublicPage() {
                                     {value(
                                       summaries.get(g.key) ?? null,
                                       m,
-                                      (view.mode === "per-game" &&
-                                        STATISTICS_METRICS[m].normalizable) ||
+                                      m.endsWith("Percentage") ||
+                                        (view.mode === "per-game" &&
+                                          STATISTICS_METRICS[m].normalizable) ||
                                         columnHasDecimal(
                                           [...summaries.values()].map(
                                             (row) => row?.metrics[m].value,

@@ -16,6 +16,7 @@ import {
   boxscoreRows,
   boxscoreText,
   boxscoreTotal,
+  columnTotal,
   isBoxscoreGame,
   type BoxscoreColumn,
   type BoxscorePlayer,
@@ -174,7 +175,11 @@ function BoxscoreTable({
                       <span
                         role="img"
                         aria-label={
-                          player ? "Dado não informado" : "Não participou"
+                          !player
+                            ? "Não participou"
+                            : c.ratio
+                              ? "Sem tentativas"
+                              : "Dado não informado"
                         }
                       >
                         —
@@ -203,28 +208,16 @@ function BoxscoreTable({
             Total dos atletas
           </th>
           {columns.map((c) => {
-            const total = c.total ? boxscoreTotal(played, c.value) : null,
-              attempts = c.attempted
-                ? boxscoreTotal(played, c.attempted)
-                : null;
+            const attempts = c.attempted
+              ? boxscoreTotal(played, c.attempted)
+              : null;
             return (
               <td
                 key={c.key}
-                className={
-                  c.key === "points"
-                    ? "points-cell"
-                    : c.kind === "shooting"
-                      ? "total-free"
-                      : undefined
-                }
+                className={c.key === "points" ? "points-cell" : undefined}
               >
-                {c.total && boxscoreText(c, total)}
-                {attempts !== null && total !== null && (
-                  <>
-                    /{attempts}
-                    <small>{percentage(total, attempts)}</small>
-                  </>
-                )}
+                {c.total && boxscoreText(c, columnTotal(played, c))}
+                {attempts !== null && `/${attempts}`}
               </td>
             );
           })}
@@ -247,13 +240,13 @@ export function PublicGameView({ result: r }: { result: PublicResult }) {
     const align = () => {
       const rows = [
         ...(article.current?.querySelectorAll<HTMLTableRowElement>(
-          ".roster-table tbody tr",
+          ".roster-table:not(.boxscore-table) tbody tr",
         ) ?? []),
       ];
       rows.forEach((row) => (row.style.height = ""));
       const tables = [
         ...(article.current?.querySelectorAll<HTMLTableElement>(
-          ".roster-table",
+          ".roster-table:not(.boxscore-table)",
         ) ?? []),
       ];
       const heights = Array.from({ length: 12 }, (_, index) =>
@@ -295,7 +288,7 @@ export function PublicGameView({ result: r }: { result: PublicResult }) {
       }
     });
     article.current
-      ?.querySelectorAll(".roster-table")
+      ?.querySelectorAll(".roster-table:not(.boxscore-table)")
       .forEach((t) => observer.observe(t));
     return () => {
       window.removeEventListener("resize", align);
@@ -673,7 +666,12 @@ export function PublicGameView({ result: r }: { result: PublicResult }) {
                   ["5", "Excluído por cinco faltas"],
                   ["GD", "Desqualificado"],
                 ]),
-            ["—", "Não participou ou dado não informado"],
+            [
+              "—",
+              boxscore
+                ? "Não participou, sem tentativas ou dado não informado"
+                : "Não participou ou dado não informado",
+            ],
           ].map(([code, name]) => (
             <div key={code}>
               <dt

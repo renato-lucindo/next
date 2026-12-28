@@ -28,16 +28,19 @@ describe("contexto do perfil v9", () => {
     );
     expect(readProfileLocation(`#${id}`).view.columns).toEqual([
       "points",
-      "twoMade",
-      "threeMade",
-      "freeMade",
-      "foulsCommitted",
-      "minutes",
       "rebounds",
       "assists",
-      "turnovers",
+      "fieldGoalPercentage",
+      "twoMade",
+      "threeMade",
+      "threePointPercentage",
+      "freeMade",
+      "freeThrowPercentage",
       "steals",
       "blocks",
+      "turnovers",
+      "foulsCommitted",
+      "minutes",
       "efficiency",
     ]);
   });

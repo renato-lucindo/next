@@ -8,6 +8,7 @@ import {
   boxscoreRows,
   boxscoreText,
   boxscoreTotal,
+  columnTotal,
   isBoxscoreGame,
 } from "./boxscore-view";
 
@@ -44,4 +45,18 @@ it("soma os atletas sem trocar dado ausente por zero", async () => {
   expect(boxscoreText(minutes, 605)).toBe("10:05");
   expect(boxscoreText(points, null)).toBe("—");
   expect(boxscoreText({ ...points, key: "plusMinus" }, 7)).toBe("+7");
+});
+it("calcula o aproveitamento pelas somas e não inventa 0% sem tentativa", async () => {
+  const r = await confirmedPdfFixture(),
+    column = boxscoreColumns(r).find((c) => c.key === "freeThrowPercentage")!,
+    [a, b] = boxscoreRows(r, "home");
+  a.advanced.freeThrows = { made: 1, attempted: 1 };
+  b.advanced.freeThrows = { made: 0, attempted: 3 };
+  expect(boxscoreText(column, columnTotal([a, b], column))).toBe("25,0");
+  b.advanced.freeThrows = { made: 0, attempted: 0 };
+  expect(column.value(b)).toBeNull();
+  expect(columnTotal([b], column)).toBeNull();
+  // Makes from the sheet: the PDF ratio would contradict them.
+  r.facts.origins.scorePoints = { kind: "sheet", version: 1 };
+  expect(boxscoreColumns(r).some((c) => c.kind === "percentage")).toBe(false);
 });

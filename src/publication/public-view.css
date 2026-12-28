@@ -1678,7 +1678,10 @@
   width: 3.75rem;
 }
 .public-site.scoresheet-public .boxscore-table .shooting-col {
-  width: 3.75rem;
+  width: 3.5rem;
+}
+.public-site.scoresheet-public .boxscore-table .percentage-col {
+  width: 3rem;
 }
 .public-site.scoresheet-public .boxscore-table .count-col {
   width: 2.25rem;
@@ -1695,22 +1698,94 @@
   text-align: right;
 }
 .public-site.scoresheet-public .boxscore-table {
-  min-width: 54.5rem;
+  min-width: 66rem;
 }
-@media (max-width: 600px) {
-  .public-site.scoresheet-public .boxscore-table .name-col {
-    width: 9rem;
-  }
-  .public-site.scoresheet-public .boxscore-table {
-    min-width: 52rem;
-  }
+.public-site.scoresheet-public .boxscore-table tfoot :is(th, td) {
+  height: 2.25rem;
 }
 @media (min-width: 1200px) {
   .public-site.scoresheet-public .boxscore-table .time-col,
   .public-site.scoresheet-public .boxscore-table .shooting-col {
-    width: 4.75rem;
+    width: 4rem;
+  }
+  .public-site.scoresheet-public .boxscore-table .percentage-col {
+    width: 3.25rem;
   }
   .public-site.scoresheet-public .boxscore-table .count-col {
-    width: 3rem;
+    width: 2.75rem;
+  }
+}
+/* Phones follow the compact type and rows of Jogadores: 11px, one line, 29px. */
+@media (max-width: 600px) {
+  .public-site.scoresheet-public .boxscore-table {
+    min-width: 46.5rem;
+  }
+  .public-site.scoresheet-public .boxscore-table .jersey-col {
+    width: 1.375rem;
+  }
+  .public-site.scoresheet-public .boxscore-table .name-col {
+    width: 6.75rem;
+  }
+  .public-site.scoresheet-public .boxscore-table .time-col {
+    width: 2.5rem;
+  }
+  .public-site.scoresheet-public .boxscore-table .shooting-col {
+    width: 2.125rem;
+  }
+  .public-site.scoresheet-public .boxscore-table .percentage-col {
+    width: 2.125rem;
+  }
+  .public-site.scoresheet-public .boxscore-table .count-col {
+    width: 1.75rem;
+  }
+  .public-site.scoresheet-public
+    .boxscore-table.roster-table
+    :is(thead, tbody, tfoot)
+    :is(th, td),
+  .public-site.scoresheet-public
+    .boxscore-table.roster-table
+    :is(th, td)
+    :is(a, span, strong, button) {
+    font-size: 0.6875rem;
+  }
+  .public-site.scoresheet-public
+    .boxscore-table.roster-table
+    :is(thead, tbody, tfoot)
+    :is(th, td) {
+    height: 1.8125rem;
+    min-height: 0;
+    padding: 0.125rem 0.1875rem;
+    line-height: 1rem;
+  }
+  .public-site.scoresheet-public .boxscore-table .game-header-tip {
+    height: 1.5rem;
+    min-height: 1.5rem;
+  }
+  .public-site.scoresheet-public
+    .boxscore-table.roster-table
+    :is(thead, tfoot)
+    :is(th, td):not(.jersey-cell, .athlete-cell, .total-label) {
+    padding-inline: 0.0625rem 0.125rem;
+    letter-spacing: -0.02em;
+  }
+  .public-site.scoresheet-public .boxscore-table .athlete-cell {
+    left: 1.375rem;
+  }
+  .public-site.scoresheet-public .boxscore-table .athlete-line {
+    gap: 0.25rem;
+  }
+  .public-site.scoresheet-public .boxscore-table .athlete-text {
+    display: flex;
+    align-items: baseline;
+    white-space: pre;
+  }
+  .public-site.scoresheet-public .boxscore-table .athlete-name {
+    min-width: 1.5rem;
+    overflow: hidden;
+    line-height: 1.5rem;
+    text-overflow: ellipsis;
+  }
+  .public-site.scoresheet-public .boxscore-table.roster-table tfoot > * {
+    height: auto;
   }
 }

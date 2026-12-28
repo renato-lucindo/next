@@ -12,12 +12,14 @@ export interface BoxscoreColumn {
   key: string;
   label: string;
   name: string;
-  kind: "time" | "shooting" | "count";
+  kind: "time" | "shooting" | "count" | "percentage";
   /** Best value of the team in bold; never for time, turnovers or fouls. */
   highlight: boolean;
   value: (p: BoxscorePlayer) => number | null;
   /** Only when makes and attempts come from the same source. */
   attempted?: (p: BoxscorePlayer) => number;
+  /** Ratio of two sums, never an average of the athletes' percentages. */
+  ratio?: (p: BoxscorePlayer) => { made: number; attempted: number };
   /** Plus/minus is individual: adding it up says nothing about the team. */
   total: boolean;
 }
@@ -63,10 +65,22 @@ export function boxscoreColumns(r: PublicPdfGame): BoxscoreColumn[] {
     total: true,
     value: (p: BoxscorePlayer) => p[made],
   });
+  const percentage = (
+    head: Pick<BoxscoreColumn, "key" | "label" | "name">,
+    attempts: "fieldGoals" | "twoPoints" | "threePoints" | "freeThrows",
+  ): BoxscoreColumn => ({
+    ...head,
+    kind: "percentage",
+    highlight: false,
+    total: true,
+    value: (p) => shootingRate([p.advanced[attempts]]),
+    ratio: (p) => p.advanced[attempts],
+  });
   const known = (value: BoxscoreColumn["value"]) =>
     r.facts.players.some(
       (p) => p.played && value(p as BoxscorePlayer) !== null,
     );
+  // Phones show the first columns without scrolling: the most consulted ones.
   return [
     {
       ...metric("minutes"),
@@ -76,16 +90,37 @@ export function boxscoreColumns(r: PublicPdfGame): BoxscoreColumn[] {
       value: (p: BoxscorePlayer) => p.advanced.secondsPlayed,
     },
     count("points", (p) => p.points),
-    shooting("twoMade", "two", "twoPoints"),
-    shooting("threeMade", "three", "threePoints"),
-    shooting("freeMade", "free", "freeThrows"),
-    count("offensiveRebounds", (p) => p.advanced.offensiveRebounds),
-    count("defensiveRebounds", (p) => p.advanced.defensiveRebounds),
     count("rebounds", (p) => p.advanced.rebounds),
     count("assists", (p) => p.advanced.assists),
-    count("turnovers", (p) => p.advanced.turnovers, { highlight: false }),
+    ...(paired
+      ? [percentage(metric("fieldGoalPercentage"), "fieldGoals")]
+      : []),
+    shooting("twoMade", "two", "twoPoints"),
+    ...(paired
+      ? [
+          percentage(
+            {
+              key: "twoPointPercentage",
+              label: "2P%",
+              name: "Aproveitamento de dois pontos",
+            },
+            "twoPoints",
+          ),
+        ]
+      : []),
+    shooting("threeMade", "three", "threePoints"),
+    ...(paired
+      ? [percentage(metric("threePointPercentage"), "threePoints")]
+      : []),
+    shooting("freeMade", "free", "freeThrows"),
+    ...(paired
+      ? [percentage(metric("freeThrowPercentage"), "freeThrows")]
+      : []),
+    count("offensiveRebounds", (p) => p.advanced.offensiveRebounds),
+    count("defensiveRebounds", (p) => p.advanced.defensiveRebounds),
     count("steals", (p) => p.advanced.steals),
     count("blocks", (p) => p.advanced.blocks),
+    count("turnovers", (p) => p.advanced.turnovers, { highlight: false }),
     count("foulsCommitted", (p) => p.advanced.foulsCommitted, {
       highlight: false,
     }),
@@ -101,6 +136,19 @@ export const boxscoreRows = (r: PublicPdfGame, side: Side) =>
   r.facts.players.filter(
     (p) => p.side === side && p.played,
   ) as BoxscorePlayer[];
+/** Null without attempts: 0/0 is not 0%. */
+export function shootingRate(shots: { made: number; attempted: number }[]) {
+  const attempted = shots.reduce((n, s) => n + s.attempted, 0);
+  return attempted
+    ? (100 * shots.reduce((n, s) => n + s.made, 0)) / attempted
+    : null;
+}
+export const columnTotal = (rows: BoxscorePlayer[], column: BoxscoreColumn) =>
+  !column.total
+    ? null
+    : column.ratio
+      ? shootingRate(rows.map(column.ratio))
+      : boxscoreTotal(rows, column.value);
 /** Sum of the athletes; unknown as soon as one of them is unknown. */
 export function boxscoreTotal(
   rows: BoxscorePlayer[],
@@ -119,6 +167,9 @@ const clock = (seconds: number) =>
 export function boxscoreText(column: BoxscoreColumn, value: number | null) {
   if (value === null) return "—";
   if (column.kind === "time") return clock(value);
-  const text = value.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+  const text = value.toLocaleString("pt-BR", {
+    minimumFractionDigits: column.kind === "percentage" ? 1 : 0,
+    maximumFractionDigits: 1,
+  });
   return column.key === "plusMinus" && value > 0 ? `+${text}` : text;
 }

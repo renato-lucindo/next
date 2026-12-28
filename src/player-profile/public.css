@@ -1323,10 +1323,11 @@ body:has(.player-page) #metric-tooltip[hidden] {
     font-size: clamp(1rem, 5vw, 1.375rem);
   }
   .player-page .player-stats-table.player-stats-wide {
-    min-width: calc(14.5rem + var(--player-stats-columns) * 2.75rem);
+    min-width: calc(10.5rem + var(--player-stats-columns) * 2.125rem);
   }
   :root .player-page .player-stats-wide :is(th, td):not(.player-champ) {
-    width: 2.75rem;
+    width: 2.125rem;
+    padding-inline: 0.125rem !important;
   }
   :root .player-page .player-stats-wide :is(th, td).player-champ {
     position: sticky;
@@ -1334,6 +1335,9 @@ body:has(.player-page) #metric-tooltip[hidden] {
     z-index: 1;
     background: #fff;
     border-inline-end: 1px solid var(--bb-line);
+  }
+  :root .player-page .player-stats-wide small a {
+    display: inline;
   }
   :root .player-page .player-stats-wide thead th.player-champ {
     background: var(--bb-blue-soft);

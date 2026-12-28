@@ -59,11 +59,11 @@ for (const width of [390, 940, 1366])
     const table = page.getByRole("table", {
       name: "Estatísticas por campeonato",
     });
-    for (const label of ["MIN", "REB", "AST", "ER", "BR", "TO", "EF"])
+    for (const label of ["MIN", "REB", "AST", "AP", "3P%", "LL%", "EF"])
       await expect(
         table.locator("thead").getByText(label, { exact: true }),
       ).toHaveCount(1);
-    if (width > 390)
+    if (width === 1366)
       expect(
         await page
           .locator(".player-scroll")

@@ -10,6 +10,7 @@ import { hasBoxscore, metricLabel, type ProfileMetric } from "./public-model";
 import { api } from "../competition/api";
 import { publicResultSchema } from "../publication/pdf-contract";
 import { publicDetailLink } from "../public-ui/navigation";
+import { formatStatistic } from "../ui-system/metric-layout";
 import { STATISTICS_METRICS } from "../statistics/metrics";
 import { useNameTooltip } from "../statistics/reference/tooltip";
 import {
@@ -165,7 +166,13 @@ export const detailMetrics = (games: ConfirmedPlayerGame[]) =>
     "threeMade",
     "freeMade",
     ...(hasBoxscore(games)
-      ? (["rebounds", "assists", "steals", "blocks"] as const)
+      ? ([
+          "fieldGoalPercentage",
+          "rebounds",
+          "assists",
+          "steals",
+          "blocks",
+        ] as const)
       : []),
     "foulsCommitted",
   ] as const;
@@ -173,6 +180,12 @@ function gameMetric(
   game: ConfirmedPlayerGame,
   metric: ReturnType<typeof detailMetrics>[number],
 ) {
+  if (metric === "fieldGoalPercentage") {
+    const shots = game.fact.played && game.fact.advanced?.statistics.fieldGoals;
+    return shots && shots.attempted
+      ? formatStatistic((100 * shots.made) / shots.attempted, true)
+      : "—";
+  }
   return (
     (metric === "foulsCommitted"
       ? game.fact.played
