@@ -1789,3 +1789,19 @@
     height: auto;
   }
 }
+/* The full box score only fits without scrolling on a wide screen. */
+@media (max-width: 1150px) {
+  .public-site.scoresheet-public .scroll-hint {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0 0 0.5rem;
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+}
+@media print {
+  .public-site.scoresheet-public .scroll-hint {
+    display: none;
+  }
+}

@@ -20,11 +20,14 @@ import {
   type PreparePdfSource,
   type SavePdfReview,
 } from "./source-contract";
+import { pdfSetupContextSchema } from "./setup-contract";
 import {
-  pdfSetupContextSchema,
-  setupPdfReviewSchema,
-  type SetupPdfReview,
-} from "./setup-contract";
+  confirmPdfSchema,
+  type ConfirmPdf,
+} from "../publication/pdf-confirmation";
+import { publicationPdfResultSchema } from "../publication/data-contract";
+import { publicationMessages } from "../publication/provider";
+import { rejections as rosterMessages } from "../people/provider";
 type Functions = Database["public"]["Functions"];
 type PdfRpc =
   | "get_pdf_source"
@@ -34,7 +37,7 @@ type PdfRpc =
   | "finish_pdf_source"
   | "save_pdf_review"
   | "get_pdf_setup"
-  | "setup_pdf_review";
+  | "confirm_pdf_game";
 const conflicts = {
   source_upload_incomplete:
     "O arquivo ainda não foi recebido por completo. Reenvie o mesmo PDF para concluir.",
@@ -55,6 +58,15 @@ const rejections: Record<string, string> = {
   review_reason_required:
     "Este PDF já foi publicado. Informe o motivo da revisão antes de criar.",
 };
+/** Confirming also publishes, so a refusal may come from any step. */
+const refusal = (code: string): string | undefined =>
+  Object.hasOwn(conflicts, code)
+    ? conflicts[code as keyof typeof conflicts]
+    : Object.hasOwn(publicationMessages, code)
+      ? publicationMessages[code as keyof typeof publicationMessages]
+      : Object.hasOwn(rosterMessages, code)
+        ? rosterMessages[code as keyof typeof rosterMessages]
+        : undefined;
 export class SupabasePdfSources {
   constructor(
     private readonly config: { url: string; key: string },
@@ -153,17 +165,23 @@ export class SupabasePdfSources {
       token,
     );
   }
-  async applySetup(token: string, input: SetupPdfReview) {
-    const parsed = setupPdfReviewSchema.safeParse(input);
+  /** Creates what is missing, saves the review and publishes, all or nothing. */
+  async confirm(token: string, input: ConfirmPdf) {
+    const parsed = confirmPdfSchema.safeParse(input);
     if (!parsed.success) throw badInput();
-    const { review } = parsed.data,
+    const { publication: p } = parsed.data,
       r = await this.read(
-        saveResultSchema,
-        "setup_pdf_review",
+        publicationPdfResultSchema,
+        "confirm_pdf_game",
         { p_command: parsed.data },
         token,
       );
-    if (r.id !== review.sourceId || r.version !== review.expectedVersion + 1)
+    if (
+      r.requestId !== p.requestId ||
+      r.gameId !== p.gameId ||
+      r.version !== p.basePublicationVersion + 1 ||
+      r.reviewVersion !== p.source.reviewVersion
+    )
       throw unavailable();
     return r;
   }
@@ -206,14 +224,11 @@ export class SupabasePdfSources {
         .object({ message: z.string() })
         .safeParse(await providerJson(response));
       const code = body.success ? body.data.message : "";
-      if (response.status === 409 && Object.hasOwn(conflicts, code))
-        throw new HttpError(
-          409,
-          code,
-          conflicts[code as keyof typeof conflicts],
-        );
-      if (response.status === 400 && Object.hasOwn(rejections, code))
-        throw new HttpError(400, code, rejections[code]);
+      const message =
+        response.status === 400 && Object.hasOwn(rejections, code)
+          ? rejections[code]
+          : refusal(code);
+      if (message) throw new HttpError(response.status, code, message);
       if (response.status === 400) throw badInput();
       throw new HttpError(409, "version_conflict", conflicts.version_conflict);
     }

@@ -69,9 +69,9 @@ for (const width of [390, 940, 1366])
           .locator(".player-scroll")
           .evaluate((e) => e.scrollWidth <= e.clientWidth + 1),
       ).toBe(true);
-    await expect(page.locator(".player-scroll-hint")).toHaveCount(
-      width === 390 ? 1 : 0,
-    );
+    await expect(page.locator(".player-scroll-hint")).toBeVisible({
+      visible: width < 1366,
+    });
     await shot("estatisticas");
     await check();
     await page.getByRole("button", { name: "Filtrar e ajustar" }).click();

@@ -202,10 +202,11 @@ export const publicPdfGameSchema = z
         new Set(rows.map((p) => p.jersey)).size !== rows.length ||
         rows.reduce((n, p) => n + p.points, 0) !== t.points ||
         !s.captain ||
-        !s.coach ||
         s.captain.id !== rows.find((p) => p.captain)?.person.id ||
+        // A PDF may leave the coach blank; the page then shows "—".
+        (!s.coach && (s.captainIsCoach || s.assistant !== null)) ||
         (s.captainIsCoach &&
-          (s.coach.id !== s.captain.id || s.assistant !== null))
+          (s.coach?.id !== s.captain.id || s.assistant !== null))
       )
         fail();
       if (

@@ -719,7 +719,7 @@ export function PlayerPublicPage() {
                         Limpar filtros
                       </button>
                     )}
-                    {compact && columns.length > 5 && (
+                    {columns.length > 5 && (
                       <p className="player-scroll-hint">
                         Deslize a tabela para ver todas as estatísticas{" "}
                         <span aria-hidden="true">↔</span>

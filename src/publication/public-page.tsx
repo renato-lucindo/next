@@ -55,9 +55,11 @@ const percentage = (made: number, attempted: number | null) =>
 function AthleteCells({
   player: p,
   disputeId,
+  preview,
 }: {
   player: Pick<GamePlayer, "jersey" | "person" | "starter" | "captain">;
   disputeId: string;
+  preview: boolean;
 }) {
   return (
     <>
@@ -72,7 +74,11 @@ function AthleteCells({
                 p.person.name,
                 p.person.nickname,
               )}
-              href={publicDetailLink(`/atleta.html#${p.person.id}`, disputeId)}
+              href={
+                preview
+                  ? undefined
+                  : publicDetailLink(`/atleta.html#${p.person.id}`, disputeId)
+              }
             >
               {publicPlayerName(p.person.name, p.person.nickname)}
             </a>
@@ -101,10 +107,12 @@ function BoxscoreTable({
   result: r,
   side,
   columns,
+  preview,
 }: {
   result: PublicResult;
   side: Side;
   columns: BoxscoreColumn[];
+  preview: boolean;
 }) {
   if (!isBoxscoreGame(r)) return null;
   const rows = gameRows(r, side, "all"),
@@ -160,7 +168,11 @@ function BoxscoreTable({
               data-played={String(p.played)}
               className={p.starter ? "starter" : undefined}
             >
-              <AthleteCells player={p} disputeId={r.disputeId} />
+              <AthleteCells
+                player={p}
+                disputeId={r.disputeId}
+                preview={preview}
+              />
               {columns.map((c) => {
                 const value = player && c.value(player),
                   best = Math.max(0, ...played.map((q) => c.value(q) ?? 0)),
@@ -227,7 +239,14 @@ function BoxscoreTable({
   );
 }
 
-export function PublicGameView({ result: r }: { result: PublicResult }) {
+export function PublicGameView({
+  result: r,
+  preview = false,
+}: {
+  result: PublicResult;
+  /** Not published yet: same page, without links to pages that may not exist. */
+  preview?: boolean;
+}) {
   const [period, setPeriod] = useState<Period>("all");
   const [selected, setSelected] = useState<GamePlayer | null>(null);
   const dialog = useRef<HTMLDialogElement>(null),
@@ -463,10 +482,14 @@ export function PublicGameView({ result: r }: { result: PublicResult }) {
               <div className="team-heading">
                 <h2>
                   <a
-                    href={publicDetailLink(
-                      `/equipe.html#${r.game[side].team.id}?disputeId=${r.disputeId}&registrationId=${r.game[side].registrationId}`,
-                      r.disputeId,
-                    )}
+                    href={
+                      preview
+                        ? undefined
+                        : publicDetailLink(
+                            `/equipe.html#${r.game[side].team.id}?disputeId=${r.disputeId}&registrationId=${r.game[side].registrationId}`,
+                            r.disputeId,
+                          )
+                    }
                   >
                     {r.game[side].name}
                   </a>
@@ -485,7 +508,12 @@ export function PublicGameView({ result: r }: { result: PublicResult }) {
                 tabIndex={0}
               >
                 {boxscore ? (
-                  <BoxscoreTable result={r} side={side} columns={boxscore} />
+                  <BoxscoreTable
+                    result={r}
+                    side={side}
+                    columns={boxscore}
+                    preview={preview}
+                  />
                 ) : (
                   <table
                     className="roster-table"
@@ -546,7 +574,11 @@ export function PublicGameView({ result: r }: { result: PublicResult }) {
                             data-played={String(p.played)}
                             className={p.starter ? "starter" : undefined}
                           >
-                            <AthleteCells player={p} disputeId={r.disputeId} />
+                            <AthleteCells
+                              player={p}
+                              disputeId={r.disputeId}
+                              preview={preview}
+                            />
                             {scoringKeys.map((key) => (
                               <td
                                 key={key}

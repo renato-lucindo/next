@@ -1352,3 +1352,9 @@ body:has(.player-page) #metric-tooltip[hidden] {
   color: var(--bb-muted);
   font-size: 0.75rem;
 }
+/* The default columns fit without scrolling from here up. */
+@media (min-width: 1080px) {
+  .player-page .player-scroll-hint {
+    display: none;
+  }
+}
