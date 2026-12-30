@@ -24,7 +24,7 @@ import { AdminToast } from "../ui-system/admin-toast";
 import { RegulationProjection } from "./projection";
 import { AchievementPanel } from "../achievements/panel";
 import { StandingsPublicationPanel } from "./publication-panel";
-import { TiePanel } from "./tie-panel";
+import { TiePanel, tiedGroups } from "./tie-panel";
 import {
   draftDocumentSchema,
   definitionKey,
@@ -559,14 +559,7 @@ export function RegulationWorkspace({
     }
   }
   const tieProjection = proposal?.after ?? (!dirty ? view?.preview : null);
-  const hasTiePanel = tieProjection?.groupPhases.some((p) =>
-    p.groups.some(
-      (g) =>
-        g.standings.unresolvedTies.length ||
-        (g.appliedTieDecisionIds?.length ?? 0) ||
-        (g.staleTieDecisionIds?.length ?? 0),
-    ),
-  );
+  const hasTiePanel = !!tieProjection && tiedGroups(tieProjection).length > 0;
   if (showAchievements)
     return (
       <AchievementPanel

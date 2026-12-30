@@ -148,6 +148,8 @@ export function completionPlacementSource(
   definition: RegulationDefinition | null,
 ): PlacementSource | null {
   if (!definition) return null;
+  // Formats made of phases say which one gives the title.
+  if (definition.title) return definition.title;
   const { series, groupPhases } = definition;
   if (!series.length) {
     const [phase] = groupPhases;

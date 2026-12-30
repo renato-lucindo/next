@@ -7,7 +7,6 @@ import {
   type GameListItem,
   type SaveGame,
 } from "../games/contract";
-import type { CompetitionSetup } from "./format";
 import {
   competitionSetupViewSchema,
   type CompetitionSetupView,
@@ -17,7 +16,6 @@ import "./regular-schedule.css";
 
 type Row = { command: SaveGame; groupIndex: number; saved: boolean };
 type Props = {
-  setup: CompetitionSetup;
   view: CompetitionSetupView;
   dirty: boolean;
   disabled: boolean;
@@ -27,10 +25,8 @@ type Props = {
   onSaved: () => Promise<void>;
 };
 export function RegularScheduleEditor(props: Props) {
-  const { view, setup } = props;
-  const [enabled, setEnabled] = useState(false),
-    [count, setCount] = useState(String(view.registrations.length)),
-    [rows, setRows] = useState<Row[]>([]),
+  const { view } = props;
+  const [rows, setRows] = useState<Row[]>([]),
     [sourceKey, setSourceKey] = useState(""),
     [page, setPage] = useState(0),
     [busy, setBusy] = useState(false),
@@ -43,14 +39,19 @@ export function RegularScheduleEditor(props: Props) {
     alert = useRef<HTMLParagraphElement>(null),
     pending = useRef<SaveGame | null>(null),
     names = new Map(view.registrations.map((r) => [r.id, r.name])),
-    key = JSON.stringify([
-      setup.mode,
-      setup.groupCount,
-      setup.turns,
-      setup.memberships,
-      view.registrations.map((r) => r.id),
-      count,
-    ]),
+    groups = view.definition.groupPhases.flatMap((p, phase) =>
+      p.groups.map((g) => ({
+        phase,
+        name: g.name,
+        registrationIds: g.registrationIds,
+        turns: p.rules.turns ?? 1,
+        gameIds: g.gameIds,
+      })),
+    ),
+    ready = groups.some((g) => g.registrationIds.length > 1),
+    key = JSON.stringify(
+      groups.map((g) => [g.phase, g.registrationIds, g.turns]),
+    ),
     stale = !!rows.length && key !== sourceKey,
     unsaved = rows.some((r) => !r.saved),
     savedCount = rows.filter((r) => r.saved).length,
@@ -126,9 +127,7 @@ export function RegularScheduleEditor(props: Props) {
       const games = await loadGames();
       if (!alive.current) return;
       const pairings = generateRegularSchedule({
-        setup,
-        registrationIds: view.registrations.map((r) => r.id),
-        teamCount: count.trim() ? Number(count) : NaN,
+        groups,
         games,
       });
       setRows(
@@ -241,157 +240,121 @@ export function RegularScheduleEditor(props: Props) {
   }
   return (
     <div className="regular-schedule">
-      <label className="regular-schedule-toggle">
-        <input
-          type="checkbox"
-          checked={enabled}
-          disabled={locked}
-          onChange={(e) => {
-            if (!e.target.checked && !mayLeave()) return;
-            setEnabled(e.target.checked);
-            if (!e.target.checked) {
-              setRows([]);
-              setError("");
-              setStatus("");
-            }
-          }}
-        />
-        Gerar confrontos da fase regular automaticamente
-      </label>
-      {enabled && (
-        <>
-          <div className="regular-schedule-controls">
-            <label className="setup-field">
-              Quantidade de equipes
-              <input
-                type="number"
-                name="scheduleTeamCount"
-                autoComplete="off"
-                value={count}
-                disabled={locked}
-                onChange={(e) => {
-                  setCount(e.target.value);
-                  setError("");
-                }}
-              />
-            </label>
-            <button
-              type="button"
-              disabled={locked}
-              onClick={() => void generate()}
-            >
-              {loading ? "Gerando confrontos…" : "Gerar confrontos"}
-            </button>
-          </div>
-          {error && (
-            <p role="alert" ref={alert} tabIndex={-1} className="setup-error">
-              {error}
+      <div className="regular-schedule-controls">
+        <button
+          type="button"
+          disabled={locked || props.dirty || !ready}
+          onClick={() => void generate()}
+        >
+          {loading ? "Gerando confrontos…" : "Gerar confrontos"}
+        </button>
+        <span className="setup-hint">
+          {props.dirty
+            ? "Salve o formato para gerar os confrontos."
+            : ready
+              ? "Cria os jogos que faltam nos grupos com equipes definidas. Confira antes de salvar."
+              : "Nenhum grupo tem equipes definidas ainda."}
+        </span>
+      </div>
+      {error && (
+        <p role="alert" ref={alert} tabIndex={-1} className="setup-error">
+          {error}
+        </p>
+      )}
+      {rows.length > 0 && (
+        <section aria-label="Confrontos gerados">
+          {stale && (
+            <p className="setup-hint">
+              O formato mudou. Gere novamente para atualizar os confrontos.
             </p>
           )}
-          {rows.length > 0 && (
-            <section aria-label="Confrontos gerados">
-              {stale && (
-                <p className="setup-hint">
-                  O formato mudou. Gere novamente para atualizar os confrontos.
-                </p>
-              )}
-              <div
-                className="regular-schedule-list"
-                role="region"
-                aria-label="Tabela de confrontos"
-                tabIndex={0}
+          <div
+            className="regular-schedule-list"
+            role="region"
+            aria-label="Tabela de confrontos"
+            tabIndex={0}
+          >
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Rodada</th>
+                  <th scope="col">Mandante</th>
+                  <th scope="col">Visitante</th>
+                  <th scope="col">Situação</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.slice(page * 20, page * 20 + 20).map((row) => (
+                  <tr key={row.command.game.id}>
+                    <td>
+                      {row.command.game.round}
+                      {groups.length > 1 && (
+                        <span>{groups[row.groupIndex]?.name}</span>
+                      )}
+                    </td>
+                    <td>{names.get(row.command.game.homeRegistrationId)}</td>
+                    <td>{names.get(row.command.game.awayRegistrationId)}</td>
+                    <td>{row.saved ? "Salvo" : "Não salvo"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {rows.length > 20 && (
+            <nav
+              className="regular-schedule-pages"
+              aria-label="Páginas dos confrontos"
+            >
+              <button
+                type="button"
+                disabled={page === 0}
+                onClick={() => setPage(page - 1)}
               >
-                <table>
-                  <thead>
-                    <tr>
-                      <th scope="col">Rodada</th>
-                      <th scope="col">Mandante</th>
-                      <th scope="col">Visitante</th>
-                      <th scope="col">Situação</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.slice(page * 20, page * 20 + 20).map((row) => (
-                      <tr key={row.command.game.id}>
-                        <td>
-                          {row.command.game.round}
-                          {setup.groupCount > 1 && (
-                            <span>
-                              {setup.groupNames[row.groupIndex] ??
-                                `Grupo ${row.groupIndex + 1}`}
-                            </span>
-                          )}
-                        </td>
-                        <td>
-                          {names.get(row.command.game.homeRegistrationId)}
-                        </td>
-                        <td>
-                          {names.get(row.command.game.awayRegistrationId)}
-                        </td>
-                        <td>{row.saved ? "Salvo" : "Não salvo"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              {rows.length > 20 && (
-                <nav
-                  className="regular-schedule-pages"
-                  aria-label="Páginas dos confrontos"
-                >
-                  <button
-                    type="button"
-                    disabled={page === 0}
-                    onClick={() => setPage(page - 1)}
-                  >
-                    Anteriores
-                  </button>
-                  <span>
-                    {page + 1} de {Math.ceil(rows.length / 20)}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={(page + 1) * 20 >= rows.length}
-                    onClick={() => setPage(page + 1)}
-                  >
-                    Próximos
-                  </button>
-                </nav>
-              )}
-              {props.dirty && (
-                <p className="setup-hint">
-                  Salve o formato para cadastrar os confrontos.
-                </p>
-              )}
-              <div className="regular-schedule-footer">
-                <p role="status">
-                  {busy
-                    ? "Salvando confrontos…"
-                    : status ||
-                      `${savedCount} de ${rows.length} confrontos salvos`}
-                </p>
-                {unsaved && (
-                  <button
-                    type="button"
-                    className="primary"
-                    disabled={
-                      busy ||
-                      props.disabled ||
-                      (!uncertain && (props.dirty || stale))
-                    }
-                    onClick={() => void save()}
-                  >
-                    {uncertain
-                      ? "Repetir envio dos confrontos"
-                      : "Salvar confrontos"}
-                  </button>
-                )}
-              </div>
-            </section>
+                Anteriores
+              </button>
+              <span>
+                {page + 1} de {Math.ceil(rows.length / 20)}
+              </span>
+              <button
+                type="button"
+                disabled={(page + 1) * 20 >= rows.length}
+                onClick={() => setPage(page + 1)}
+              >
+                Próximos
+              </button>
+            </nav>
           )}
-          {!rows.length && status && <p role="status">{status}</p>}
-        </>
+          {props.dirty && (
+            <p className="setup-hint">
+              Salve o formato para cadastrar os confrontos.
+            </p>
+          )}
+          <div className="regular-schedule-footer">
+            <p role="status">
+              {busy
+                ? "Salvando confrontos…"
+                : status || `${savedCount} de ${rows.length} confrontos salvos`}
+            </p>
+            {unsaved && (
+              <button
+                type="button"
+                className="primary"
+                disabled={
+                  busy ||
+                  props.disabled ||
+                  (!uncertain && (props.dirty || stale))
+                }
+                onClick={() => void save()}
+              >
+                {uncertain
+                  ? "Repetir envio dos confrontos"
+                  : "Salvar confrontos"}
+              </button>
+            )}
+          </div>
+        </section>
       )}
+      {!rows.length && status && <p role="status">{status}</p>}
     </div>
   );
 }

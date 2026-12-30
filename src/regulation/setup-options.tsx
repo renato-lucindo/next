@@ -4,6 +4,8 @@ import type { CompetitionSetup } from "./format";
 import type { CompetitionSetupView } from "./setup-contract";
 import type { RegulationDefinition } from "./persistence-contract";
 import { SetupPicker } from "./setup-picker";
+import type { PhasePlan } from "./phases";
+import { assignmentTargets } from "./assignment-targets";
 import { criteriaLabels } from "./definition-editor";
 import {
   createFibaRules,
@@ -25,6 +27,7 @@ type Props = {
   document: CompetitionSetup;
   view: CompetitionSetupView;
   definition: RegulationDefinition;
+  plan: PhasePlan;
   change: (f: (d: CompetitionSetup) => void) => void;
   disabled: boolean;
 };
@@ -32,19 +35,15 @@ export function SetupOptions({
   document: d,
   view,
   definition,
+  plan,
   change,
   disabled,
 }: Props) {
-  const [teamQuery, setTeamQuery] = useState(""),
-    [gameQuery, setGameQuery] = useState(""),
-    [teamOffset, setTeamOffset] = useState(0),
+  const [gameQuery, setGameQuery] = useState(""),
     [gameOffset, setGameOffset] = useState(0),
     names = new Map(view.registrations.map((r) => [r.id, r.name])),
     fold = (v: string) =>
       v.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("pt-BR"),
-    teams = view.registrations.filter((r) =>
-      fold(r.name).includes(fold(teamQuery)),
-    ),
     games = view.games.filter((g) =>
       fold(
         `${g.number ?? ""} ${names.get(g.homeRegistrationId)} ${names.get(g.awayRegistrationId)}`,
@@ -61,119 +60,16 @@ export function SetupOptions({
         { phaseId: view.disputeId, name: "Regras", rules: d.rules, groups: [] },
       ],
     }),
-    targets = [
-      ...definition.groupPhases.flatMap((p) =>
-        p.groups.map((g) => ({ value: `g:${g.id}`, label: g.name })),
-      ),
-      ...definition.series.map((s) => ({ value: `s:${s.id}`, label: s.name })),
-    ];
-  const withoutGroup = view.registrations.filter(
-      (r) => d.memberships[r.id] == null,
-    ).length,
+    targets = assignmentTargets(definition),
+    qualifying = plan.phases.filter((p) => p.outputs.qualified.length),
+    compares = plan.phases.some((p) => p.phase.type === "groups"),
     manual =
-      d.manualOrder.length > 0 ||
+      !!d.phases?.some((p) => p.manualOrder) ||
       Object.values(d.manualEntrants).some((e) => e.home || e.away),
     pendingGames = view.organizationPendingGameIds.length;
   return (
     <div className="setup-options">
-      {d.groupCount > 1 && (
-        <details>
-          <summary>
-            <span>Equipes e grupos</span>{" "}
-            <span
-              className={withoutGroup ? "setup-count pending" : "setup-count"}
-            >
-              {withoutGroup
-                ? `${withoutGroup} sem grupo`
-                : "Todas distribuídas"}
-            </span>
-          </summary>
-          <div className="setup-fields">
-            {Array.from({ length: d.groupCount }, (_, i) => (
-              <label key={i} className="setup-field">
-                Nome do grupo {i + 1}
-                <input
-                  required
-                  maxLength={100}
-                  value={
-                    d.groupNames[i] ??
-                    `Grupo ${i < 26 ? String.fromCharCode(65 + i) : i + 1}`
-                  }
-                  onChange={(e) =>
-                    change((v) => {
-                      v.groupNames = Array.from(
-                        { length: v.groupCount },
-                        (_, n) =>
-                          n === i
-                            ? e.target.value
-                            : (v.groupNames[n] ??
-                              `Grupo ${n < 26 ? String.fromCharCode(65 + n) : n + 1}`),
-                      );
-                    })
-                  }
-                />
-              </label>
-            ))}
-          </div>
-          <label className="setup-field bb-query-field">
-            <span className="bb-query-label">Buscar equipe</span>
-            <SearchInput
-              placeholder="Nome da equipe"
-              type="search"
-              value={teamQuery}
-              onChange={(e) => {
-                setTeamQuery(e.target.value);
-                setTeamOffset(0);
-              }}
-            />
-          </label>
-          <div className="setup-members">
-            {teams.slice(teamOffset, teamOffset + 20).map((r) => (
-              <SetupPicker
-                key={r.id}
-                label={`Grupo de ${r.name}`}
-                value={
-                  d.memberships[r.id] != null ? String(d.memberships[r.id]) : ""
-                }
-                empty="A definir"
-                disabled={disabled}
-                options={Array.from({ length: d.groupCount }, (_, i) => ({
-                  value: String(i),
-                  label:
-                    d.groupNames[i] ??
-                    `Grupo ${i < 26 ? String.fromCharCode(65 + i) : i + 1}`,
-                }))}
-                onChange={(value) =>
-                  change((v) => {
-                    v.memberships[r.id] = value === "" ? null : Number(value);
-                  })
-                }
-              />
-            ))}
-          </div>
-          <div className="setup-inline-actions">
-            {teamOffset > 0 && (
-              <button
-                type="button"
-                className="setup-link"
-                onClick={() => setTeamOffset((i) => Math.max(0, i - 20))}
-              >
-                Equipes anteriores
-              </button>
-            )}
-            {teamOffset + 20 < teams.length && (
-              <button
-                type="button"
-                className="setup-link"
-                onClick={() => setTeamOffset((i) => i + 20)}
-              >
-                Próximas equipes
-              </button>
-            )}
-          </div>
-        </details>
-      )}
-      {d.knockoutSize > 0 && (
+      {(qualifying.length > 0 || definition.series.length > 0) && (
         <details>
           <summary>
             <span>Classificados e cruzamentos manuais</span>{" "}
@@ -181,52 +77,67 @@ export function SetupOptions({
               {manual ? "Manual" : "Automático"}
             </span>
           </summary>
-          <label className="setup-check">
-            <input
-              type="checkbox"
-              checked={d.manualOrder.length > 0}
-              disabled={disabled}
-              onChange={(e) =>
-                change((v) => {
-                  v.manualOrder = e.target.checked
-                    ? Array.from({ length: v.knockoutSize }, () => null)
-                    : [];
-                })
-              }
-            />
-            Escolher classificados manualmente
-          </label>
-          {d.manualOrder.length > 0 && (
-            <div className="setup-members">
-              {Array.from({ length: d.knockoutSize }, (_, i) => (
-                <SetupPicker
-                  key={i}
-                  label={`Classificado ${i + 1}`}
-                  value={d.manualOrder[i] ?? ""}
-                  empty="A definir"
-                  options={teamOptions.filter(
-                    (o) =>
-                      o.value === d.manualOrder[i] ||
-                      !d.manualOrder.includes(o.value),
-                  )}
-                  disabled={disabled}
-                  onChange={(value) =>
-                    change((v) => {
-                      v.manualOrder = Array.from(
-                        { length: v.knockoutSize },
-                        (_, n) =>
-                          n === i ? value || null : (v.manualOrder[n] ?? null),
-                      );
-                    })
-                  }
-                />
-              ))}
-            </div>
-          )}
           <p className="setup-hint">
-            Uma escolha manual permanece até você alterá-la ou voltar ao
-            automático. A tabela dos grupos é preservada.
+            Para definir quem passa antes do fim dos jogos ou em um empate. A
+            escolha permanece até voltar ao automático.
           </p>
+          {qualifying.map((p) => {
+            const count = p.outputs.qualified.length,
+              order = d.phases!.find((v) => v.id === p.phase.id)?.manualOrder,
+              setOrder = (value: string[] | undefined) =>
+                change((v) => {
+                  const phase = v.phases!.find((x) => x.id === p.phase.id)!;
+                  if (value) phase.manualOrder = value;
+                  else delete phase.manualOrder;
+                });
+            return (
+              <div key={p.phase.id}>
+                <label className="setup-check">
+                  <input
+                    type="checkbox"
+                    checked={!!order}
+                    disabled={disabled}
+                    onChange={(e) =>
+                      setOrder(e.target.checked ? [] : undefined)
+                    }
+                  />
+                  Escolher classificados: {p.name}
+                </label>
+                {order && (
+                  <div className="setup-members">
+                    {Array.from(
+                      { length: Math.min(count, order.length + 1) },
+                      (_, i) => (
+                        <SetupPicker
+                          key={i}
+                          label={`Classificado ${i + 1}: ${p.name}`}
+                          value={order[i] ?? ""}
+                          empty="A definir"
+                          options={teamOptions.filter(
+                            (o) =>
+                              o.value === order[i] || !order.includes(o.value),
+                          )}
+                          disabled={disabled}
+                          onChange={(value) =>
+                            setOrder(
+                              value
+                                ? Object.assign([...order], { [i]: value })
+                                : order.filter((_, n) => n !== i),
+                            )
+                          }
+                        />
+                      ),
+                    )}
+                    {order.length < count && (
+                      <p className="setup-hint">
+                        {order.length} de {count} escolhidos.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
           {definition.series.map((s) => (
             <details
               key={s.id}
@@ -416,7 +327,7 @@ export function SetupOptions({
           )}
         </div>
       </details>
-      {d.groupCount > 1 && (
+      {compares && (
         <details>
           <summary>
             <span>Comparação entre grupos</span>
@@ -425,52 +336,6 @@ export function SetupOptions({
             Usada para ordenar classificados e escolher vagas extras. Médias
             consideram apenas jogos válidos para a classificação.
           </p>
-          {d.extras.map((e, i) => (
-            <div key={i} className="setup-fields">
-              <label className="setup-field">
-                Posição comparada na vaga extra {i + 1}
-                <input
-                  type="number"
-                  required
-                  min={1}
-                  max={1000}
-                  value={numberValue(e.position)}
-                  onChange={(event) =>
-                    change((v) => {
-                      v.extras[i].position = event.target.valueAsNumber;
-                    })
-                  }
-                />
-              </label>
-              <label className="setup-field">
-                Quantidade de vagas extras na regra {i + 1}
-                <input
-                  type="number"
-                  required
-                  min={1}
-                  max={1000}
-                  value={numberValue(e.count)}
-                  onChange={(event) =>
-                    change((v) => {
-                      v.extras[i].count = event.target.valueAsNumber;
-                    })
-                  }
-                />
-              </label>
-              <button
-                type="button"
-                className="setup-link"
-                disabled={disabled}
-                onClick={() =>
-                  change((v) => {
-                    v.extras.splice(i, 1);
-                  })
-                }
-              >
-                Retirar regra de vaga extra {i + 1}
-              </button>
-            </div>
-          ))}
           <ol className="setup-criteria">
             {d.comparison.map((c, i) => (
               <li key={c}>
@@ -544,18 +409,6 @@ export function SetupOptions({
               }
             >
               Adicionar critério
-            </button>
-            <button
-              type="button"
-              className="setup-link"
-              disabled={disabled || d.extras.length >= 32}
-              onClick={() =>
-                change((v) => {
-                  v.extras.push({ position: v.directPerGroup + 1, count: 1 });
-                })
-              }
-            >
-              Adicionar outra regra de vaga extra
             </button>
           </div>
         </details>
@@ -702,7 +555,7 @@ export function SetupOptions({
             disabled={disabled}
             onClick={() =>
               change((v) => {
-                v.rules = createFibaRules(v.turns);
+                v.rules = createFibaRules();
                 v.occurrenceRules = createDefaultDefinition().occurrenceRules;
               })
             }

@@ -1,6 +1,15 @@
 # Progresso atual
 
-Atualizado em 28/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
+Atualizado em 30/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
+
+## Formato do campeonato por fases — 30/12/2026
+
+- Pedido: repensar a aba **Formato e classificação** do zero, para ficar claro que é nela que o formato é configurado e permitir todos os formatos mais usados. Protótipo interativo aprovado em 30/12/2026.
+- O campeonato é montado por fases (todos contra todos, grupos, mata-mata ou dupla eliminação), com o desenho ao lado, oito modelos prontos, desfazer e bloqueio do que não fecha ([ADR 028](decisoes/028-formato-por-fases.md)). As equipes das fases seguintes entram sozinhas pelos resultados.
+- Formatos já salvos abrem convertidos e mantêm jogos associados e links. A página pública mostra um quadro por chave.
+- **Gerar confrontos** usa os grupos do formato salvo, inclusive os das fases seguintes. Alterações não salvas continuam na tela ao visitar outra aba.
+- Migration `20261230220000_competition_phases` (só a conferência do documento), aplicada no merge.
+- Regras em `src/regulation/phases.ts`, tela em `phase-editor.tsx` e `phase-canvas.tsx`. Testes em `phases.test.ts`, `phase-edits.test.ts`, `phase-layout.test.ts` e `tests/competition-setup.spec.ts`.
 
 ## Importar box score sem preparação manual — 28/12/2026
 
@@ -45,14 +54,6 @@ Atualizado em 28/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-3
 - Pedido: mostrar os técnicos na busca de **Adicionar atleta** da preparação, para não duplicar o cadastro de quem também joga.
 - A busca passa a trazer todas as pessoas, com **Técnico** ao lado de quem ainda não é atleta. Ao usar um técnico, o mesmo cadastro recebe o papel de atleta e entra no elenco (`src/people/quick-athlete.tsx`). O operador vê o técnico na lista, mas só o administrador pode incluí-lo.
 - Sem mudança de banco nem de regra. Testes em `tests/sheet-preparation.spec.ts`.
-
-## Formato e classificação — 24/12/2026
-
-- Pedido: melhorar também esta aba, na linha das demais telas do admin.
-- Fase classificatória e eliminatórias lado a lado a partir de 640px; as fases aparecem em sequência logo abaixo, e **Salvar** fica preso no topo.
-- **Classificação atual** visível direto na aba, em tabela compacta (`src/regulation/setup-standings.tsx`).
-- Saiu o nível **Opções avançadas**: cada opção é uma linha que já mostra o valor em uso.
-- Sem mudança de banco nem de regra. Testes em `tests/competition-setup.spec.ts`.
 
 ## Jogos, súmula, Campeonatos, celular e PDFs — 24/12/2026
 

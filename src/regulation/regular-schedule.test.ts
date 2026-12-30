@@ -1,15 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { generateRegularSchedule } from "./regular-schedule";
-import { defaultCompetitionSetup } from "./format";
+import {
+  generateRegularSchedule,
+  type ScheduleGroup,
+} from "./regular-schedule";
 
 const ids = Array.from(
   { length: 8 },
   (_, i) => `10000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`,
 );
+const group = (
+  registrationIds: string[],
+  options: Partial<ScheduleGroup> = {},
+): ScheduleGroup => ({
+  phase: 0,
+  registrationIds,
+  turns: 1,
+  gameIds: [],
+  ...options,
+});
 const input = (count = 4, turns: 1 | 2 = 1) => ({
-  setup: { ...defaultCompetitionSetup(), turns },
-  registrationIds: ids.slice(0, count),
-  teamCount: count,
+  groups: [group(ids.slice(0, count), { turns })],
   games: [],
 });
 const pair = (a: string, b: string) => [a, b].sort().join(":");
@@ -45,20 +55,31 @@ describe("confrontos da fase regular", () => {
       });
   });
   it("gera somente dentro dos grupos definidos", () => {
-    const data = input(5);
-    data.setup.groupCount = 2;
-    data.setup.memberships = Object.fromEntries(
-      ids.slice(0, 5).map((id, i) => [id, i < 2 ? 0 : 1]),
-    );
-    const games = generateRegularSchedule(data);
+    const groups = [group(ids.slice(0, 2)), group(ids.slice(2, 5))],
+      games = generateRegularSchedule({ groups, games: [] });
     expect(games).toHaveLength(4);
-    expect(
-      games.every(
-        (g) =>
-          data.setup.memberships[g.homeRegistrationId] ===
-          data.setup.memberships[g.awayRegistrationId],
-      ),
-    ).toBe(true);
+    for (const g of games)
+      expect(groups[g.groupIndex].registrationIds).toEqual(
+        expect.arrayContaining([g.homeRegistrationId, g.awayRegistrationId]),
+      );
+  });
+  it("fase seguinte continua as rodadas e repete adversários da anterior", () => {
+    const played = generateRegularSchedule(input(4)).map((g, i) => ({
+        ...g,
+        id: String(i),
+        stageKind: "round_robin" as const,
+      })),
+      groups = [
+        group(ids.slice(0, 4), { gameIds: played.map((g) => g.id) }),
+        group([ids[0], ids[1]], { phase: 1, turns: 2 }),
+        // Ainda sem equipes definidas.
+        group([], { phase: 1 }),
+      ],
+      games = generateRegularSchedule({ groups, games: played });
+    expect(games.map((g) => [g.groupIndex, g.round])).toEqual([
+      [1, 4],
+      [1, 5],
+    ]);
   });
   it("não repete jogo existente, mesmo com mando invertido, e completa o returno", () => {
     const existing = [
@@ -156,41 +177,21 @@ describe("confrontos da fase regular", () => {
       }),
     ).toEqual(generateRegularSchedule(input(4)));
   });
-  it("recusa quantidade inválida, inscrições repetidas, grupos incompletos e prévia excessiva", () => {
-    for (const teamCount of [NaN, 0, 1, 2.5, 3, 1001])
-      expect(() =>
-        generateRegularSchedule({ ...input(), teamCount }),
-      ).toThrow();
+  it("recusa equipe repetida, grupos sem equipes e prévia excessiva", () => {
     expect(() =>
       generateRegularSchedule({
-        ...input(),
-        registrationIds: [ids[0], ids[0], ids[2], ids[3]],
+        groups: [group([ids[0], ids[0], ids[2]])],
+        games: [],
       }),
-    ).toThrow();
+    ).toThrow("repetida");
+    expect(() =>
+      generateRegularSchedule({ groups: [group([])], games: [] }),
+    ).toThrow("equipes definidas");
     expect(() =>
       generateRegularSchedule({
-        ...input(),
-        setup: { ...input().setup, groupCount: 0 },
+        groups: [group(Array.from({ length: 200 }, (_, i) => String(i)))],
+        games: [],
       }),
-    ).toThrow();
-    expect(() =>
-      generateRegularSchedule({
-        ...input(),
-        setup: { ...input().setup, groupCount: 2 },
-      }),
-    ).toThrow();
-    expect(() =>
-      generateRegularSchedule({
-        ...input(),
-        setup: { ...input().setup, mode: "custom" },
-      }),
-    ).toThrow();
-    expect(() =>
-      generateRegularSchedule({
-        ...input(),
-        teamCount: 200,
-        registrationIds: Array.from({ length: 200 }, (_, i) => String(i)),
-      }),
-    ).toThrow();
+    ).toThrow("10000");
   });
 });

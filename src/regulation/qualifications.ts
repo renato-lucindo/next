@@ -32,6 +32,8 @@ export const qualificationPoolSchema = z
       .max(8)
       .refine((v) => new Set(v).size === v.length),
     manualOrder: z.array(z.uuid().nullable()).max(1000).optional(),
+    /** The teams that did not qualify, best first, instead of the qualified. */
+    rest: z.literal(true).optional(),
   })
   .strict();
 export type QualificationPool = z.infer<typeof qualificationPoolSchema>;
@@ -52,14 +54,57 @@ export type QualificationGroup = {
   standings: { status: string; rows: Row[] };
 };
 
+type Resolution = {
+  status: "pending" | "ready";
+  registrationIds: string[];
+  manual: boolean;
+  needs: "group_results" | "group_tie" | null;
+};
+const unfinished = (groups: QualificationGroup[]) =>
+  !groups.length ||
+  groups.some(
+    (g) =>
+      g.qualificationReady === false ||
+      g.pendingGameIds.length ||
+      g.standings.status === "empty",
+  );
+function comparison(pool: QualificationPool) {
+  const metric = (
+    row: Row,
+    criterion: QualificationPool["comparison"][number],
+  ): [bigint, bigint] | null => {
+    const average = criterion.endsWith("_per_game"),
+      value = criterion.startsWith("league_points")
+        ? row.leaguePoints
+        : criterion.startsWith("difference")
+          ? row.difference
+          : criterion.startsWith("points_for")
+            ? row.pointsFor
+            : row.wins;
+    if (!row.games || value == null || !Number.isSafeInteger(value))
+      return null;
+    return [BigInt(value), BigInt(average ? row.games : 1)];
+  };
+  return (a: Row, b: Row) => {
+    for (const criterion of pool.comparison) {
+      const av = metric(a, criterion),
+        bv = metric(b, criterion);
+      if (!av || !bv) return 0;
+      const delta = av[0] * bv[1] - bv[0] * av[1];
+      if (delta) return delta > 0 ? -1 : 1;
+    }
+    return 0;
+  };
+}
 /** Only sporting ordering is calculated here; UUIDs are never a tie breaker. */
 export function resolveQualifications(
   input: unknown,
   groups: QualificationGroup[],
   registrationIds?: string[],
-) {
-  const pool = qualificationPoolSchema.parse(input),
-    expected =
+): Resolution {
+  const pool = qualificationPoolSchema.parse(input);
+  if (pool.rest) return remainingTeams(pool, groups, registrationIds);
+  const expected =
       pool.size ??
       pool.directPerGroup * groups.length +
         pool.extras.reduce((n, e) => n + e.count, 0),
@@ -89,42 +134,8 @@ export function resolveQualifications(
       needs: null,
     };
   }
-  if (
-    !groups.length ||
-    groups.some(
-      (g) =>
-        g.qualificationReady === false ||
-        g.pendingGameIds.length ||
-        g.standings.status === "empty",
-    )
-  )
-    return pending("group_results");
-  const metric = (
-    row: Row,
-    criterion: QualificationPool["comparison"][number],
-  ): [bigint, bigint] | null => {
-    const average = criterion.endsWith("_per_game"),
-      value = criterion.startsWith("league_points")
-        ? row.leaguePoints
-        : criterion.startsWith("difference")
-          ? row.difference
-          : criterion.startsWith("points_for")
-            ? row.pointsFor
-            : row.wins;
-    if (!row.games || value == null || !Number.isSafeInteger(value))
-      return null;
-    return [BigInt(value), BigInt(average ? row.games : 1)];
-  };
-  const compare = (a: Row, b: Row) => {
-    for (const criterion of pool.comparison) {
-      const av = metric(a, criterion),
-        bv = metric(b, criterion);
-      if (!av || !bv) return 0;
-      const delta = av[0] * bv[1] - bv[0] * av[1];
-      if (delta) return delta > 0 ? -1 : 1;
-    }
-    return 0;
-  };
+  if (unfinished(groups)) return pending("group_results");
+  const compare = comparison(pool);
   const result: Row[] = [];
   const addPosition = (position: number, count: number) => {
     const candidates = groups.flatMap((g) =>
@@ -154,6 +165,40 @@ export function resolveQualifications(
     status: "ready" as const,
     registrationIds: ids,
     manual: false,
+    needs: null,
+  };
+}
+/** By place in the group, then compared as the ones that qualified. */
+function remainingTeams(
+  input: QualificationPool,
+  groups: QualificationGroup[],
+  registrationIds?: string[],
+): Resolution {
+  const pool = { ...input };
+  delete pool.rest;
+  const qualified = resolveQualifications(pool, groups, registrationIds),
+    pending = (needs: "group_results" | "group_tie") => ({
+      status: "pending" as const,
+      registrationIds: [],
+      manual: qualified.manual,
+      needs,
+    });
+  if (qualified.status === "pending") return qualified;
+  if (unfinished(groups)) return pending("group_results");
+  const compare = comparison(pool),
+    order = (a: Row, b: Row) => a.position! - b.position! || compare(a, b),
+    rows = groups
+      .flatMap((g) => g.standings.rows)
+      .filter((r) => !qualified.registrationIds.includes(r.registrationId));
+  if (rows.some((r) => r.position === null || r.tied || !r.games))
+    return pending("group_tie");
+  rows.sort(order);
+  if (rows.some((r, i) => i > 0 && order(rows[i - 1], r) === 0))
+    return pending("group_tie");
+  return {
+    status: "ready",
+    registrationIds: rows.map((r) => r.registrationId),
+    manual: qualified.manual,
     needs: null,
   };
 }

@@ -1,11 +1,17 @@
-import type { CompetitionSetup } from "./format";
-
 type Opponents = {
   homeRegistrationId: string;
   awayRegistrationId: string;
   stageKind?: "round_robin" | "knockout";
 };
-type ExistingGame = Opponents & { round?: number | null };
+type ExistingGame = Opponents & { id?: string; round?: number | null };
+export type ScheduleGroup = {
+  /** Order of the phase: teams may meet again in a later one. */
+  phase: number;
+  registrationIds: string[];
+  turns: 1 | 2;
+  /** Games already placed in this group. */
+  gameIds: string[];
+};
 export type RegularPairing = Opponents & { round: number; groupIndex: number };
 
 /**
@@ -16,44 +22,24 @@ export type RegularPairing = Opponents & { round: number; groupIndex: number };
  * both teams (or a later one, if the turn has no free round left).
  */
 export function generateRegularSchedule({
-  setup,
-  registrationIds,
-  teamCount,
+  groups,
   games,
 }: {
-  setup: CompetitionSetup;
-  registrationIds: string[];
-  teamCount: number;
+  groups: ScheduleGroup[];
   games: ExistingGame[];
 }): RegularPairing[] {
-  if (setup.mode !== "standard" || setup.groupCount < 1)
-    throw Error(
-      "Escolha uma organização com fase regular para gerar os confrontos.",
-    );
-  if (!Number.isInteger(teamCount) || teamCount < 2 || teamCount > 1000)
-    throw Error("Informe uma quantidade de equipes entre 2 e 1000.");
   if (
-    teamCount !== registrationIds.length ||
-    new Set(registrationIds).size !== teamCount
+    groups.some(
+      (g) => new Set(g.registrationIds).size !== g.registrationIds.length,
+    )
   )
-    throw Error(
-      `A quantidade deve corresponder às ${registrationIds.length} equipes inscritas. Confira Equipes e elencos.`,
-    );
-  const groups = Array.from({ length: setup.groupCount }, () => [] as string[]);
-  for (const id of registrationIds) {
-    const index = setup.groupCount === 1 ? 0 : setup.memberships[id];
-    if (index == null || !groups[index])
-      throw Error(
-        "Distribua todas as equipes nos grupos, em Equipes e grupos.",
-      );
-    groups[index].push(id);
-  }
-  if (groups.some((group) => group.length < 2))
-    throw Error("Cada grupo precisa ter pelo menos duas equipes.");
+    throw Error("Há equipe repetida em um grupo. Confira o formato.");
+  if (!groups.some((g) => g.registrationIds.length > 1))
+    throw Error("Nenhum grupo tem equipes definidas ainda.");
   if (
     groups.reduce(
-      (sum, group) =>
-        sum + ((group.length * (group.length - 1)) / 2) * setup.turns,
+      (sum, { registrationIds: { length }, turns }) =>
+        sum + ((length * (length - 1)) / 2) * turns,
       0,
     ) > 10000
   )
@@ -61,7 +47,6 @@ export function generateRegularSchedule({
       "O formato excede o limite de 10000 jogos. Reduza a quantidade ou organize mais grupos.",
     );
   const key = (a: string, b: string) => [a, b].sort().join(":"),
-    existing = new Map<string, Opponents[]>(),
     occupied = new Map<string, Set<number>>();
   const busy = (team: string) => {
     let rounds = occupied.get(team);
@@ -72,16 +57,33 @@ export function generateRegularSchedule({
     !busy(a).has(round) && !busy(b).has(round);
   for (const game of games) {
     if (game.stageKind === "knockout") continue;
-    const id = key(game.homeRegistrationId, game.awayRegistrationId);
-    existing.set(id, [...(existing.get(id) ?? []), game]);
     if (game.round != null) {
       busy(game.homeRegistrationId).add(game.round);
       busy(game.awayRegistrationId).add(game.round);
     }
   }
-  const result: RegularPairing[] = [];
+  const placed = new Map(
+      groups.flatMap((g, i) => g.gameIds.map((id) => [id, i] as const)),
+    ),
+    result: RegularPairing[] = [];
   groups.forEach((group, groupIndex) => {
-    const wheel: (string | null)[] = [...group];
+    if (group.registrationIds.length < 2) return;
+    // Games of other groups do not count here, even between the same teams.
+    const existing = new Map<string, Opponents[]>();
+    let start = 0;
+    for (const game of games) {
+      if (game.stageKind === "knockout") continue;
+      const owner = game.id === undefined ? undefined : placed.get(game.id);
+      if (owner !== undefined && owner !== groupIndex) {
+        // A later phase begins after the rounds of the previous ones.
+        if (groups[owner].phase < group.phase)
+          start = Math.max(start, game.round ?? 0);
+        continue;
+      }
+      const id = key(game.homeRegistrationId, game.awayRegistrationId);
+      existing.set(id, [...(existing.get(id) ?? []), game]);
+    }
+    const wheel: (string | null)[] = [...group.registrationIds];
     if (wheel.length % 2) wheel.push(null);
     const rounds = wheel.length - 1,
       first: RegularPairing[] = [];
@@ -99,7 +101,7 @@ export function generateRegularSchedule({
       }
       wheel.splice(1, 0, wheel.pop()!);
     }
-    for (let turn = 0; turn < setup.turns; turn++) {
+    for (let turn = 0; turn < group.turns; turn++) {
       for (const game of first) {
         const prior =
           existing.get(key(game.homeRegistrationId, game.awayRegistrationId)) ??
@@ -108,9 +110,9 @@ export function generateRegularSchedule({
         const source = turn && prior[0] ? prior[0] : game,
           home = turn ? source.awayRegistrationId : source.homeRegistrationId,
           away = turn ? source.homeRegistrationId : source.awayRegistrationId;
-        let round = game.round + turn * rounds;
+        let round = start + game.round + turn * rounds;
         if (!free(home, away, round)) {
-          round = turn * rounds + 1;
+          round = start + turn * rounds + 1;
           while (!free(home, away, round)) round++;
         }
         busy(home).add(round);

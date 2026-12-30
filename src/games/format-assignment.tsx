@@ -7,6 +7,7 @@ import {
   type SaveCompetitionSetup,
 } from "../regulation/setup-contract";
 import { SetupPicker } from "../regulation/setup-picker";
+import { assignmentTargets } from "../regulation/assignment-targets";
 
 /** Optional organization follows a successful game save; it never rolls that game back. */
 export function GameFormatAssignment(p: {
@@ -130,13 +131,7 @@ export function GameFormatAssignment(p: {
             empty="Automático"
             options={[
               { value: "none", label: "Manter sem associação" },
-              ...view.definition.groupPhases.flatMap((p) =>
-                p.groups.map((g) => ({ value: `g:${g.id}`, label: g.name })),
-              ),
-              ...view.definition.series.map((s) => ({
-                value: `s:${s.id}`,
-                label: s.name,
-              })),
+              ...assignmentTargets(view.definition),
             ]}
             onChange={(v) => {
               setTarget(v);

@@ -41,18 +41,33 @@ export function SetupStandings({
       s.status === "conflict" ||
       s.result?.winnerRegistrationId,
   );
+  const order = definition.groupPhases.map((p) => p.phaseId),
+    phases = [...value.groupPhases].sort(
+      (a, b) => order.indexOf(a.phaseId) - order.indexOf(b.phaseId),
+    );
   return (
     <>
-      {value.groupPhases.map((phase) => {
+      {phases.map((phase) => {
         const config = definition.groupPhases.find(
           (p) => p.phaseId === phase.phaseId,
         );
+        // Groups of a later phase appear once their teams are known.
+        const groups = phase.groups.filter(
+          (g) => g.standings.rows.length || value.groupPhases.length === 1,
+        );
+        if (!groups.length) return null;
         return (
           <div key={phase.phaseId} className="setup-standings-groups">
-            {phase.groups.map((group) => {
-              const name =
-                config?.groups.find((g) => g.id === group.groupId)?.name ||
-                "Grupo";
+            {groups.map((group) => {
+              const own =
+                  config?.groups.find((g) => g.id === group.groupId)?.name ||
+                  "Grupo",
+                name =
+                  value.groupPhases.length > 1 &&
+                  config?.name &&
+                  config.name !== own
+                    ? `${config.name} · ${own}`
+                    : own;
               const { rows, status, tieSteps } = group.standings;
               const awarded = rows.reduce((n, r) => n + r.awardedGames, 0);
               const notes = [

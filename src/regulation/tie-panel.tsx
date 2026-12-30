@@ -75,6 +75,31 @@ function TieOrder({
     </fieldset>
   );
 }
+/** Groups with something to decide or review. */
+export function tiedGroups(value: Props["value"]) {
+  return value.groupPhases
+    .flatMap((p) =>
+      p.groups.map((g) => {
+        const played = new Set(
+          g.standings.rows.filter((r) => r.games).map((r) => r.registrationId),
+        );
+        return {
+          ...g,
+          phaseId: p.phaseId,
+          // Teams that have not played yet are not tied.
+          ties: g.standings.unresolvedTies.filter((ids) =>
+            ids.some((id) => played.has(id)),
+          ),
+        };
+      }),
+    )
+    .filter(
+      (g) =>
+        g.ties.length ||
+        g.appliedTieDecisionIds?.length ||
+        g.staleTieDecisionIds?.length,
+    );
+}
 export function TiePanel({
   value,
   definition,
@@ -84,18 +109,11 @@ export function TiePanel({
 }: Props) {
   const [editing, setEditing] = useState("");
   const buttons = useRef<Record<string, HTMLButtonElement | null>>({});
-  const groups = value.groupPhases.flatMap((p) =>
-    p.groups.map((g) => ({ ...g, phaseId: p.phaseId })),
-  );
-  if (
-    !groups.some(
-      (g) =>
-        g.standings.unresolvedTies.length ||
-        (g.appliedTieDecisionIds?.length ?? 0) ||
-        (g.staleTieDecisionIds?.length ?? 0),
-    )
-  )
-    return null;
+  const order = definition.groupPhases.map((p) => p.phaseId),
+    groups = tiedGroups(value).sort(
+      (a, b) => order.indexOf(a.phaseId) - order.indexOf(b.phaseId),
+    );
+  if (!groups.length) return null;
   return (
     <section className="reg-tie-panel">
       <h4>Desempates administrativos</h4>
@@ -152,7 +170,7 @@ export function TiePanel({
                   </div>
                 );
               })}
-            {g.standings.unresolvedTies.map((ids) => {
+            {g.ties.map((ids) => {
               const key = g.phaseId + g.groupId + ids.join();
               return (
                 <div key={key}>

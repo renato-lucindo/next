@@ -1,3 +1,8 @@
+import {
+  buildCompetitionDefinition,
+  defaultCompetitionSetup,
+} from "../../src/regulation/format";
+import { applyModel, phaseModels } from "../../src/regulation/phase-edits";
 import { regulationFixture, regulationId as id } from "./regulation";
 export function publicRegulationFixture() {
   const r = regulationFixture();
@@ -231,5 +236,33 @@ export function publicQuarterfinalsFixture() {
       }
     s.definition.series.push(node);
   }
+  return s;
+}
+
+/** A format of the editor's models, published before any game. */
+export async function publicPhasesFixture(model: string, count: number) {
+  const s = publicRegulationFixture(),
+    ids = Array.from({ length: count }, (_, i) => id(i + 1));
+  s.registrations = ids.map((registrationId, i) => ({
+    id: registrationId,
+    name: `Equipe ${i + 1}`,
+    team: { id: id(700 + i), name: `Equipe ${i + 1}`, abbreviation: null },
+  }));
+  s.games = [];
+  s.publishedGames = [];
+  s.definition = (
+    await buildCompetitionDefinition(
+      s.disputeId,
+      {
+        ...defaultCompetitionSetup(),
+        phases: applyModel(
+          phaseModels.findIndex((m) => m.name === model),
+          ids,
+        ),
+      },
+      { registrationIds: ids, games: [] },
+    )
+  ).definition;
+  delete s.definition.tieNotes;
   return s;
 }

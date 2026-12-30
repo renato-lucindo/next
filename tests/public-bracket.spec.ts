@@ -3,6 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { publicNavigationFixture } from "./fixtures/public-navigation";
 import {
   publicKnockoutFixture,
+  publicPhasesFixture,
   publicQuarterfinalsFixture,
 } from "./fixtures/public-regulation";
 import { regulationId as id } from "./fixtures/regulation";
@@ -333,4 +334,46 @@ test("long names, seven-game series, zoom and horizontal navigation preserve the
     path: `.preview-artifacts/bracket-long-${info.project.name}.png`,
     fullPage: true,
   });
+});
+
+test("dupla eliminação publica a chave superior e a inferior em quadros separados", async ({
+  page,
+}, info) => {
+  await publicNavigationFixture(page);
+  const source = await publicPhasesFixture("Dupla eliminação", 8);
+  await page.route("**/api/public/standings/**", (r) =>
+    r.fulfill({ json: buildPublicStandings(source) }),
+  );
+  await page.goto(
+    `${origin}/publico.html#${source.disputeId}?secao=classificacao`,
+  );
+  for (const [title, rounds, games] of [
+    ["Chave superior", ["Rodada 1", "Rodada 2", "Final superior", "Final"], 8],
+    [
+      "Chave inferior",
+      ["Rodada 1", "Rodada 2", "Rodada 3", "Final inferior"],
+      6,
+    ],
+  ] as const) {
+    await expect(
+      page.getByRole("heading", { name: title, level: 2, exact: true }),
+    ).toBeVisible();
+    const board = page.getByRole("region", {
+      name: `Confrontos da ${title.toLowerCase()}`,
+    });
+    await expect(board.locator("article")).toHaveCount(games);
+    await expect(board.locator(".knockout-round-heading h3")).toHaveText(
+      rounds,
+    );
+  }
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: `.preview-artifacts/bracket-double-${info.project.name}.png`,
+    fullPage: true,
+  });
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

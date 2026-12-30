@@ -56,7 +56,7 @@ const source = z
     withdrawals: z.array(publicWithdrawal).max(1000),
   })
   .strict();
-type Source = z.infer<typeof source>;
+type Source = Omit<z.infer<typeof source>, "schemaVersion">;
 
 /** Validation adapter only: no private motive is requested or returned. */
 export function publicCompetitiveContext(s: Source) {

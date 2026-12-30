@@ -102,7 +102,13 @@ export const crossingsInputSchema = z
           const group = phases
             .get(ref.phaseId)
             ?.groups.find((g) => g.id === ref.groupId);
-          if (!group || ref.position > group.registrationIds.length) issue();
+          // The teams of a later phase are only known when the previous ends.
+          if (
+            !group ||
+            (group.registrationIds.length > 0 &&
+              ref.position > group.registrationIds.length)
+          )
+            issue();
         } else if (!series.has(ref.seriesId)) issue();
       }
       const slots = new Set(n.games.map((g) => g.slot)),

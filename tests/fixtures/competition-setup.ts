@@ -14,7 +14,7 @@ import {
 import type { CompetitionSetup } from "../../src/regulation/format";
 export async function competitionSetupFixture(
   page: Page,
-  options: { emptyGames?: boolean } = {},
+  options: { emptyGames?: boolean; teams?: number } = {},
 ) {
   const f = await gamesFixture(page),
     raw = JSON.stringify(regulationFixture())
@@ -26,6 +26,18 @@ export async function competitionSetupFixture(
   if (options.emptyGames) {
     context.games = [];
     context.publishedGames = [];
+  }
+  // More teams than the two of the base fixture, for formats with phases.
+  for (let i = f.registrations.size; i < (options.teams ?? 0); i++) {
+    const base = structuredClone(f.registrations.get(tid(5))!),
+      name = `Equipe ${String(i + 1).padStart(2, "0")}`;
+    f.registrations.set(tid(200 + i), {
+      ...base,
+      id: tid(200 + i),
+      name,
+      team: { ...base.team, name },
+    });
+    context.registrationIds.push(tid(200 + i));
   }
   let document: CompetitionSetup | null = null,
     version = 0,
@@ -161,6 +173,10 @@ export async function competitionSetupFixture(
       loseDraftAck = true;
     },
     getDocument: () => document,
+    setDocument: (value: CompetitionSetup) => {
+      document = value;
+      version = 1;
+    },
     loseAck: () => {
       loseAck = true;
     },
