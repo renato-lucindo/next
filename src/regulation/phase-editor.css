@@ -1,0 +1,671 @@
+/* Configuração à esquerda, campeonato desenhado à direita. */
+.competition-setup .phase-editor {
+  --phase-border: #b3c1d4;
+  --phase-warning: #7a4a00;
+  --phase-warning-line: #c47a00;
+  --phase-warning-soft: #fff3dd;
+  /* A barra com Salvar acompanha a página inteira, não só o editor. */
+  display: contents;
+}
+.phase-editor :is(h4, h5, p) {
+  margin: 0;
+}
+.phase-editor .phase-muted {
+  color: var(--bb-muted);
+}
+.competition-setup .phase-editor button {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0.25rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.competition-setup .phase-editor .setup-save {
+  text-align: center;
+}
+.competition-setup .phase-editor button:disabled {
+  cursor: default;
+}
+.phase-bar {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.375rem 0;
+  background: var(--bb-surface);
+}
+.phase-chips,
+.phase-chips > span,
+.phase-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.375rem;
+  min-width: 0;
+}
+.phase-actions {
+  margin-left: auto;
+  flex-wrap: nowrap;
+}
+.phase-arrow {
+  color: #6f7f97;
+}
+.competition-setup .phase-editor .phase-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 16rem;
+  min-height: 2.125rem;
+  padding: 0.125rem 0.625rem;
+  border: 1px solid var(--phase-border);
+  border-radius: 0.3125rem;
+  background: var(--bb-surface);
+  color: #44536b;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.competition-setup .phase-editor button.phase-chip:hover {
+  border-color: var(--bb-blue);
+}
+.competition-setup .phase-editor .phase-chip[aria-pressed="true"] {
+  border-color: var(--bb-blue);
+  background: var(--bb-blue);
+  color: #fff;
+}
+.competition-setup .phase-editor .phase-chip[data-new] {
+  border-style: dashed;
+  border-color: var(--bb-blue);
+  background: var(--bb-blue-soft);
+  color: var(--bb-blue-hover);
+}
+.competition-setup .phase-editor .phase-chip[data-problem] {
+  border-color: var(--phase-warning-line);
+  background: var(--phase-warning-soft);
+  color: var(--phase-warning);
+}
+.competition-setup
+  .phase-editor
+  .phase-chip[data-problem][aria-pressed="true"] {
+  box-shadow: 0 0 0 1px var(--phase-warning-line);
+}
+.phase-editor .phase-chip[data-problem]::after {
+  content: "!" / "";
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-left: 0.5rem;
+  border-radius: 50%;
+  background: #9a5b00;
+  color: #fff;
+  font-size: 0.8125rem;
+  line-height: 1;
+}
+.competition-setup .phase-editor .phase-link {
+  min-height: 2.125rem;
+  padding: 0 0.5rem;
+  color: var(--bb-blue);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.competition-setup .phase-editor .phase-link:hover:not(:disabled) {
+  background: var(--bb-blue-soft);
+}
+.phase-undo svg {
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.phase-editor :is(.phase-undo, .phase-name) svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+.phase-editor .phase-message {
+  padding: 0.375rem 0.75rem;
+  margin-bottom: 0.375rem;
+  border-radius: 0.3125rem;
+  background: var(--bb-blue-soft);
+}
+.phase-editor .phase-message:empty {
+  display: none;
+}
+
+/* Primeira fase */
+.phase-editor fieldset {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+}
+.phase-editor .phase-start {
+  padding: 1.75rem max(1rem, calc((100% - 54rem) / 2)) 2rem;
+  border: 1px solid var(--bb-line);
+  border-radius: 0.3125rem;
+  background: var(--bb-background);
+}
+.phase-start h4 {
+  font-size: var(--bb-font-heading);
+  line-height: 1.25;
+}
+.phase-editor .phase-start > p {
+  margin: 0.25rem 0 1rem;
+  color: var(--bb-muted);
+}
+.phase-start h5 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 0.875rem;
+}
+.phase-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.625rem;
+}
+.competition-setup .phase-editor .phase-cards button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1rem 0.625rem 0.875rem;
+  border: 1px solid var(--phase-border);
+  border-radius: 0.3125rem;
+  background: var(--bb-surface);
+  color: var(--bb-muted);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+.phase-cards b {
+  margin-bottom: 0.25rem;
+  color: var(--bb-text);
+  font-size: 0.9375rem;
+  line-height: 1.25;
+}
+.phase-cards svg {
+  width: 4.25rem;
+  height: 2.625rem;
+  margin-bottom: 0.625rem;
+  color: var(--bb-blue);
+}
+.phase-editor :is(.phase-cards, .phase-types, .phase-models) svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+.phase-models {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.competition-setup .phase-editor .phase-models button {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.625rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--phase-border);
+  border-radius: 0.3125rem;
+  background: var(--bb-surface);
+}
+.phase-models span {
+  display: flex;
+  flex: none;
+  gap: 0.4375rem;
+  width: 6.5rem;
+  color: var(--bb-blue);
+}
+.phase-models svg {
+  width: 1.8125rem;
+  height: 1.125rem;
+}
+.competition-setup
+  .phase-editor
+  :is(.phase-cards, .phase-models, .phase-types)
+  button:hover:not(:disabled) {
+  border-color: var(--bb-blue);
+}
+
+/* Fase selecionada */
+.phase-workspace {
+  display: grid;
+  grid-template-columns: 17.25rem minmax(0, 1fr);
+  border: 1px solid var(--bb-line);
+  border-radius: 0.3125rem;
+  overflow: clip;
+}
+.phase-workspace[data-whole] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.phase-workspace[data-whole] .phase-panel {
+  display: none;
+}
+.phase-editor .phase-panel {
+  padding: 0.75rem;
+  border-right: 1px solid var(--bb-line);
+  background: var(--bb-surface);
+}
+.phase-panel h4 {
+  margin-bottom: 0.5rem;
+  font-size: 0.9375rem;
+}
+.phase-panel .phase-label {
+  display: block;
+  margin: 0.375rem 0 0.25rem;
+  color: var(--bb-muted);
+  font-size: 0.8125rem;
+}
+.phase-name {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 0.625rem;
+}
+.competition-workspace .competition-setup .phase-editor .phase-name input {
+  font-weight: 600;
+}
+.phase-name input::placeholder {
+  color: var(--bb-text);
+  opacity: 1;
+}
+.competition-setup .phase-editor .phase-name button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.125rem;
+  height: 2.125rem;
+  color: #a32a1c;
+}
+.competition-setup .phase-editor .phase-name button:hover:not(:disabled) {
+  background: #fdf0ee;
+}
+.phase-name svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.phase-types {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.375rem;
+  margin-bottom: 0.625rem;
+}
+.competition-setup .phase-editor .phase-types button {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.5rem;
+  padding: 0.125rem 0.125rem 0.125rem 0.4375rem;
+  border: 1px solid var(--phase-border);
+  color: #44536b;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+}
+.phase-types svg {
+  width: 1.375rem;
+  height: 0.9375rem;
+}
+.competition-setup .phase-editor .phase-types button[aria-pressed="true"] {
+  border-color: var(--bb-blue);
+  background: var(--bb-blue-soft);
+  box-shadow: inset 0 0 0 1px var(--bb-blue);
+  color: var(--bb-blue-hover);
+  font-weight: 600;
+}
+.phase-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+}
+.phase-stepper > span:last-child {
+  display: flex;
+  flex: none;
+  border: 1px solid var(--bb-control-line);
+  border-radius: 0.25rem;
+}
+.competition-setup .phase-editor .phase-stepper button {
+  width: 2rem;
+  height: 2rem;
+  color: var(--bb-blue);
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-align: center;
+}
+.phase-stepper output {
+  width: 2.125rem;
+  border: solid var(--bb-line);
+  border-width: 0 1px;
+  font-weight: 700;
+  line-height: 2rem;
+  text-align: center;
+}
+.competition-setup .phase-editor .phase-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8.25rem;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.1875rem 0;
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+.competition-setup .phase-editor .phase-choice[data-stacked] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem;
+  padding-bottom: 0.5rem;
+}
+.phase-choice[data-stacked] > span {
+  color: var(--bb-muted);
+  font-size: 0.8125rem;
+}
+.phase-turns {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--bb-control-line);
+  border-radius: 0.25rem;
+}
+.competition-setup .phase-editor .phase-turns button {
+  flex: 1;
+  height: 2rem;
+  border-radius: 0;
+  text-align: center;
+}
+.competition-setup .phase-editor .phase-turns button[aria-pressed="true"] {
+  background: var(--bb-blue);
+  color: #fff;
+  font-weight: 600;
+}
+.competition-setup .phase-editor .phase-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+.phase-editor .phase-tip {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  color: var(--bb-muted);
+  font-size: 0.8125rem;
+}
+.competition-setup .phase-editor .phase-tip button {
+  flex: none;
+  border: 1px solid var(--phase-border);
+}
+.phase-status {
+  margin-top: 0.625rem;
+  padding: 0.5rem 0.625rem;
+  border-radius: 0.3125rem;
+  background: #e9f6ee;
+  color: #1d5f37;
+}
+.phase-status[data-tone="warning"] {
+  background: var(--phase-warning-soft);
+  color: var(--phase-warning);
+}
+.competition-setup .phase-editor .phase-status button {
+  display: block;
+  width: 100%;
+  min-height: 2.125rem;
+  margin-top: 0.5rem;
+  background: var(--bb-blue);
+  color: #fff;
+  font-weight: 600;
+  text-align: center;
+}
+.competition-setup .phase-editor .phase-status button:hover:not(:disabled) {
+  background: var(--bb-blue-hover);
+}
+
+/* Desenho: posições calculadas em phase-layout.ts */
+.phase-canvas {
+  min-height: 26rem;
+  overflow: auto hidden;
+  background: var(--bb-background) radial-gradient(#d3dce8 1px, transparent 1px)
+    0 0/16px 16px;
+}
+.phase-drawing {
+  position: relative;
+  font-size: 13px;
+}
+.phase-drawing svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  fill: none;
+  pointer-events: none;
+  stroke: #6f84a1;
+  stroke-width: 1.5;
+}
+.phase-drawing .phase-links {
+  stroke: #8396b0;
+}
+.phase-links path:nth-child(odd) {
+  stroke-dasharray: 4 3;
+}
+.phase-block {
+  position: absolute;
+  isolation: isolate;
+  cursor: pointer;
+}
+.phase-block[data-selected]::before {
+  content: "";
+  position: absolute;
+  inset: -11px;
+  z-index: -1;
+  border: 1px solid var(--bb-blue);
+  border-radius: 9px;
+  background: var(--bb-surface);
+}
+.competition-setup .phase-editor .phase-title {
+  position: absolute;
+  top: 0;
+  left: 0;
+  line-height: 19px;
+  white-space: nowrap;
+}
+.phase-title :is(b, span) {
+  display: block;
+}
+.phase-title b {
+  font-size: 14px;
+}
+.phase-title span {
+  color: var(--bb-muted);
+  font-size: 13px;
+}
+.phase-block[data-selected] .phase-title b {
+  color: var(--bb-blue-hover);
+}
+.phase-group,
+.phase-match {
+  position: absolute;
+  overflow: hidden;
+  border: 1px solid #9fb0c7;
+  border-radius: 6px;
+  background: var(--bb-surface);
+}
+.phase-group-empty {
+  top: 46px;
+  width: 200px;
+  padding: 14px 10px;
+}
+.phase-group > * {
+  display: block;
+  width: 100%;
+  height: 27px;
+  overflow: hidden;
+  border-top: 1px solid #edf1f6;
+  line-height: 26px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.competition-setup .phase-editor .phase-group > * {
+  padding: 0 10px;
+}
+.phase-group > strong {
+  border: 0;
+  background: var(--bb-blue-soft);
+  font-weight: 600;
+}
+.phase-group > em {
+  background: #f8fafc;
+  color: var(--bb-muted);
+  font-style: normal;
+}
+.phase-group > em :is(b, i) {
+  color: var(--bb-blue-hover);
+  font-style: normal;
+  font-weight: 700;
+}
+.phase-group > em i {
+  color: #9a5b00;
+}
+.phase-match {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+}
+.phase-match[data-tagged] {
+  grid-template-columns: 32px minmax(0, 1fr);
+}
+.phase-match > em {
+  grid-row: 1/3;
+  display: grid;
+  place-items: center;
+  background: #eef2f8;
+  color: var(--bb-muted);
+  font-style: normal;
+}
+.phase-match > :not(em) {
+  overflow: hidden;
+  line-height: 24px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.competition-setup .phase-editor .phase-match > :not(em) {
+  padding: 0 8px;
+  border-radius: 0;
+}
+.phase-match > :last-child {
+  box-shadow: inset 0 1px #edf1f6;
+}
+.competition-setup .phase-editor button.phase-team {
+  border-radius: 0;
+  color: inherit;
+  opacity: 1;
+}
+.competition-setup .phase-editor .phase-team:not(:disabled) {
+  cursor: grab;
+}
+.competition-setup .phase-editor .phase-team:hover:not(:disabled) {
+  background: var(--bb-blue-soft);
+}
+.competition-setup .phase-editor .phase-team[aria-pressed="true"] {
+  background: var(--bb-blue);
+  color: #fff;
+}
+.phase-direct {
+  position: absolute;
+  height: 26px;
+  padding: 0 8px;
+  overflow: hidden;
+  border: 1px dashed #9fb0c7;
+  border-radius: 6px;
+  background: var(--bb-surface);
+  color: #44536b;
+  line-height: 24px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.phase-head {
+  position: absolute;
+  color: #44536b;
+  line-height: 17px;
+  white-space: nowrap;
+}
+.phase-head b {
+  display: block;
+  color: var(--bb-text);
+  font-weight: 600;
+}
+.phase-head[data-tone="upper"] b {
+  color: var(--bb-blue-hover);
+}
+.phase-head[data-tone="lower"] b {
+  color: #9a5b00;
+}
+.phase-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.5rem;
+  color: var(--bb-muted);
+  font-size: 0.8125rem;
+}
+@media (max-width: 760px) {
+  .phase-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .phase-editor .phase-panel {
+    border-right: 0;
+    border-bottom: 1px solid var(--bb-line);
+  }
+  .phase-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .phase-models {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .phase-canvas {
+    min-height: 20rem;
+  }
+}
+@media (max-width: 520px) {
+  /* No celular, só as ações ficam à vista; as fases rolam com a página. */
+  .phase-bar {
+    display: contents;
+  }
+  .phase-actions {
+    position: sticky;
+    top: 0;
+    z-index: 6;
+    justify-content: flex-end;
+    margin: 0;
+    padding: 0.25rem 0;
+    background: var(--bb-surface);
+  }
+}
+@media (pointer: coarse) {
+  .competition-setup
+    .phase-editor
+    :is(.phase-chip, .phase-link, .phase-types button) {
+    min-height: 2.75rem;
+  }
+  .competition-setup .phase-editor :is(.phase-stepper, .phase-name) button {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .phase-stepper output {
+    line-height: 2.75rem;
+  }
+  .competition-setup .phase-editor .phase-turns button {
+    height: 2.75rem;
+  }
+  .competition-setup .phase-editor .phase-check {
+    min-height: 2.75rem;
+  }
+  .phase-group > * {
+    height: 38px;
+    line-height: 37px;
+  }
+}

@@ -64,6 +64,44 @@ export type BracketCard = {
   total: { homePoints: number | null; awayPoints: number | null } | null;
 };
 
+/** One drawing for each bracket: upper and lower, or gold and silver. */
+export function publicBrackets(value: PublicStandings) {
+  const { knockoutPhases, series } = value.definition;
+  return [...new Set(knockoutPhases.map((p) => p.section ?? ""))]
+    .map((section) => {
+      const phases = new Set(
+          knockoutPhases
+            .filter((p) => (p.section ?? "") === section)
+            .map((p) => p.id),
+        ),
+        prefix = `${section} · `,
+        bracket = publicBracket(
+          section
+            ? {
+                ...value,
+                definition: {
+                  ...value.definition,
+                  series: series.filter((s) => phases.has(s.phaseId)),
+                },
+              }
+            : value,
+        );
+      return {
+        ...bracket,
+        section,
+        // The heading of the drawing already says the bracket.
+        columns: bracket.columns.map((c) => ({
+          ...c,
+          name:
+            section && c.name.startsWith(prefix)
+              ? c.name.slice(prefix.length)
+              : c.name,
+        })),
+      };
+    })
+    .filter((b) => b.columns.length);
+}
+
 /** Presentation only: no advancement, result or opponent is recalculated here. */
 export function publicBracket(value: PublicStandings) {
   const definitions = new Map(value.definition.series.map((s) => [s.id, s]));
@@ -74,11 +112,23 @@ export function publicBracket(value: PublicStandings) {
   );
   const depths = new Map<string, number>();
   const edges: BracketEdge[] = [];
-  for (const id of seriesDependencyOrder(value.definition.series)) {
+  // Teams that come from another bracket have no line in this one.
+  const inside = (ref: Definition["home"]) =>
+    (ref.kind === "series_winner" || ref.kind === "series_loser") &&
+    definitions.has(ref.seriesId)
+      ? ref
+      : ({ kind: "registration", registrationId: "" } as const);
+  for (const id of seriesDependencyOrder(
+    value.definition.series.map((s) => ({
+      id: s.id,
+      home: inside(s.home),
+      away: inside(s.away),
+    })),
+  )) {
     const definition = definitions.get(id)!;
     let depth = phaseOrder.get(definition.phaseId) ?? 0;
-    for (const ref of [definition.home, definition.away]) {
-      if (ref.kind === "series_winner" || ref.kind === "series_loser") {
+    for (const ref of [inside(definition.home), inside(definition.away)]) {
+      if (ref.kind !== "registration") {
         edges.push({ from: ref.seriesId, to: id, kind: ref.kind });
         depth = Math.max(depth, depths.get(ref.seriesId)! + 1);
       }

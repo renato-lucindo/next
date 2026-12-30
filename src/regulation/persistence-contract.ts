@@ -46,7 +46,33 @@ const definitionShape = z
           .strict(),
       )
       .max(64),
-    knockoutPhases: z.array(z.object({ id: uuid, name }).strict()).max(64),
+    knockoutPhases: z
+      .array(
+        z
+          .object({
+            id: uuid,
+            name,
+            /** Phases of the same bracket are drawn together. */
+            section: name.optional(),
+          })
+          .strict(),
+      )
+      .max(64),
+    /** Where the final standings come from, when the format says it. */
+    title: z
+      .discriminatedUnion("kind", [
+        z
+          .object({ kind: z.literal("group"), phaseId: uuid, groupId: uuid })
+          .strict(),
+        z
+          .object({
+            kind: z.literal("series"),
+            finalSeriesId: uuid,
+            bronzeSeriesId: uuid.nullable(),
+          })
+          .strict(),
+      ])
+      .optional(),
     series: z
       .array(organizedInputSchema.shape.series.element.extend({ name }))
       .max(256),

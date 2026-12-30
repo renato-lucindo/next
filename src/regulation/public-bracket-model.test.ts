@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { publicKnockoutFixture } from "../../tests/fixtures/public-regulation";
+import {
+  publicKnockoutFixture,
+  publicPhasesFixture,
+} from "../../tests/fixtures/public-regulation";
 import { buildPublicStandings } from "./public";
-import { publicBracket, standingsSelection } from "./public-bracket-model";
+import {
+  publicBracket,
+  publicBrackets,
+  standingsSelection,
+} from "./public-bracket-model";
 
 const fixture = () => buildPublicStandings(publicKnockoutFixture());
 describe("public standings stages", () => {
@@ -137,5 +144,44 @@ describe("public bracket view model", () => {
       expect(cards.find((c) => c.id === edge.to)!.column).toBeGreaterThan(
         cards.find((c) => c.id === edge.from)!.column,
       );
+  });
+  it("draws a single bracket without a heading", () => {
+    const value = fixture(),
+      [only, ...others] = publicBrackets(value);
+    expect(others).toEqual([]);
+    expect(only).toEqual({ ...publicBracket(value), section: "" });
+  });
+  it("draws the upper and lower brackets apart, with no line between them", async () => {
+    const value = buildPublicStandings(
+        await publicPhasesFixture("Dupla eliminação", 8),
+      ),
+      brackets = publicBrackets(value);
+    expect(
+      brackets.map((b) => [
+        b.section,
+        b.columns.map((c) => `${c.name}: ${c.cards.length}`),
+      ]),
+    ).toEqual([
+      [
+        "Chave superior",
+        ["Rodada 1: 4", "Rodada 2: 2", "Final superior: 1", "Final: 1"],
+      ],
+      [
+        "Chave inferior",
+        ["Rodada 1: 2", "Rodada 2: 2", "Rodada 3: 1", "Final inferior: 1"],
+      ],
+    ]);
+    for (const b of brackets) {
+      const cards = new Map(
+        b.columns.flatMap((c) => c.cards).map((c) => [c.id, c]),
+      );
+      expect(b.edges.every((e) => e.kind === "series_winner")).toBe(true);
+      for (const e of b.edges) {
+        const into = b.edges.filter((v) => v.to === e.to);
+        // A line with one origin is straight.
+        if (into.length === 1)
+          expect(cards.get(e.to)!.row).toBe(cards.get(e.from)!.row);
+      }
+    }
   });
 });

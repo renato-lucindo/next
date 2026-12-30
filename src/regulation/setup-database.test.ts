@@ -3,6 +3,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { platform } from "../../tests/fixtures/database-platform";
 import { defaultCompetitionSetup } from "./format";
+import { newPhase, phasesSchema } from "./phases";
 import { competitionSetupStateSchema } from "./setup-contract";
 import {
   buildLivePublicStandings,
@@ -375,3 +376,127 @@ it("keeps public flexible standings when a private game remains assigned in the 
     );
   }
 }, 20000);
+
+it("saves the format phase by phase and refuses phases out of the contract", async () => {
+  const db = await database();
+  try {
+    const before = competitionSetupStateSchema.parse(
+        await json(db, "public.get_competition_setup($1)", [id(3)]),
+      ),
+      groups = newPhase("f1", "groups", null, {
+        name: "Fase de grupos",
+        teams: [[id(5)], [id(6)]],
+        best: 1,
+        manualOrder: [id(6), id(5)],
+      }),
+      cut = newPhase(
+        "f2",
+        "knockout",
+        { phase: "f1", who: "qualified" },
+        { until: 1, formats: { "4": "best_of_3" } },
+      ),
+      gold = newPhase(
+        "f3",
+        "double",
+        { phase: "f2", who: "winners" },
+        { formats: { bracket: "single", final: "two_leg" } },
+      ),
+      silver = newPhase("f4", "league", { phase: "f2", who: "losers" }),
+      command = (phases: unknown, n: number) => ({
+        commandId: id(9700 + n),
+        disputeId: id(3),
+        expectedVersion: 0,
+        expectedContextFingerprint: before.contextFingerprint,
+        document: { ...defaultCompetitionSetup(), phases },
+      });
+    const refused: unknown[] = [
+      [],
+      null,
+      [cut],
+      [groups, groups],
+      [groups, cut, { ...gold, source: cut.source }],
+      [groups, { ...cut, source: { phase: "f9", who: "qualified" } }],
+      [groups, { ...cut, teams: [[id(5)]] }],
+      [{ ...groups, teams: [[id(5)], [id(5)]] }],
+      [{ ...groups, manualOrder: [id(5), id(5)] }],
+      [{ ...groups, type: "swiss" }],
+      [{ ...groups, turns: 3 }],
+      [{ ...groups, name: "x".repeat(61) }],
+      [{ ...groups, formats: { "3": "single" } }],
+      [{ ...groups, extra: true }],
+    ];
+    for (const [i, phases] of refused.entries()) {
+      expect(phasesSchema.safeParse(phases).success).toBe(false);
+      await rejects(
+        db,
+        "public.save_competition_setup($1)",
+        [command(phases, i)],
+        "PT400",
+      );
+    }
+    const phases = [groups, cut, gold, silver];
+    expect(phasesSchema.safeParse(phases).success).toBe(true);
+    await json(db, "public.save_competition_setup($1)", [command(phases, 50)]);
+    const provider = new SupabaseCompetitionSetups(
+        { url: "https://db.example.test", key: "fixture" },
+        async () =>
+          Response.json(
+            await json(db, "public.get_competition_setup($1)", [id(3)]),
+          ),
+      ),
+      view = await provider.get("fixture", id(3));
+    expect(view.document.phases).toEqual(phases);
+    // Two teams are not enough for these phases: the results stay available.
+    expect(view.warnings.length).toBeGreaterThan(0);
+  } finally {
+    await db.exec(
+      "rollback to savepoint setup_case;release savepoint setup_case",
+    );
+  }
+});
+
+it("publishes the standings of a format made of phases", async () => {
+  const db = await database();
+  try {
+    const before = competitionSetupStateSchema.parse(
+      await json(db, "public.get_competition_setup($1)", [id(3)]),
+    );
+    await json(db, "public.save_competition_setup($1)", [
+      {
+        commandId: id(9600),
+        disputeId: id(3),
+        expectedVersion: 0,
+        expectedContextFingerprint: before.contextFingerprint,
+        document: {
+          ...defaultCompetitionSetup(),
+          // The other game between them has no result yet.
+          assignments: [{ gameId: id(9), kind: "unassigned" }],
+          phases: [
+            newPhase("f1", "league", null, { advance: 2 }),
+            newPhase("f2", "knockout", { phase: "f1", who: "qualified" }),
+          ],
+        },
+      },
+    ]);
+    await json(db, "public.finalize_sheet_game($1)", [
+      await json(db, "pg_temp.pu_command()"),
+    ]);
+    const live = await buildLivePublicStandings(
+      await json(db, "public.get_live_competition_source($1)", [id(3)]),
+    );
+    const [final] = live.projection.series,
+      rows = live.projection.groupPhases[0].groups[0].standings.rows;
+    expect(live.definition.title).toMatchObject({ kind: "series" });
+    // The final is filled by the published results alone.
+    expect(final.home.registrationId).toBe(
+      rows.find((r) => r.position === 1)?.registrationId,
+    );
+    expect(final.away.registrationId).toBe(
+      rows.find((r) => r.position === 2)?.registrationId,
+    );
+  } finally {
+    await db.exec(
+      "rollback to savepoint setup_case;release savepoint setup_case",
+    );
+  }
+});

@@ -8,7 +8,7 @@ import {
 import type { PublicStandings } from "./public-contract";
 import {
   bracketFormats,
-  publicBracket,
+  publicBrackets,
   type BracketCard,
 } from "./public-bracket-model";
 import { useNameTooltip } from "../statistics/reference/tooltip";
@@ -157,8 +157,10 @@ function Match({
   );
 }
 
+type Bracket = ReturnType<typeof publicBrackets>[number];
+
 export function PublicBracket({ value }: { value: PublicStandings }) {
-  const model = useMemo(() => publicBracket(value), [value]);
+  const brackets = useMemo(() => publicBrackets(value), [value]);
   const names = useMemo(
     () => new Map(value.registrations.map((r) => [r.id, r.name])),
     [value],
@@ -167,6 +169,50 @@ export function PublicBracket({ value }: { value: PublicStandings }) {
     () => new Map(value.definition.series.map((s) => [s.id, s.name])),
     [value],
   );
+  if (!brackets.length)
+    return (
+      <p role="status">Ainda não há jogos disponíveis na fase eliminatória.</p>
+    );
+  return (
+    <div className="public-knockout">
+      {!value.games.some(
+        (g) =>
+          g.stageKind === "knockout" ||
+          value.definition.series.some((s) =>
+            s.games.some((slot) => slot.gameId === g.id),
+          ),
+      ) && (
+        <p role="status">
+          Ainda não há jogos disponíveis na fase eliminatória.
+        </p>
+      )}
+      {brackets.map((model, i) => (
+        <BracketBoard
+          key={model.section}
+          model={model}
+          title={brackets.length > 1 ? model.section : ""}
+          suffix={i ? `-${i + 1}` : ""}
+          names={names}
+          seriesNames={seriesNames}
+        />
+      ))}
+    </div>
+  );
+}
+
+function BracketBoard({
+  model,
+  title,
+  suffix,
+  names,
+  seriesNames,
+}: {
+  model: Bracket;
+  title: string;
+  suffix: string;
+  names: ReadonlyMap<string, string>;
+  seriesNames: ReadonlyMap<string, string>;
+}) {
   const board = useRef<HTMLDivElement>(null),
     scroller = useRef<HTMLDivElement>(null);
   const [paths, setPaths] = useState<
@@ -258,28 +304,20 @@ export function PublicBracket({ value }: { value: PublicStandings }) {
         : "smooth",
     });
   };
-  if (!model.columns.length)
-    return (
-      <p role="status">Ainda não há jogos disponíveis na fase eliminatória.</p>
-    );
+  const Heading = title ? "h3" : "h2";
+  const scrollId = `knockout-scroll${suffix}`;
   return (
-    <div className="public-knockout">
-      {!value.games.some(
-        (g) =>
-          g.stageKind === "knockout" ||
-          value.definition.series.some((s) =>
-            s.games.some((slot) => slot.gameId === g.id),
-          ),
-      ) && (
-        <p role="status">
-          Ainda não há jogos disponíveis na fase eliminatória.
-        </p>
-      )}
+    <section className="knockout-section" aria-label={title || undefined}>
       <div className="knockout-controls">
+        {title && (
+          <h2 id={`${scrollId}-title`} className="knockout-title">
+            {title}
+          </h2>
+        )}
         <button
           type="button"
           aria-label="Rolar quadro para a esquerda"
-          aria-controls="knockout-scroll"
+          aria-controls={scrollId}
           disabled={!arrows.previous}
           onClick={() => pan(-1)}
         >
@@ -290,7 +328,7 @@ export function PublicBracket({ value }: { value: PublicStandings }) {
         <button
           type="button"
           aria-label="Rolar quadro para a direita"
-          aria-controls="knockout-scroll"
+          aria-controls={scrollId}
           disabled={!arrows.next}
           onClick={() => pan(1)}
         >
@@ -301,10 +339,10 @@ export function PublicBracket({ value }: { value: PublicStandings }) {
       </div>
       <div
         ref={scroller}
-        id="knockout-scroll"
+        id={scrollId}
         className="knockout-scroll"
         role="region"
-        aria-label="Confrontos da eliminatória"
+        aria-label={`Confrontos da ${title ? title.toLocaleLowerCase("pt-BR") : "eliminatória"}`}
         tabIndex={0}
       >
         <div
@@ -326,11 +364,13 @@ export function PublicBracket({ value }: { value: PublicStandings }) {
               <section
                 key={column.id}
                 className="knockout-round"
-                aria-labelledby={`knockout-round-${column.index}`}
+                aria-labelledby={`${title ? `${scrollId}-title ` : ""}knockout-round-${column.index}${suffix}`}
                 style={{ "--score-columns": columns } as CSSProperties}
               >
                 <div className="knockout-round-heading">
-                  <h2 id={`knockout-round-${column.index}`}>{column.name}</h2>
+                  <Heading id={`knockout-round-${column.index}${suffix}`}>
+                    {column.name}
+                  </Heading>
                   {formats.size === 1 && (
                     <Format format={column.cards[0].format} />
                   )}
@@ -351,6 +391,6 @@ export function PublicBracket({ value }: { value: PublicStandings }) {
           })}
         </div>
       </div>
-    </div>
+    </section>
   );
 }

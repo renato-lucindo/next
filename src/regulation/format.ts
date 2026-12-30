@@ -10,6 +10,15 @@ import { occurrenceRulesSchema } from "./occurrences";
 import { seriesFormatSchema } from "./series";
 import { qualificationCriterionSchema } from "./qualifications";
 import { tieDecisionSchema, tieNoteSchema } from "./tie-decisions";
+import { knockoutPhaseNames, phasesSchema } from "./phases";
+import {
+  buildPhaseDefinition,
+  formatIdentifiers,
+  seriesLengths as lengths,
+  type FormatGame,
+} from "./phase-definition";
+
+export { knockoutPhaseNames };
 
 const index = z.number().int().min(0).max(31),
   size = z.union([
@@ -93,6 +102,11 @@ export const competitionSetupSchema = z
     tieDecisions: z.array(tieDecisionSchema).max(1000).default([]),
     tieNotes: z.array(tieNoteSchema).max(1000).default([]),
     customDefinition: regulationDefinitionSchema.nullable(),
+    /**
+     * The format, phase by phase. When present it replaces the group and
+     * knockout fields above, kept for the formats saved before the phases.
+     */
+    phases: phasesSchema.optional(),
   })
   .strict();
 export type CompetitionSetup = z.infer<typeof competitionSetupSchema>;
@@ -126,43 +140,14 @@ export function defaultCompetitionSetup(): CompetitionSetup {
 }
 type FormatContext = {
   registrationIds: string[];
-  games: (RegulationContext["games"][number] & {
-    stageKind?: "round_robin" | "knockout";
-  })[];
+  games: (RegulationContext["games"][number] & FormatGame)[];
 };
-export const knockoutPhaseNames: Record<number, string> = {
-  2: "Final",
-  4: "Semifinais",
-  8: "Quartas de final",
-  16: "Oitavas de final",
-  32: "16 avos de final",
-  64: "32 avos de final",
-};
-const lengths = {
-  single: 1,
-  two_leg: 2,
-  best_of_3: 3,
-  best_of_5: 5,
-  best_of_7: 7,
-};
-
-/** Stable within each dispute. One SHA-256 namespace, disjoint 16-bit local identifiers. */
-async function identifiers(disputeId: string) {
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(`competition-format-v1:${disputeId}`),
-  );
-  const hash = Array.from(new Uint8Array(digest), (b) =>
-    b.toString(16).padStart(2, "0"),
-  ).join("");
-  return (n: number) =>
-    `${hash.slice(0, 8)}-${hash.slice(8, 12)}-8${hash.slice(13, 16)}-a${hash.slice(17, 20)}-${hash.slice(20, 28)}${n.toString(16).padStart(4, "0")}`;
-}
 /** Configuration never changes a game's facts, identity or opponents. */
 export async function buildCompetitionDefinition(
   disputeId: string,
   input: unknown,
   context: FormatContext,
+  evaluate?: Parameters<typeof buildPhaseDefinition>[3],
 ) {
   const setup = competitionSetupSchema.parse(input),
     ids = new Set(context.registrationIds),
@@ -247,7 +232,9 @@ export async function buildCompetitionDefinition(
       warnings,
     };
   }
-  const uid = await identifiers(disputeId),
+  if (setup.phases)
+    return buildPhaseDefinition(disputeId, setup, context, evaluate);
+  const uid = await formatIdentifiers(disputeId),
     definition: RegulationDefinition = {
       ...createDefaultDefinition(),
       registrationIds: [...context.registrationIds],

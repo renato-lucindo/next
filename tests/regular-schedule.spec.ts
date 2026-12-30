@@ -1,9 +1,19 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { competitionSetupFixture } from "./fixtures/competition-setup";
 import { scanAccessibility } from "./fixtures/accessibility";
 import { tid } from "./fixtures/text-import";
 import { gamesFixture } from "./fixtures/games";
 const origin = process.env.BB_TEST_FOUNDATION_ORIGIN ?? "http://127.0.0.1:5174";
+/** One league with both turns, still to be saved. */
+async function league(page: Page) {
+  await page
+    .getByRole("button", { name: /^Todos contra todos/ })
+    .first()
+    .click();
+  await page.getByRole("button", { name: "Ida e volta", exact: true }).click();
+}
+const save = (page: Page) =>
+  page.getByRole("button", { name: "Salvar", exact: true });
 const path = `${origin}/foundation.html#campeonato/${tid(1)}/${tid(3)}/regulamento`;
 
 test("gera ida e volta e troca mando somente em Editar jogo", async ({
@@ -12,28 +22,20 @@ test("gera ida e volta e troca mando somente em Editar jogo", async ({
 }, info) => {
   const f = await competitionSetupFixture(page, { emptyGames: true });
   await page.goto(path);
-  await page
-    .getByRole("combobox", { name: "Turnos", exact: true })
-    .selectOption("2");
-  await page
-    .getByRole("checkbox", {
-      name: "Gerar confrontos da fase regular automaticamente",
-    })
-    .check();
-  await expect(
-    page.getByLabel("Quantidade de equipes", { exact: true }),
-  ).toHaveValue("2");
-  await page
-    .getByRole("button", { name: "Gerar confrontos", exact: true })
-    .click();
+  await league(page);
+  await page.getByText("Gerar confrontos", { exact: true }).first().click();
+  const generate = page.getByRole("button", {
+    name: "Gerar confrontos",
+    exact: true,
+  });
+  await expect(generate).toBeDisabled();
+  await expect(page.getByText("Salve o formato para gerar")).toBeVisible();
+  await save(page).click();
+  await generate.click();
   const preview = page.getByRole("region", { name: "Confrontos gerados" });
   await expect(
     preview.getByRole("button", { name: /Trocar mando/ }),
   ).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: "Salvar confrontos", exact: true }),
-  ).toBeDisabled();
-  await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await scanAccessibility(page, info, "regular-schedule-preview");
   await page
     .getByRole("button", { name: "Salvar confrontos", exact: true })
@@ -153,18 +155,9 @@ test("conserva comandos após resposta perdida e não repete itens já confirmad
     return route.fallback();
   });
   await page.goto(path);
-  await page
-    .getByRole("combobox", { name: "Turnos", exact: true })
-    .selectOption("2");
-  await page.getByRole("button", { name: "Salvar", exact: true }).click();
-  await expect(
-    page.getByText("Configuração salva", { exact: true }).first(),
-  ).toBeVisible();
-  await page
-    .getByRole("checkbox", {
-      name: "Gerar confrontos da fase regular automaticamente",
-    })
-    .check();
+  await league(page);
+  await save(page).click();
+  await page.getByText("Gerar confrontos", { exact: true }).first().click();
   await page
     .getByRole("button", { name: "Gerar confrontos", exact: true })
     .click();
@@ -182,78 +175,41 @@ test("conserva comandos após resposta perdida e não repete itens já confirmad
   ).toBeVisible();
   // O formato fica travado até o envio ser confirmado, para o recarregamento
   // final não descartar edições feitas no meio do lote.
-  await expect(
-    page.getByRole("combobox", { name: "Turnos", exact: true }),
-  ).toBeDisabled();
-  await expect(
-    page.getByRole("combobox", { name: "Organização", exact: true }),
-  ).toBeDisabled();
+  const turns = page.getByRole("button", { name: "Único", exact: true });
+  await expect(turns).toBeDisabled();
   await page
     .getByRole("button", { name: "Repetir envio dos confrontos", exact: true })
     .click();
   await expect(
     page.getByText("2 confrontos salvos", { exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("combobox", { name: "Turnos", exact: true }),
-  ).toBeEnabled();
+  await expect(turns).toBeEnabled();
   expect(attempts).toHaveLength(3);
   expect(attempts[1]).toEqual(attempts[2]);
   expect(f.games.size).toBe(2);
 });
 
-test("valida quantidade e distribuição e protege a prévia ao sair", async ({
+test("prévia dos confrontos trava o formato e é protegida ao sair", async ({
   page,
 }) => {
   const f = await competitionSetupFixture(page, { emptyGames: true });
   await page.goto(path);
-  await page
-    .getByRole("checkbox", {
-      name: "Gerar confrontos da fase regular automaticamente",
-    })
-    .check();
-  await page.getByLabel("Quantidade de equipes", { exact: true }).fill("");
+  await league(page);
+  await save(page).click();
+  await page.getByText("Gerar confrontos", { exact: true }).first().click();
   await page
     .getByRole("button", { name: "Gerar confrontos", exact: true })
     .click();
-  await expect(
-    page.getByRole("alert").filter({ hasText: "Informe uma quantidade" }),
-  ).toBeVisible();
-  await page.getByLabel("Quantidade de equipes", { exact: true }).fill("3");
-  await page
-    .getByRole("button", { name: "Gerar confrontos", exact: true })
-    .click();
-  await expect(
-    page.getByRole("alert").filter({ hasText: "equipes inscritas" }),
-  ).toBeVisible();
-  await page.getByLabel("Quantidade de equipes", { exact: true }).fill("2");
-  await page
-    .getByRole("combobox", { name: "Organização", exact: true })
-    .selectOption("2");
-  await page
-    .getByRole("button", { name: "Gerar confrontos", exact: true })
-    .click();
-  await expect(
-    page.getByRole("alert").filter({ hasText: "Distribua todas" }),
-  ).toBeVisible();
-  await page
-    .getByRole("combobox", { name: "Organização", exact: true })
-    .selectOption("1");
-  await page
-    .getByRole("button", { name: "Gerar confrontos", exact: true })
-    .click();
+  const preview = page.getByRole("region", { name: "Confrontos gerados" });
+  await expect(preview).toBeVisible();
   page.once("dialog", async (dialog) => {
     expect(dialog.message()).toContain("confrontos");
     await dialog.dismiss();
   });
   await page
-    .getByRole("checkbox", {
-      name: "Gerar confrontos da fase regular automaticamente",
-    })
+    .getByRole("button", { name: "Voltar aos campeonatos", exact: true })
     .click();
-  await expect(
-    page.getByRole("region", { name: "Confrontos gerados" }),
-  ).toBeVisible();
+  await expect(preview).toBeVisible();
   expect(f.games.size).toBe(0);
   expect(
     await page.evaluate(

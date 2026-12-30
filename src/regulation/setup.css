@@ -11,17 +11,6 @@
 .competition-setup * {
   box-sizing: border-box;
 }
-.competition-setup .setup-layout {
-  border: 1px solid var(--setup-line);
-  border-radius: 0.3125rem;
-  background: #fff;
-  overflow: clip;
-}
-.competition-setup .setup-editor {
-  min-width: 0;
-  padding: 0.625rem 0.75rem 0;
-}
-.competition-setup fieldset.setup-section,
 .competition-setup fieldset.setup-advanced,
 .competition-setup fieldset.setup-tie-controls {
   border: 0;
@@ -29,23 +18,7 @@
   padding: 0;
   min-width: 0;
 }
-.competition-setup fieldset.setup-section {
-  padding: 0;
-}
-.competition-setup .setup-section legend {
-  font-size: 0.9375rem;
-  font-weight: 650;
-  padding: 0;
-  margin-bottom: 0.375rem;
-}
-/* Os dois blocos do formato lado a lado: as escolhas principais em uma linha. */
-.competition-setup .setup-phases {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem 1.5rem;
-}
 .competition-setup .setup-fields,
-.competition-setup .setup-vacancies,
 .competition-setup .setup-members {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -107,13 +80,6 @@
   line-height: 1.4;
   margin: 0.375rem 0;
 }
-.competition-setup .setup-vacancies {
-  padding-top: 0.5rem;
-}
-.competition-setup .setup-vacancies .setup-hint {
-  grid-column: 1/-1;
-  margin: 0;
-}
 .competition-setup .setup-inline-actions {
   display: flex;
   align-items: center;
@@ -136,13 +102,6 @@
 .competition-setup button:disabled {
   opacity: 0.5;
   cursor: default;
-}
-.competition-setup .setup-round-formats {
-  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
-  padding: 0.5rem;
-  background: #f6f8fb;
-  border-radius: 0.3125rem;
-  margin-top: 0.25rem;
 }
 .competition-setup .setup-options > details,
 .competition-setup .setup-advanced > details {
@@ -191,14 +150,14 @@
   color: #805511;
   font-weight: 600;
 }
-.competition-setup .setup-summary {
-  min-width: 0;
-  margin: 0.375rem 0 0.5rem;
-}
-.competition-setup :is(.setup-summary, .setup-standings) h4 {
+.competition-setup .setup-standings h4 {
   margin: 0 0 0.375rem;
   font-size: 0.9375rem;
   font-weight: 650;
+}
+.competition-setup .setup-state {
+  color: #8a1c15;
+  font-size: 0.8125rem;
 }
 .competition-setup [hidden] {
   display: none;
@@ -208,45 +167,8 @@
   font-size: 0.875rem;
   font-weight: 600;
 }
-/* As fases em sequência, da classificatória à final. */
-.competition-setup .setup-stages {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  gap: 0.5rem;
-}
-.competition-setup .setup-stage {
-  min-width: 0;
-  padding: 0.375rem 0.5rem;
-  border: 1px solid var(--setup-line);
-  border-radius: 0.25rem;
-  background: #f6f8fb;
-  font-size: 0.8125rem;
-  overflow-wrap: anywhere;
-}
-.competition-setup .setup-stage h5 {
-  margin: 0;
-  font-size: 0.875rem;
-  font-weight: 650;
-}
-.competition-setup .setup-stage p {
-  margin: 0;
-}
-.competition-setup .setup-stage > span,
-.competition-setup .setup-stage p {
-  color: var(--setup-muted);
-}
-.competition-setup .setup-stage .setup-seeds {
-  color: var(--setup-blue);
-  font-weight: 400;
-}
-.competition-setup .setup-pairings {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 0.75rem;
-}
 .competition-setup .setup-standings {
-  border-top: 1px solid var(--setup-line);
-  padding-block: 0.5rem 0.625rem;
+  padding-block: 0.75rem 0.625rem;
 }
 .competition-setup .setup-standings-groups {
   display: grid;
@@ -490,14 +412,6 @@
   font-weight: 400;
 }
 @media (max-width: 639px) {
-  .competition-setup .setup-phases {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.75rem;
-  }
-  /* Os textos das fases não cabem em meia coluna do celular. */
-  .competition-setup .setup-phases > :last-child > .setup-fields {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .competition-workspace .competition-setup select,
   .competition-workspace .competition-setup input:not([type="checkbox"]) {
     font-size: 1rem;

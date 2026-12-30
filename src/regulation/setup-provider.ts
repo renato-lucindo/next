@@ -23,7 +23,10 @@ import {
   competitionSetupResultSchema,
   type SaveCompetitionSetup,
 } from "./setup-contract";
-import { publicStandingsSourceSchema } from "./public-contract";
+import {
+  publicCompetitiveContext,
+  publicStandingsSourceSchema,
+} from "./public-contract";
 import { publicDisputeSchema } from "./publication-contract";
 import { buildPublicStandings } from "./public";
 
@@ -65,6 +68,21 @@ export async function buildLivePublicStandings(input: unknown) {
     {
       registrationIds: source.registrations.map((r) => r.id),
       games: source.games,
+    },
+    (definition) => {
+      const context = publicCompetitiveContext({ ...source, definition });
+      return previewRegulationDefinition(
+        definition,
+        {
+          registrationIds: context.registrationIds,
+          games: context.games,
+          publishedGames: context.publishedGames,
+          occurrences: context.occurrences,
+          withdrawals: context.withdrawals,
+        },
+        source.disputeId,
+        source.regulationVersion,
+      );
     },
   );
   const definition = { ...built.definition };
@@ -162,16 +180,23 @@ export class SupabaseCompetitionSetups {
             customDefinition: state.legacyDefinition,
           }
         : defaultCompetitionSetup());
-    const built = await buildCompetitionDefinition(disputeId, document, {
-        registrationIds: state.context.registrationIds,
-        games: state.games,
-      }),
-      rawProjection = previewRegulationDefinition(
-        built.definition,
-        state.context,
+    const preview = (definition: unknown) =>
+        previewRegulationDefinition(
+          definition,
+          state.context,
+          disputeId,
+          Math.max(1, state.version),
+        ),
+      built = await buildCompetitionDefinition(
         disputeId,
-        Math.max(1, state.version),
+        document,
+        {
+          registrationIds: state.context.registrationIds,
+          games: state.games,
+        },
+        preview,
       ),
+      rawProjection = preview(built.definition),
       projection = {
         algorithmVersion: rawProjection.algorithmVersion,
         status: rawProjection.status,

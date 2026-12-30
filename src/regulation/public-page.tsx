@@ -243,8 +243,9 @@ export function PublicStandingsTables({
                       </h3>
                       {g.standings.status === "empty" && (
                         <p>
-                          Sem resultados aplicados. Equipes confirmadas com zero
-                          jogos; posições a definir.
+                          {g.standings.rows.length
+                            ? "Sem resultados aplicados. Equipes confirmadas com zero jogos; posições a definir."
+                            : "As equipes deste grupo serão definidas pelos resultados da fase anterior."}
                         </p>
                       )}
                       {!!g.pendingGameIds.length && (
@@ -259,7 +260,10 @@ export function PublicStandingsTables({
                           por decisão confirmada.
                         </p>
                       )}
-                      <div className="reference-explorer standings-explorer">
+                      <div
+                        className="reference-explorer standings-explorer"
+                        hidden={!g.standings.rows.length}
+                      >
                         <ScrollableTable
                           key={`${p.phaseId}:${g.groupId}`}
                           label={`Classificação do ${group?.name ?? "grupo"}`}
