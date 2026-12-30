@@ -566,6 +566,7 @@ export function CompetitionSetupWorkspace(props: Props) {
             >
               <legend className="sr-only">Desempates</legend>
               <TiePanel
+                playedOnly
                 value={view.projection}
                 definition={view.definition}
                 names={names}

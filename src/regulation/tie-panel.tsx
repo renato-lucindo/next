@@ -4,6 +4,8 @@ import type { regulationProjectionSchema } from "./view-contract";
 import type { RegulationDefinition } from "./persistence-contract";
 type Projection = z.infer<typeof regulationProjectionSchema>;
 type Props = {
+  /** Leaves out ties between teams that have not played yet. */
+  playedOnly?: boolean;
   value: Projection;
   definition: RegulationDefinition;
   names: Map<string, string>;
@@ -76,7 +78,7 @@ function TieOrder({
   );
 }
 /** Groups with something to decide or review. */
-export function tiedGroups(value: Props["value"]) {
+function tiedGroups(value: Props["value"], playedOnly = false) {
   return value.groupPhases
     .flatMap((p) =>
       p.groups.map((g) => {
@@ -86,9 +88,8 @@ export function tiedGroups(value: Props["value"]) {
         return {
           ...g,
           phaseId: p.phaseId,
-          // Teams that have not played yet are not tied.
-          ties: g.standings.unresolvedTies.filter((ids) =>
-            ids.some((id) => played.has(id)),
+          ties: g.standings.unresolvedTies.filter(
+            (ids) => !playedOnly || ids.some((id) => played.has(id)),
           ),
         };
       }),
@@ -106,11 +107,12 @@ export function TiePanel({
   names,
   change,
   onEditingChange,
+  playedOnly,
 }: Props) {
   const [editing, setEditing] = useState("");
   const buttons = useRef<Record<string, HTMLButtonElement | null>>({});
   const order = definition.groupPhases.map((p) => p.phaseId),
-    groups = tiedGroups(value).sort(
+    groups = tiedGroups(value, playedOnly).sort(
       (a, b) => order.indexOf(a.phaseId) - order.indexOf(b.phaseId),
     );
   if (!groups.length) return null;

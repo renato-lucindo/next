@@ -1,4 +1,11 @@
-import { useId, useMemo, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { AdminDialog } from "../competition/admin-dialog";
 import { PhaseCanvas } from "./phase-canvas";
 import { seriesFormatLabels, gameCount } from "./phase-layout";
@@ -254,6 +261,15 @@ export function PhaseEditor(p: PhaseEditorProps) {
       ([a, b], v): [number, number] => [a + v.games[0], b + v.games[1]],
       [0, 0] as [number, number],
     );
+  // Choosing the first phase replaces the screen: go to where it continues.
+  const chips = useRef<HTMLDivElement>(null),
+    empty = !plan.phases.length,
+    wasEmpty = useRef(empty);
+  useEffect(() => {
+    if (wasEmpty.current && !empty)
+      chips.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    wasEmpty.current = empty;
+  }, [empty]);
   const shown = (v: PlannedPhase) =>
     v.problem && (!v.problem.expected || p.tried) ? v.problem : null;
   /** Applies the limits of the format to what was just changed. */
@@ -393,7 +409,12 @@ export function PhaseEditor(p: PhaseEditorProps) {
   return (
     <div className="phase-editor">
       <div className="phase-bar">
-        <div className="phase-chips" role="group" aria-label="Fases">
+        <div
+          ref={chips}
+          className="phase-chips"
+          role="group"
+          aria-label="Fases"
+        >
           {plan.phases.map((v, i) => (
             <span key={v.phase.id}>
               {i > 0 && (
