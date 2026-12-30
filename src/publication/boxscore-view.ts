@@ -2,6 +2,10 @@ import {
   STATISTICS_METRICS,
   type StatisticsMetric,
 } from "../statistics/metrics";
+import {
+  BOXSCORE_GROUPS,
+  type BoxscoreGroup,
+} from "../statistics/boxscore-groups";
 import type { PublicPdfGame, PublicResult } from "./pdf-contract";
 import type { Side } from "./game-view";
 
@@ -13,7 +17,7 @@ export interface BoxscoreColumn {
   label: string;
   name: string;
   kind: "time" | "shooting" | "count" | "percentage";
-  /** Best value of the team in bold; never for time, turnovers or fouls. */
+  /** Best value of the team in bold; only where it is read at a glance. */
   highlight: boolean;
   value: (p: BoxscorePlayer) => number | null;
   /** Only when makes and attempts come from the same source. */
@@ -35,7 +39,7 @@ const count = (
 ): BoxscoreColumn => ({
   ...metric(key),
   kind: "count",
-  highlight: true,
+  highlight: false,
   total: true,
   value,
   ...options,
@@ -61,7 +65,7 @@ export function boxscoreColumns(r: PublicPdfGame): BoxscoreColumn[] {
         }
       : {}),
     kind: "shooting",
-    highlight: true,
+    highlight: false,
     total: true,
     value: (p: BoxscorePlayer) => p[made],
   });
@@ -80,7 +84,6 @@ export function boxscoreColumns(r: PublicPdfGame): BoxscoreColumn[] {
     r.facts.players.some(
       (p) => p.played && value(p as BoxscorePlayer) !== null,
     );
-  // Phones show the first columns without scrolling: the most consulted ones.
   return [
     {
       ...metric("minutes"),
@@ -89,9 +92,9 @@ export function boxscoreColumns(r: PublicPdfGame): BoxscoreColumn[] {
       total: true,
       value: (p: BoxscorePlayer) => p.advanced.secondsPlayed,
     },
-    count("points", (p) => p.points),
-    count("rebounds", (p) => p.advanced.rebounds),
-    count("assists", (p) => p.advanced.assists),
+    count("points", (p) => p.points, { highlight: true }),
+    count("rebounds", (p) => p.advanced.rebounds, { highlight: true }),
+    count("assists", (p) => p.advanced.assists, { highlight: true }),
     ...(paired
       ? [percentage(metric("fieldGoalPercentage"), "fieldGoals")]
       : []),
@@ -120,17 +123,21 @@ export function boxscoreColumns(r: PublicPdfGame): BoxscoreColumn[] {
     count("defensiveRebounds", (p) => p.advanced.defensiveRebounds),
     count("steals", (p) => p.advanced.steals),
     count("blocks", (p) => p.advanced.blocks),
-    count("turnovers", (p) => p.advanced.turnovers, { highlight: false }),
-    count("foulsCommitted", (p) => p.advanced.foulsCommitted, {
-      highlight: false,
-    }),
-    count("foulsReceived", (p) => p.foulsReceived, { highlight: false }),
+    count("turnovers", (p) => p.advanced.turnovers),
+    count("foulsCommitted", (p) => p.advanced.foulsCommitted),
+    count("foulsReceived", (p) => p.foulsReceived),
     count("efficiency", (p) => p.advanced.efficiency),
-    count("plusMinus", (p) => p.advanced.plusMinus, {
-      highlight: false,
-      total: false,
-    }),
+    count("plusMinus", (p) => p.advanced.plusMinus, { total: false }),
   ].filter((column) => known(column.value)) as BoxscoreColumn[];
+}
+/** Columns of each group, in its order; a group nobody has data for is left out. */
+export function boxscoreGroups(r: PublicPdfGame) {
+  const columns = boxscoreColumns(r);
+  return BOXSCORE_GROUPS.map((g) => ({
+    key: g.key as BoxscoreGroup,
+    label: g.label as string,
+    columns: g.metrics.flatMap((m) => columns.filter((c) => c.key === m)),
+  })).filter((g) => g.columns.length);
 }
 export const boxscoreRows = (r: PublicPdfGame, side: Side) =>
   r.facts.players.filter(

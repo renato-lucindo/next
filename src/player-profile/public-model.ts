@@ -6,6 +6,7 @@ import {
   STATISTICS_METRICS,
   type StatisticsMetric,
 } from "../statistics/metrics";
+import { BOXSCORE_GROUPS } from "../statistics/boxscore-groups";
 import type { ConfirmedPlayerGame } from "./participation-contract";
 import type { PlayerProfilePage } from "./page-contract";
 
@@ -34,40 +35,56 @@ export const BOXSCORE_PROFILE_METRICS = [
   "foulsReceived",
   "plusMinus",
 ] as const;
-/** Display order; careers without a box score keep only the sheet ones. */
+/** Display order, by group; careers without a box score keep only the sheet ones. */
 export const PROFILE_METRICS = [
+  "minutes",
   "points",
   "rebounds",
   "assists",
+  "steals",
+  "blocks",
+  "efficiency",
   "fieldGoalPercentage",
   "twoMade",
   "threeMade",
   "threePointPercentage",
   "freeMade",
   "freeThrowPercentage",
-  "steals",
-  "blocks",
-  "turnovers",
-  "foulsCommitted",
-  "minutes",
-  "efficiency",
   "offensiveRebounds",
   "defensiveRebounds",
+  "turnovers",
+  "foulsCommitted",
   "foulsReceived",
   "plusMinus",
 ] as const;
 export type ProfileMetric = (typeof PROFILE_METRICS)[number];
-/** The remaining ones are offered in "Filtrar e ajustar". */
-export const DEFAULT_PROFILE_METRICS: ProfileMetric[] = PROFILE_METRICS.slice(
-  0,
-  PROFILE_METRICS.indexOf("efficiency") + 1,
-);
+/** The same groups as the game page; a choice in "Filtrar e ajustar" is free. */
+export const PROFILE_GROUPS = BOXSCORE_GROUPS.map((g) => ({
+  key: g.key,
+  label: g.label,
+  metrics: PROFILE_METRICS.filter((m) =>
+    (g.metrics as readonly string[]).includes(m),
+  ),
+}));
+export const DEFAULT_PROFILE_METRICS = PROFILE_GROUPS[0].metrics;
+export const profileGroup = (columns: readonly ProfileMetric[]) =>
+  PROFILE_GROUPS.find((g) => g.metrics.join() === columns.join())?.key;
 export const hasBoxscore = (games: ConfirmedPlayerGame[]) =>
   games.some((g) => g.fact.played && g.fact.advanced !== null);
 export const profileMetrics = (
   games: ConfirmedPlayerGame[],
 ): readonly ProfileMetric[] =>
   hasBoxscore(games) ? PROFILE_METRICS : SHEET_PROFILE_METRICS;
+/** Groups only exist in the box score: a sheet career shows its five metrics. */
+export const profileColumns = (
+  games: ConfirmedPlayerGame[],
+  chosen: readonly ProfileMetric[],
+): readonly ProfileMetric[] =>
+  hasBoxscore(games)
+    ? chosen
+    : profileGroup(chosen)
+      ? SHEET_PROFILE_METRICS
+      : SHEET_PROFILE_METRICS.filter((m) => chosen.includes(m));
 export type PublicCareer = {
   page: PlayerProfilePage;
   games: ConfirmedPlayerGame[];

@@ -111,7 +111,12 @@ test("Site projection keeps unavailable periods distinct from real zero stats", 
   await expect(
     page.getByText("Parciais indisponíveis na publicação."),
   ).toBeVisible();
-  await expect(page.locator(".period-filter button")).toHaveCount(1);
+  // The box score offers its groups in the place of the periods.
+  await expect(page.locator(".period-filter button")).toHaveText([
+    "Principais",
+    "Arremessos",
+    "Outros",
+  ]);
   await expect(
     page.getByRole("columnheader", { name: "MIN", exact: true }),
   ).toHaveCount(0);

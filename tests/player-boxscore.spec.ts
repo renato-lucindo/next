@@ -4,7 +4,7 @@ import { normalizeConfirmedGame } from "../src/statistics/confirmed-facts";
 import { playerPublicFixture } from "./fixtures/player-public-browser";
 import { confirmedPdfFixture } from "./fixtures/statistics-publications";
 
-for (const width of [390, 940, 1366])
+for (const width of [360, 390, 940, 1366])
   test(`${width}px: perfil mostra os números do box score`, async ({
     page,
   }, info) => {
@@ -47,9 +47,9 @@ for (const width of [390, 940, 1366])
 
     await page.goto(f.url);
     const headline = page.locator(".player-headline dl > div");
-    await expect(headline).toHaveCount(7);
-    await expect(headline.nth(5)).toContainText("REB");
-    await expect(headline.nth(5).locator("dd")).toHaveText(
+    await expect(headline).toHaveCount(5);
+    await expect(headline.nth(2)).toContainText("REB");
+    await expect(headline.nth(2).locator("dd")).toHaveText(
       new RegExp(`^${latest.rebounds}(,0)?$`, "u"),
     );
     await shot("resumo");
@@ -59,26 +59,36 @@ for (const width of [390, 940, 1366])
     const table = page.getByRole("table", {
       name: "Estatísticas por campeonato",
     });
-    for (const label of ["MIN", "REB", "AST", "AP", "3P%", "LL%", "EF"])
-      await expect(
-        table.locator("thead").getByText(label, { exact: true }),
-      ).toHaveCount(1);
-    if (width === 1366)
+    const heads = () =>
+      table.locator("thead .bb-metric-column").allInnerTexts();
+    for (const [name, labels] of [
+      ["Principais", ["J", "MIN", "PTS", "REB", "AST", "BR", "TO", "EF"]],
+      ["Arremessos", ["J", "AP", "2P", "3P", "3P%", "LL", "LL%"]],
+      ["Outros", ["J", "RO", "RD", "ER", "FC", "FR", "+/-"]],
+    ] as const) {
+      const button = page
+        .getByRole("group", { name: "Grupo de estatísticas" })
+        .getByRole("button", { name });
+      await button.click();
+      await expect(button).toHaveAttribute("aria-pressed", "true");
+      expect(await heads()).toEqual(labels);
       expect(
-        await page
-          .locator(".player-scroll")
-          .evaluate((e) => e.scrollWidth <= e.clientWidth + 1),
-      ).toBe(true);
-    await expect(page.locator(".player-scroll-hint")).toBeVisible({
-      visible: width < 1366,
-    });
-    await shot("estatisticas");
-    await check();
+        await page.locator(".player-scroll").evaluate((e) => ({
+          inner: e.scrollWidth > e.clientWidth + 1,
+          clipped: [...e.querySelectorAll("td, thead th")]
+            .filter((c) => c.scrollWidth > c.clientWidth + 1)
+            .map((c) => c.textContent),
+        })),
+      ).toEqual({ inner: false, clipped: [] });
+      await expect(page.locator(".player-scroll-hint")).toHaveCount(0);
+      await shot(`estatisticas-${name}`);
+      await check();
+    }
     await page.getByRole("button", { name: "Filtrar e ajustar" }).click();
-    await page.getByLabel("+/- · Saldo em quadra").check();
+    await page.getByLabel("EF · Eficiência").check();
     await page.getByRole("button", { name: "Aplicar" }).click();
     await expect(
-      table.locator("thead").getByText("+/-", { exact: true }),
+      table.locator("thead").getByText("EF", { exact: true }),
     ).toHaveCount(1);
 
     await page.goto(f.url + "?secao=jogos");

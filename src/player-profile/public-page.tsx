@@ -18,7 +18,11 @@ import {
   careerGroups,
   careerStatistics,
   chronologicalGames,
+  hasBoxscore,
   metricLabel,
+  PROFILE_GROUPS,
+  profileColumns,
+  profileGroup,
   profileMetrics,
   type ProfileMetric,
   type PublicCareer,
@@ -172,7 +176,8 @@ export function PlayerPublicPage() {
   }
   const groups = ready ? careerGroups(ready) : [];
   const availableMetrics = profileMetrics(ready?.games ?? []),
-    columns = availableMetrics.filter((m) => view.columns.includes(m));
+    columns = profileColumns(ready?.games ?? [], view.columns),
+    boxscoreCareer = hasBoxscore(ready?.games ?? []);
   const teams = [
     ...new Map(
       groups.map((g) => [
@@ -342,15 +347,15 @@ export function PlayerPublicPage() {
     (ready.page.honors.length || ready.page.teamPlacements.length)
   );
   const headline = careerStatistics(summaryRows[0].games, id ?? "");
-  // Rebounds and assists join the headline when the whole season records them.
-  const headlineMetrics = [
-      ...SCORING_METRICS,
-      ...(["rebounds", "assists"] as const).filter(
-        (m) => headline?.metrics[m].status === "available",
-      ),
-    ],
-    // The overview keeps an even set; "Carreira" lists every record.
-    previewMetrics = recordMetrics(ready?.games ?? []).slice(0, 6);
+  // Five numbers: the box score ones replace the makes when the whole season has them.
+  const headlineMetrics =
+      headline?.metrics.rebounds.status === "available"
+        ? (["points", "rebounds", "assists", "efficiency"] as const)
+        : SCORING_METRICS,
+    // The overview keeps four marks; "Carreira" lists every record.
+    previewMetrics = boxscoreCareer
+      ? (["points", "rebounds", "assists", "threeMade"] as const)
+      : SCORING_METRICS;
   const compact = useCompactPublicLayout();
   const listedGames =
     view.section === "jogos"
@@ -692,6 +697,25 @@ export function PlayerPublicPage() {
                           </button>
                         ))}
                       </div>
+                      {boxscoreCareer && (
+                        <div
+                          className="player-segmented player-groups"
+                          role="group"
+                          aria-label="Grupo de estatísticas"
+                        >
+                          {PROFILE_GROUPS.map((g) => (
+                            <button
+                              key={g.key}
+                              aria-pressed={
+                                profileGroup(view.columns) === g.key
+                              }
+                              onClick={() => update({ columns: g.metrics })}
+                            >
+                              {g.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                       <button
                         className="player-adjust"
                         aria-expanded={filters === "stats"}
@@ -719,7 +743,7 @@ export function PlayerPublicPage() {
                         Limpar filtros
                       </button>
                     )}
-                    {columns.length > 5 && (
+                    {columns.length > 7 && (
                       <p className="player-scroll-hint">
                         Deslize a tabela para ver todas as estatísticas{" "}
                         <span aria-hidden="true">↔</span>

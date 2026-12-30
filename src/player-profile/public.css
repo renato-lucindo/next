@@ -960,7 +960,7 @@ body:has(.player-page) #metric-tooltip[hidden] {
 .player-records-compact .player-record-group-heading th {
   padding: 0 0.25rem;
   text-align: left;
-  background: var(--bb-blue-soft);
+  border-bottom: 0;
   color: var(--bb-text);
   line-height: 44px;
 }
@@ -1296,10 +1296,7 @@ body:has(.player-page) #metric-tooltip[hidden] {
   }
 }
 
-/* Box score: more marks than the width holds, so the identity stays in view. */
-.player-headline dl:has(> :nth-child(7)) {
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-}
+/* Box score: a short group of marks at a time; a free choice of more scrolls. */
 .player-stats-wide {
   min-width: calc(14rem + var(--player-stats-columns) * 2.875rem);
 }
@@ -1311,30 +1308,40 @@ body:has(.player-page) #metric-tooltip[hidden] {
     min-width: 2.75rem !important;
     padding-inline: 0.375rem !important;
   }
-  .player-games-boxscore {
-    min-width: 50rem;
-  }
-  .player-games-boxscore .player-game-points-col {
-    width: 3rem;
-  }
 }
 @media (max-width: 639px) {
-  .player-headline dl:has(> :nth-child(7)) dd {
-    font-size: clamp(1rem, 5vw, 1.375rem);
+  /* The groups take a line of their own, below the mode and the filters. */
+  .player-groups {
+    order: 1;
+    width: 100%;
   }
+  .player-groups button {
+    flex: 1;
+  }
+  /* The championship has a fixed width and the marks share the rest. */
   .player-page .player-stats-table.player-stats-wide {
-    min-width: calc(10.5rem + var(--player-stats-columns) * 2.125rem);
+    --bb-metric-pad-x: 0.125rem;
+    min-width: calc(7.625rem + var(--player-stats-columns) * 1.75rem);
+  }
+  /* The table takes part of the panel margin, so 360px holds a whole group. */
+  .player-championships .player-scroll {
+    width: calc(100% + 1rem);
+    max-width: none;
+    margin-inline: -0.5rem;
   }
   :root .player-page .player-stats-wide :is(th, td):not(.player-champ) {
-    width: 2.125rem;
-    padding-inline: 0.125rem !important;
+    width: auto;
+    padding-inline: 0.0625rem !important;
+  }
+  :root .player-page .player-stats-wide :is(th, td).player-champ + * {
+    width: 1.125rem;
   }
   :root .player-page .player-stats-wide :is(th, td).player-champ {
     position: sticky;
     left: 0;
     z-index: 1;
+    width: 6.5rem;
     background: #fff;
-    border-inline-end: 1px solid var(--bb-line);
   }
   :root .player-page .player-stats-wide small a {
     display: inline;

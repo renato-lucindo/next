@@ -5,6 +5,7 @@ import {
 } from "../../tests/fixtures/statistics-publications";
 import {
   boxscoreColumns,
+  boxscoreGroups,
   boxscoreRows,
   boxscoreText,
   boxscoreTotal,
@@ -56,7 +57,29 @@ it("calcula o aproveitamento pelas somas e não inventa 0% sem tentativa", async
   b.advanced.freeThrows = { made: 0, attempted: 0 };
   expect(column.value(b)).toBeNull();
   expect(columnTotal([b], column)).toBeNull();
-  // Makes from the sheet: the PDF ratio would contradict them.
+  const paired = () =>
+    boxscoreColumns(r)
+      .filter((c) => c.attempted)
+      .map((c) => c.key);
+  expect(paired()).toEqual(["twoMade", "threeMade", "freeMade"]);
+  // Makes from the sheet: the PDF attempts and ratio would contradict them.
   r.facts.origins.scorePoints = { kind: "sheet", version: 1 };
   expect(boxscoreColumns(r).some((c) => c.kind === "percentage")).toBe(false);
+  expect(paired()).toEqual([]);
+});
+it("divide todas as colunas em três grupos, sem repetir nem perder nenhuma", async () => {
+  const r = await confirmedPdfFixture(),
+    groups = boxscoreGroups(r),
+    keys = groups.flatMap((g) => g.columns.map((c) => c.key));
+  expect(groups.map((g) => g.label)).toEqual([
+    "Principais",
+    "Arremessos",
+    "Outros",
+  ]);
+  expect(new Set(keys).size).toBe(keys.length);
+  expect([...keys].sort()).toEqual(
+    boxscoreColumns(r)
+      .map((c) => c.key)
+      .sort(),
+  );
 });

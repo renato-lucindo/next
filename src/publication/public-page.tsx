@@ -10,9 +10,10 @@ import { PublicHeader, PublicFooter } from "../public-ui/shell";
 import { api } from "../competition/api";
 import { publicResultSchema, type PublicResult } from "./pdf-contract";
 import { STATISTICS_METRICS } from "../statistics/metrics";
+import type { BoxscoreGroup } from "../statistics/boxscore-groups";
 import { GameHint } from "./game-hint";
 import {
-  boxscoreColumns,
+  boxscoreGroups,
   boxscoreRows,
   boxscoreText,
   boxscoreTotal,
@@ -253,7 +254,11 @@ export function PublicGameView({
     closeButton = useRef<HTMLButtonElement>(null),
     opener = useRef<HTMLButtonElement | null>(null);
   const periods = r.facts.teams.home.periods;
-  const boxscore = isBoxscoreGame(r) ? boxscoreColumns(r) : null;
+  const [group, setGroup] = useState<BoxscoreGroup>("main");
+  // A PDF has no periods for each athlete: the same place picks the statistics.
+  const groups = isBoxscoreGame(r) ? boxscoreGroups(r) : null,
+    shown = groups?.find((g) => g.key === group) ?? groups?.[0],
+    boxscore = shown?.columns ?? null;
   const article = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const align = () => {
@@ -442,27 +447,38 @@ export function PublicGameView({
           aria-live="polite"
           aria-atomic="true"
         >
-          {periodName(period)}
+          {shown?.label ?? periodName(period)}
         </p>
         <div
           className="period-filter"
           role="group"
           aria-label="Recorte das estatísticas individuais"
         >
-          {(["all", ...(periods?.map((_, i) => i + 1) ?? [])] as Period[]).map(
-            (value) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={period === value}
-                aria-label={`${periodShort(value)}: ${periodName(value)}`}
-                disabled={value !== "all" && !r.details}
-                onClick={() => choose(value)}
-              >
-                {periodShort(value)}
-              </button>
-            ),
-          )}
+          {groups
+            ? groups.map((g) => (
+                <button
+                  key={g.key}
+                  type="button"
+                  aria-pressed={g === shown}
+                  onClick={() => setGroup(g.key)}
+                >
+                  {g.label}
+                </button>
+              ))
+            : (
+                ["all", ...(periods?.map((_, i) => i + 1) ?? [])] as Period[]
+              ).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={period === value}
+                  aria-label={`${periodShort(value)}: ${periodName(value)}`}
+                  disabled={value !== "all" && !r.details}
+                  onClick={() => choose(value)}
+                >
+                  {periodShort(value)}
+                </button>
+              ))}
         </div>
       </div>
       <div
@@ -495,12 +511,6 @@ export function PublicGameView({
                   </a>
                 </h2>
               </div>
-              {boxscore && (
-                <p className="scroll-hint">
-                  Deslize a tabela para ver todas as estatísticas{" "}
-                  <span aria-hidden="true">↔</span>
-                </p>
-              )}
               <div
                 className="table-scroll public-athletes"
                 role="region"

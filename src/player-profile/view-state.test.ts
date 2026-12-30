@@ -27,20 +27,12 @@ describe("contexto do perfil v9", () => {
       "resumo",
     );
     expect(readProfileLocation(`#${id}`).view.columns).toEqual([
+      "minutes",
       "points",
       "rebounds",
       "assists",
-      "fieldGoalPercentage",
-      "twoMade",
-      "threeMade",
-      "threePointPercentage",
-      "freeMade",
-      "freeThrowPercentage",
       "steals",
       "blocks",
-      "turnovers",
-      "foulsCommitted",
-      "minutes",
       "efficiency",
     ]);
   });

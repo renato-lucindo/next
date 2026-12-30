@@ -1670,73 +1670,78 @@
   }
 }
 
-/* Box score completo: uma equipe abaixo da outra, com o nome fixo na rolagem. */
-.public-site.scoresheet-public .boxscore-rosters {
-  grid-template-columns: minmax(0, 1fr);
+/* Box score: três grupos curtos de colunas, sem linhas verticais. */
+.public-site.scoresheet-public .boxscore-table {
+  min-width: 0;
 }
 .public-site.scoresheet-public .boxscore-table .time-col {
-  width: 3.75rem;
-}
-.public-site.scoresheet-public .boxscore-table .shooting-col {
   width: 3.5rem;
 }
-.public-site.scoresheet-public .boxscore-table .percentage-col {
-  width: 3rem;
+.public-site.scoresheet-public
+  .boxscore-table
+  :is(.shooting-col, .percentage-col) {
+  width: 3.25rem;
 }
 .public-site.scoresheet-public .boxscore-table .count-col {
-  width: 2.25rem;
+  width: 2.75rem;
+}
+.public-site.scoresheet-public .boxscore-table .name-col {
+  width: auto;
+}
+.public-site.scoresheet-public .boxscore-table.roster-table :is(th, td) {
+  border-right: 0;
+}
+.public-site.scoresheet-public .boxscore-table.roster-table tbody .points-cell {
+  background: transparent;
+  font-weight: 600;
+}
+.public-site.scoresheet-public
+  .boxscore-table.roster-table
+  :is(thead, tfoot)
+  .points-cell {
+  background: var(--surface);
 }
 .public-site.scoresheet-public .boxscore-table td,
 .public-site.scoresheet-public
   .boxscore-table
   thead
   th:not(.jersey-cell, .athlete-cell) {
-  padding-inline: 0.25rem;
+  padding-inline: 0.25rem 0.375rem;
   white-space: nowrap;
 }
 .public-site.scoresheet-public .boxscore-table .game-header-tip {
   text-align: right;
 }
-.public-site.scoresheet-public .boxscore-table {
-  min-width: 66rem;
-}
 .public-site.scoresheet-public .boxscore-table tfoot :is(th, td) {
   height: 2.25rem;
 }
-@media (min-width: 1200px) {
-  .public-site.scoresheet-public .boxscore-table .time-col,
-  .public-site.scoresheet-public .boxscore-table .shooting-col {
-    width: 4rem;
-  }
-  .public-site.scoresheet-public .boxscore-table .percentage-col {
-    width: 3.25rem;
-  }
-  .public-site.scoresheet-public .boxscore-table .count-col {
-    width: 2.75rem;
+/* Stacked teams on a wide window: the numbers spread instead of the name. */
+@media (min-width: 601px) and (max-width: 1199px) {
+  .public-site.scoresheet-public
+    .boxscore-table
+    :is(.time-col, .shooting-col, .percentage-col, .count-col) {
+    width: 4.75rem;
   }
 }
 /* Phones follow the compact type and rows of Jogadores: 11px, one line, 29px. */
 @media (max-width: 600px) {
   .public-site.scoresheet-public .boxscore-table {
-    min-width: 46.5rem;
+    min-width: 19.5rem;
   }
   .public-site.scoresheet-public .boxscore-table .jersey-col {
-    width: 1.375rem;
-  }
-  .public-site.scoresheet-public .boxscore-table .name-col {
-    width: 6.75rem;
+    width: 1.5rem;
   }
   .public-site.scoresheet-public .boxscore-table .time-col {
     width: 2.5rem;
   }
   .public-site.scoresheet-public .boxscore-table .shooting-col {
-    width: 2.125rem;
+    width: 2.25rem;
   }
   .public-site.scoresheet-public .boxscore-table .percentage-col {
     width: 2.125rem;
   }
   .public-site.scoresheet-public .boxscore-table .count-col {
-    width: 1.75rem;
+    width: 1.875rem;
   }
   .public-site.scoresheet-public
     .boxscore-table.roster-table
@@ -1769,7 +1774,7 @@
     letter-spacing: -0.02em;
   }
   .public-site.scoresheet-public .boxscore-table .athlete-cell {
-    left: 1.375rem;
+    left: 1.5rem;
   }
   .public-site.scoresheet-public .boxscore-table .athlete-line {
     gap: 0.25rem;
@@ -1787,21 +1792,5 @@
   }
   .public-site.scoresheet-public .boxscore-table.roster-table tfoot > * {
     height: auto;
-  }
-}
-/* The full box score only fits without scrolling on a wide screen. */
-@media (max-width: 1150px) {
-  .public-site.scoresheet-public .scroll-hint {
-    display: flex;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0 0 0.5rem;
-    color: var(--muted);
-    font-size: 0.75rem;
-  }
-}
-@media print {
-  .public-site.scoresheet-public .scroll-hint {
-    display: none;
   }
 }

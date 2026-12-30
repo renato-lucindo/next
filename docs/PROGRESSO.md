@@ -43,7 +43,7 @@ Atualizado em 28/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-3
 ## Reforma visual do perfil do jogador — 27/12/2026
 
 - Só apresentação (`src/player-profile`): camisa e números da temporada no topo, V/D nos jogos, mais métricas em Ver jogos, recordes com data e adversário e tabela de Estatísticas que cabe no celular. Regras em `docs/design/PUBLICO.md`.
-- Box score nas páginas públicas (mesma PR): tabela completa na página do jogo de PDF (`src/publication/boxscore-view.ts`), conjunto **Essenciais do boxscore** corrigido e números do box score no perfil. Testes em `tests/public-boxscore-game.spec.ts` e `tests/player-boxscore.spec.ts`. Ainda não há jogo de PDF publicado para conferir com dados reais.
+- Box score nas páginas públicas (mesma PR): tabela na página do jogo de PDF, em três grupos de colunas (Principais, Arremessos e Outros) (`src/publication/boxscore-view.ts`), conjunto **Essenciais do boxscore** corrigido e números do box score no perfil. Testes em `tests/public-boxscore-game.spec.ts` e `tests/player-boxscore.spec.ts`. Ainda não há jogo de PDF publicado para conferir com dados reais.
 - Próximo passo: aprovação do visual pelo responsável, merge e alinhamento do site da FECABA.
 
 ## Técnico que também joga — 26/12/2026

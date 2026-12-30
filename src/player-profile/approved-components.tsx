@@ -10,7 +10,6 @@ import { hasBoxscore, metricLabel, type ProfileMetric } from "./public-model";
 import { api } from "../competition/api";
 import { publicResultSchema } from "../publication/pdf-contract";
 import { publicDetailLink } from "../public-ui/navigation";
-import { formatStatistic } from "../ui-system/metric-layout";
 import { STATISTICS_METRICS } from "../statistics/metrics";
 import { useNameTooltip } from "../statistics/reference/tooltip";
 import {
@@ -159,40 +158,28 @@ function Outcome({
     </span>
   ) : null;
 }
-/** Columns after PTS in the complete list; box score ones need a box score game. */
-export const detailMetrics = (games: ConfirmedPlayerGame[]) =>
-  [
-    "twoMade",
-    "threeMade",
-    "freeMade",
-    ...(hasBoxscore(games)
-      ? ([
-          "fieldGoalPercentage",
-          "rebounds",
-          "assists",
-          "steals",
-          "blocks",
-        ] as const)
-      : []),
-    "foulsCommitted",
-  ] as const;
+/** Columns after PTS in the complete list; the game page has the others. */
+export const detailMetrics = (games: ConfirmedPlayerGame[]) => {
+  const played = games.filter((g) => g.fact.played);
+  if (!hasBoxscore(games))
+    return ["twoMade", "threeMade", "freeMade", "foulsCommitted"] as const;
+  return played.every((g) => g.fact.advanced)
+    ? (["rebounds", "assists", "steals", "blocks", "efficiency"] as const)
+    : (["twoMade", "threeMade", "freeMade", "rebounds", "assists"] as const);
+};
 function gameMetric(
   game: ConfirmedPlayerGame,
   metric: ReturnType<typeof detailMetrics>[number],
 ) {
-  if (metric === "fieldGoalPercentage") {
-    const shots = game.fact.played && game.fact.advanced?.statistics.fieldGoals;
-    return shots && shots.attempted
-      ? formatStatistic((100 * shots.made) / shots.attempted, true)
-      : "—";
+  if (!game.fact.played) return "—";
+  switch (metric) {
+    case "foulsCommitted":
+      return game.fact.foulsCommitted?.value ?? "—";
+    case "efficiency":
+      return game.fact.advanced?.statistics.efficiency ?? "—";
+    default:
+      return gameMark(game, metric) ?? "—";
   }
-  return (
-    (metric === "foulsCommitted"
-      ? game.fact.played
-        ? game.fact.foulsCommitted?.value
-        : null
-      : gameMark(game, metric)) ?? "—"
-  );
 }
 export function ProfileGames({
   games,
@@ -218,7 +205,7 @@ export function ProfileGames({
       tabIndex={0}
     >
       <table
-        className={`player-games-table profile-games-table${compact ? " profile-games-compact" : ""}${detailed ? " player-games-detailed" : ""}${details.length > 4 ? " player-games-boxscore" : ""}`}
+        className={`player-games-table profile-games-table${compact ? " profile-games-compact" : ""}${detailed ? " player-games-detailed" : ""}`}
         aria-label={label}
       >
         {!compact && (
