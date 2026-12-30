@@ -4,9 +4,14 @@ import { parseProfileQuery } from "./query-contract";
 import { playerCareerFixture } from "../../tests/fixtures/player-career";
 import {
   careerStatistics,
+  hasBoxscore,
+  profileMetrics,
   chronologicalGames,
   validatePublicCareer,
 } from "./public-model";
+import { normalizeConfirmedGame } from "../statistics/confirmed-facts";
+import { confirmedPdfFixture } from "../../tests/fixtures/statistics-publications";
+import { gameMark, recordMetrics } from "./presentation";
 import { safePublicReturn } from "../public-ui/navigation";
 
 describe("public career presentation", () => {
@@ -38,6 +43,37 @@ describe("public career presentation", () => {
     expect(
       careerStatistics([games[1]], source.personId)!.metrics.points.status,
     ).toBe("unavailable");
+  });
+  it("shows box score metrics only with complete coverage", async () => {
+    const { participations: games, personId } = playerCareerFixture();
+    expect(hasBoxscore(games)).toBe(false);
+    expect(profileMetrics(games)).not.toContain("rebounds");
+    expect(recordMetrics(games)).not.toContain("rebounds");
+    const { source, scoring, advanced, foulsCommitted, publicationVersion } =
+      normalizeConfirmedGame(await confirmedPdfFixture()).find(
+        (r) => r.played,
+      )!;
+    Object.assign(games[1].fact, {
+      source,
+      scoring,
+      advanced,
+      foulsCommitted,
+      publicationVersion,
+      discipline: null,
+    });
+    expect(profileMetrics(games)).toContain("rebounds");
+    expect(gameMark(games[0], "rebounds")).toBeNull();
+    expect(gameMark(games[1], "rebounds")).toBe(advanced!.statistics.rebounds);
+    expect(careerStatistics([games[1]], personId)!.metrics.rebounds.value).toBe(
+      advanced!.statistics.rebounds,
+    );
+    // One sheet game in the cut: the average would describe only part of it.
+    expect(careerStatistics(games, personId)!.metrics.rebounds.status).toBe(
+      "unavailable",
+    );
+    expect(careerStatistics(games, personId)!.metrics.points.status).toBe(
+      "available",
+    );
   });
   it("orders by game date, not the date a correction was published", () => {
     const games = playerCareerFixture().participations;

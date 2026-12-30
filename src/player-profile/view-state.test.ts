@@ -27,11 +27,13 @@ describe("contexto do perfil v9", () => {
       "resumo",
     );
     expect(readProfileLocation(`#${id}`).view.columns).toEqual([
+      "minutes",
       "points",
-      "twoMade",
-      "threeMade",
-      "freeMade",
-      "foulsCommitted",
+      "rebounds",
+      "assists",
+      "steals",
+      "blocks",
+      "efficiency",
     ]);
   });
   it("rejeita identidade inválida e normaliza páginas sem fabricar estado", () => {

@@ -56,7 +56,23 @@ export const STATISTICS_COLUMN_PRESETS: Record<
   "essentials" | "simple" | "all",
   StatisticsMetric[]
 > = {
-  essentials: SCORESHEET_PLAYER_COLUMNS,
+  essentials: [
+    "games",
+    "minutes",
+    "points",
+    "pointsPerGame",
+    "rebounds",
+    "assists",
+    "steals",
+    "blocks",
+    "turnovers",
+    "foulsCommitted",
+    "fieldGoalPercentage",
+    "threePointPercentage",
+    "freeThrowPercentage",
+    "efficiency",
+    "plusMinus",
+  ],
   simple: [
     "games",
     "points",
@@ -69,6 +85,15 @@ export const STATISTICS_COLUMN_PRESETS: Record<
   ],
   all: STATISTICS_COLUMN_KEYS,
 };
+/** A dispute without any box score shows the sheet set in place of the default one. */
+export function scoresheetColumns(columns: StatisticsMetric[]) {
+  // Per-30 responses leave MIN out of the same set.
+  const key = (list: StatisticsMetric[]) =>
+    list.filter((c) => c !== "minutes").join();
+  return key(columns) === key(STATISTICS_COLUMN_PRESETS.essentials)
+    ? [...SCORESHEET_PLAYER_COLUMNS]
+    : SCORESHEET_PLAYER_COLUMNS.filter((c) => columns.includes(c));
+}
 const uuid = (s: string): string[] =>
   z.uuid().safeParse(s).success ? [s.toLowerCase()] : [];
 const unique = <T>(values: T[]) => [...new Set(values)];

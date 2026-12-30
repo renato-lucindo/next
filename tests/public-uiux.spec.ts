@@ -182,12 +182,7 @@ test("retorno do perfil preserva página e rolagem interna da tabela", async ({
     page: window.scrollY,
   }));
   await link.click();
-  await expect(
-    page.getByRole("table", {
-      name: "Resumo de temporada e carreira",
-      exact: true,
-    }),
-  ).toBeVisible();
+  await expect(page.locator(".player-headline")).toBeVisible();
   await page
     .getByRole("navigation", { name: "Seções da disputa" })
     .getByRole("link", { name: "Jogadores", exact: true })
@@ -217,12 +212,7 @@ test("perfil retorna à última página preservando a consulta", async ({
   await expect(table.locator("tbody tr")).toHaveCount(10);
   const origin = page.url();
   await table.locator('a[href^="/atleta.html"]').last().click();
-  await expect(
-    page.getByRole("table", {
-      name: "Resumo de temporada e carreira",
-      exact: true,
-    }),
-  ).toBeVisible();
+  await expect(page.locator(".player-headline")).toBeVisible();
   await page
     .getByRole("navigation", { name: "Seções da disputa" })
     .getByRole("link", { name: "Jogadores", exact: true })

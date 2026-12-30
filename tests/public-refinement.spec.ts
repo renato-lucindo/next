@@ -290,7 +290,14 @@ test("refinamento: FC padrão, seleção explícita, categoria inline e títulos
     "Adulto",
   ]);
   await page.goto(f.url + "?secao=estatisticas&colunasPerfil=points");
-  await expect(page.locator(".player-legend dt")).toHaveText(["J", "PTS"]);
+  // Os números do topo mantêm as siglas deles; FC sai com a coluna.
+  await expect(page.locator(".player-legend dt")).toHaveText([
+    "J",
+    "PTS",
+    "2P",
+    "3P",
+    "LL",
+  ]);
   await expect(
     page.getByRole("columnheader", { name: /Ordenar por FC/ }),
   ).toHaveCount(0);

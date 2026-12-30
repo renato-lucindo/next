@@ -2,23 +2,105 @@ import {
   aggregateCareerStatistics,
   validateCareerFacts,
 } from "../statistics/aggregate";
-import type { StatisticsMetric } from "../statistics/metrics";
+import {
+  STATISTICS_METRICS,
+  type StatisticsMetric,
+} from "../statistics/metrics";
+import { BOXSCORE_GROUPS } from "../statistics/boxscore-groups";
 import type { ConfirmedPlayerGame } from "./participation-contract";
 import type { PlayerProfilePage } from "./page-contract";
 
-export const PROFILE_METRICS = [
+/** Known for every published game, from a sheet or from a box score. */
+export const SHEET_PROFILE_METRICS = [
   "points",
   "twoMade",
   "threeMade",
   "freeMade",
   "foulsCommitted",
 ] as const;
+/** Only box score games record these. */
+export const BOXSCORE_PROFILE_METRICS = [
+  "minutes",
+  "rebounds",
+  "assists",
+  "turnovers",
+  "steals",
+  "blocks",
+  "fieldGoalPercentage",
+  "threePointPercentage",
+  "freeThrowPercentage",
+  "efficiency",
+  "offensiveRebounds",
+  "defensiveRebounds",
+  "foulsReceived",
+  "plusMinus",
+] as const;
+/** Display order, by group; careers without a box score keep only the sheet ones. */
+export const PROFILE_METRICS = [
+  "minutes",
+  "points",
+  "rebounds",
+  "assists",
+  "steals",
+  "blocks",
+  "efficiency",
+  "fieldGoalPercentage",
+  "twoMade",
+  "threeMade",
+  "threePointPercentage",
+  "freeMade",
+  "freeThrowPercentage",
+  "offensiveRebounds",
+  "defensiveRebounds",
+  "turnovers",
+  "foulsCommitted",
+  "foulsReceived",
+  "plusMinus",
+] as const;
 export type ProfileMetric = (typeof PROFILE_METRICS)[number];
+/** The same groups as the game page; a choice in "Filtrar e ajustar" is free. */
+export const PROFILE_GROUPS = BOXSCORE_GROUPS.map((g) => ({
+  key: g.key,
+  label: g.label,
+  metrics: PROFILE_METRICS.filter((m) =>
+    (g.metrics as readonly string[]).includes(m),
+  ),
+}));
+export const DEFAULT_PROFILE_METRICS = PROFILE_GROUPS[0].metrics;
+export const profileGroup = (columns: readonly ProfileMetric[]) =>
+  PROFILE_GROUPS.find((g) => g.metrics.join() === columns.join())?.key;
+export const hasBoxscore = (games: ConfirmedPlayerGame[]) =>
+  games.some((g) => g.fact.played && g.fact.advanced !== null);
+export const profileMetrics = (
+  games: ConfirmedPlayerGame[],
+): readonly ProfileMetric[] =>
+  hasBoxscore(games) ? PROFILE_METRICS : SHEET_PROFILE_METRICS;
+/** Groups only exist in the box score: a sheet career shows its five metrics. */
+export const profileColumns = (
+  games: ConfirmedPlayerGame[],
+  chosen: readonly ProfileMetric[],
+): readonly ProfileMetric[] =>
+  hasBoxscore(games)
+    ? chosen
+    : profileGroup(chosen)
+      ? SHEET_PROFILE_METRICS
+      : SHEET_PROFILE_METRICS.filter((m) => chosen.includes(m));
 export type PublicCareer = {
   page: PlayerProfilePage;
   games: ConfirmedPlayerGame[];
   history: PlayerProfilePage["history"];
 };
+
+const coverageOf = (metric: ProfileMetric) =>
+  metric === "foulsCommitted"
+    ? "foulGames"
+    : metric === "foulsReceived"
+      ? "foulsReceivedGames"
+      : metric === "plusMinus"
+        ? "plusMinusGames"
+        : (BOXSCORE_PROFILE_METRICS as readonly string[]).includes(metric)
+          ? "advancedGames"
+          : "scoringGames";
 
 export function careerStatistics(
   games: ConfirmedPlayerGame[],
@@ -33,10 +115,7 @@ export function careerStatistics(
   // The profile describes the entire selected participation, never a partial average.
   if (summary)
     for (const metric of PROFILE_METRICS) {
-      const covered =
-        metric === "foulsCommitted"
-          ? summary.coverage.foulGames
-          : summary.coverage.scoringGames;
+      const covered = summary.coverage[coverageOf(metric)];
       if (!summary.gamesPlayed || covered !== summary.gamesPlayed)
         summary.metrics[metric] = { status: "unavailable", value: null };
     }
@@ -99,11 +178,11 @@ export function validatePublicCareer(career: PublicCareer) {
 export const metricLabel = (metric: StatisticsMetric) =>
   metric === "foulsCommitted"
     ? "FC"
-    : (
+    : ((
         {
           points: "PTS",
           twoMade: "2P",
           threeMade: "3P",
           freeMade: "LL",
         } as Partial<Record<StatisticsMetric, string>>
-      )[metric];
+      )[metric] ?? STATISTICS_METRICS[metric].label);

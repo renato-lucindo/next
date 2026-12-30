@@ -30,6 +30,7 @@ import {
   serializeStatisticsQuery,
   type StatisticsQuery,
   SCORESHEET_PLAYER_COLUMNS,
+  scoresheetColumns,
 } from "../statistics/query-contract";
 import { teamsListPageSchema } from "../team-statistics/list-contract";
 import {
@@ -230,7 +231,10 @@ export function PlayersPanel({
   const data = valid ? resource.data : null;
   const available =
     data?.hasBoxscore === false ? sheetKeys : STATISTICS_COLUMN_KEYS;
-  const columns = q.columns.filter((k) => available.includes(k));
+  const columns =
+    data?.hasBoxscore === false
+      ? scoresheetColumns(q.columns)
+      : q.columns.filter((k) => available.includes(k));
   const visibleColumns = data
     ? (data.hasBoxscore === false ? sheetKeys : data.columns).filter((k) =>
         columns.includes(k),
