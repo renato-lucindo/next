@@ -62,12 +62,15 @@ export type Database = {
       coaches: {
         Row: {
           person_id: string;
+          removed_at: string | null;
         };
         Insert: {
           person_id: string;
+          removed_at?: string | null;
         };
         Update: {
           person_id?: string;
+          removed_at?: string | null;
         };
         Relationships: [
           {
@@ -927,6 +930,10 @@ export type Database = {
         Returns: Json;
       };
       get_pdf_review: { Args: { p_source_id: string }; Returns: Json };
+      get_pdf_setup: {
+        Args: { p_source_id: string; p_dispute_id: string };
+        Returns: Json;
+      };
       get_pdf_source: { Args: { p_id: string }; Returns: Json };
       get_person: { Args: { p_id: string }; Returns: Json };
       list_initial_player_cards: { Args: { p_after?: string }; Returns: Json };
@@ -948,6 +955,14 @@ export type Database = {
       };
       get_player_profile_version: {
         Args: { p_person_id: string; p_version: number };
+        Returns: Json;
+      };
+      get_dispute_completion_source: {
+        Args: { p_dispute_id: string };
+        Returns: Json;
+      };
+      complete_dispute_with_achievements: {
+        Args: { p_command: Json };
         Returns: Json;
       };
       get_public_achievements: {
@@ -1160,6 +1175,8 @@ export type Database = {
         Args: { p_command: Json };
         Returns: Json;
       };
+      confirm_pdf_game: { Args: { p_command: Json }; Returns: Json };
+      setup_pdf_review: { Args: { p_command: Json }; Returns: Json };
       save_pdf_review: { Args: { p_command: Json }; Returns: Json };
       save_person: { Args: { p_command: Json }; Returns: Json };
       apply_roster_reuse: {

@@ -3,6 +3,11 @@ import { SupabasePublications } from "../publication/provider";
 import type { ReviseTeamStatistics } from "../publication/team-statistics-contract";
 import { SupabaseAchievements } from "../achievements/provider";
 import {
+  completeDisputeSchema,
+  sameCompletion,
+  type CompleteDispute,
+} from "../achievements/completion";
+import {
   saveAchievementDraftSchema,
   type SaveAchievementDraft,
 } from "../achievements/draft-contract";
@@ -104,13 +109,14 @@ import {
   type SaveGameEditor,
 } from "../games/officiating-contract";
 import { SupabasePdfSources } from "../boxscore/provider";
+import {
+  confirmPdfSchema,
+  type ConfirmPdf,
+} from "../publication/pdf-confirmation";
 import { SupabasePdfOriginals } from "../boxscore/storage";
 import { extractSupportedPdf } from "../boxscore/extract";
-import {
-  pdfUploadMetadata,
-  readPdfBody,
-  badPdfInput,
-} from "../boxscore/upload";
+import { pdfRejection } from "../boxscore/failure";
+import { pdfUploadMetadata, readPdfBody } from "../boxscore/upload";
 import {
   preparePdfSourceSchema,
   savePdfReviewSchema,
@@ -752,6 +758,33 @@ export class SessionStore extends DurableObject<Env> {
       }),
     );
   }
+  getDisputeCompletion(disputeId: string) {
+    return safely(() =>
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.achievements.completion(accessToken, disputeId);
+      }),
+    );
+  }
+  completeDispute(command: CompleteDispute) {
+    return safely(() =>
+      this.session.runAuthorized(async ({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        const c = completeDisputeSchema.parse(command),
+          current = await this.achievements.completion(
+            accessToken,
+            c.disputeId,
+          );
+        if (!sameCompletion(c, current))
+          throw new HttpError(
+            409,
+            "completion_changed",
+            "Os resultados mudaram durante a conferência. Confira de novo antes de concluir.",
+          );
+        return this.competitions.complete(accessToken, c);
+      }),
+    );
+  }
   saveAchievementDraft(command: SaveAchievementDraft) {
     return safely(() =>
       this.session.runAuthorized(({ actor, accessToken }) => {
@@ -1132,8 +1165,12 @@ export class SessionStore extends DurableObject<Env> {
               parsed: p.parsed,
             },
           });
-        } catch {
-          throw badPdfInput();
+        } catch (error) {
+          const rejection = pdfRejection(error);
+          console.log(
+            JSON.stringify({ kind: "pdf_rejected", code: rejection.code }),
+          );
+          throw rejection.error;
         }
         const intent = await this.pdfSources.prepare(accessToken, command);
         if (!intent.ready)
@@ -1177,6 +1214,25 @@ export class SessionStore extends DurableObject<Env> {
         return this.pdfSources.saveReview(
           accessToken,
           savePdfReviewSchema.parse(command),
+        );
+      }),
+    );
+  }
+  getPdfSetup(id: string, disputeId: string) {
+    return safely(() =>
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.pdfSources.setup(accessToken, id, disputeId);
+      }),
+    );
+  }
+  confirmPdf(command: ConfirmPdf) {
+    return safely(() =>
+      this.session.runAuthorized(({ actor, accessToken }) => {
+        this.requireAdmin(actor);
+        return this.pdfSources.confirm(
+          accessToken,
+          confirmPdfSchema.parse(command),
         );
       }),
     );

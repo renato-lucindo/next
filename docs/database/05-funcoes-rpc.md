@@ -205,6 +205,8 @@ Invoker, sem admin: só exige `auth.uid()` igual a `ownerId`. `operation = { id,
 | `save_competition_administration`     | command jsonb                       | jsonb, volatile | authenticated + admin | próprio DEFINER                                              | `competition/provider`      | 20261117160828 |
 | `save_competition_setup`              | command jsonb                       | jsonb, volatile | authenticated + admin | wrapper → `private.save_competition_setup` (DEFINER)         | `regulation/setup-provider` | 20261107213937 |
 | `save_dispute_administration`         | command jsonb                       | jsonb, volatile | authenticated + admin | próprio DEFINER                                              | `competition/provider`      | 20261117160828 |
+| `get_dispute_completion_source`       | dispute_id uuid                     | jsonb           | authenticated + admin | wrapper → DEFINER                                            | `achievements/provider`     | 20261227171500 |
+| `complete_dispute_with_achievements`  | command jsonb                       | jsonb, volatile | authenticated + admin | wrapper → DEFINER                                            | `competition/provider`      | 20261227171500 |
 
 ### Importação de elenco por texto
 
@@ -270,14 +272,17 @@ Invoker, sem admin: só exige `auth.uid()` igual a `ownerId`. `operation = { id,
 
 ### PDF (box score)
 
-| função               | parâmetros                      | retorno         | quem executa          | implementação                                    | usada em (`src/…`)  | criada em      |
-| -------------------- | ------------------------------- | --------------- | --------------------- | ------------------------------------------------ | ------------------- | -------------- |
-| `finish_pdf_source`  | command jsonb                   | jsonb, volatile | authenticated + admin | wrapper → `private.finish_pdf_source` (DEFINER)  | `boxscore/provider` | 20261023233646 |
-| `get_pdf_review`     | source_id uuid                  | jsonb, stable   | authenticated + admin | invoker; RLS admin das tabelas                   | `boxscore/provider` | 20261023234404 |
-| `get_pdf_source`     | id uuid                         | jsonb, stable   | authenticated + admin | invoker; RLS admin das tabelas                   | `boxscore/provider` | 20261023233646 |
-| `list_pdf_sources`   | dispute_id uuid, offset integer | jsonb, stable   | authenticated + admin | invoker; RLS admin das tabelas                   | `boxscore/provider` | 20261023233646 |
-| `prepare_pdf_source` | command jsonb                   | jsonb, volatile | authenticated + admin | wrapper → `private.prepare_pdf_source` (DEFINER) | `boxscore/provider` | 20261023233646 |
-| `save_pdf_review`    | command jsonb                   | jsonb, volatile | authenticated + admin | wrapper → `private.save_pdf_review` (DEFINER)    | `boxscore/provider` | 20261023234404 |
+| função               | parâmetros                      | retorno         | quem executa          | implementação                                                                                             | usada em (`src/…`)  | criada em      |
+| -------------------- | ------------------------------- | --------------- | --------------------- | --------------------------------------------------------------------------------------------------------- | ------------------- | -------------- |
+| `finish_pdf_source`  | command jsonb                   | jsonb, volatile | authenticated + admin | wrapper → `private.finish_pdf_source` (DEFINER)                                                           | `boxscore/provider` | 20261023233646 |
+| `get_pdf_review`     | source_id uuid                  | jsonb, stable   | authenticated + admin | invoker; RLS admin das tabelas                                                                            | `boxscore/provider` | 20261023234404 |
+| `get_pdf_source`     | id uuid                         | jsonb, stable   | authenticated + admin | invoker; RLS admin das tabelas                                                                            | `boxscore/provider` | 20261023233646 |
+| `get_pdf_setup`      | source_id uuid, dispute_id uuid | jsonb, stable   | authenticated + admin | invoker; RLS admin das tabelas                                                                            | `boxscore/provider` | 20261227193000 |
+| `list_pdf_sources`   | dispute_id uuid, offset integer | jsonb, stable   | authenticated + admin | invoker; RLS admin das tabelas                                                                            | `boxscore/provider` | 20261023233646 |
+| `prepare_pdf_source` | command jsonb                   | jsonb, volatile | authenticated + admin | wrapper → `private.prepare_pdf_source` (DEFINER)                                                          | `boxscore/provider` | 20261023233646 |
+| `setup_pdf_review`   | command jsonb                   | jsonb, volatile | authenticated + admin | wrapper → `private.setup_pdf_review` (DEFINER)                                                            | `boxscore/provider` | 20261227193000 |
+| `confirm_pdf_game`   | command `{setup, publication}`  | jsonb, volatile | authenticated + admin | wrapper → `private.confirm_pdf_game` (DEFINER): `setup_pdf_review` + `finalize_pdf_game` em uma transação | `boxscore/provider` | 20261228160000 |
+| `save_pdf_review`    | command jsonb                   | jsonb, volatile | authenticated + admin | wrapper → `private.save_pdf_review` (DEFINER)                                                             | `boxscore/provider` | 20261023234404 |
 
 ### Publicação de partidas
 

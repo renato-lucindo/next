@@ -1,6 +1,50 @@
 # Progresso atual
 
-Atualizado em 24/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
+Atualizado em 28/12/2026. [Checkpoint anterior](../historico/progresso/2026-11-30-antes-interface-publica.md).
+
+## Importar box score sem preparação manual — 28/12/2026
+
+- Pedido: o box score já tem todas as informações; a tela de preparação deve valer só para jogos de súmula. Fluxo: importar, conferir atletas só em caso de dúvida, ver o jogo como ficará publicado, confirmar ou editar.
+- Titulares, capitão, participação e estatísticas vêm do PDF. Uma confirmação cria o que falta, salva a revisão e publica ([ADR 027](decisoes/027-confirmacao-unica-do-pdf.md)).
+- Os box scores da Série Ouro vêm com o campo de técnico vazio: o jogo é publicado com técnico não informado, a menos que seja escolhido em **Editar**.
+- Migration `20261228160000_pdf_confirmation`. Conferido em cópia local com os 17 box scores FIBA e o do Basketball Site: a prévia é igual ao resultado gravado. O envio pelo admin publicado ainda depende dos arquivos reais.
+
+## Criar jogo e elenco pela revisão do PDF — 27/12/2026
+
+- Pedido: trazer do sistema anterior a criação automática do que falta, com o verificador de compatibilidade de nomes.
+- A revisão do PDF compara equipes, jogo e atletas com os cadastros e, em uma confirmação, cria o jogo, inscreve a equipe, cadastra e inscreve atletas e associa as linhas ([ADR 026](decisoes/026-criacao-pela-revisao-do-pdf.md)).
+- Cada atleta mostra os cadastros parecidos com a porcentagem. Nomes sem sobrenome do meio, com iniciais ou cortados são reconhecidos (`src/boxscore/name-compatibility.ts`). Nome parecido nunca é associado sozinho, a não ser com a mesma equipe e a mesma camisa.
+- Migration `20261227193000_pdf_setup` (só funções novas). Conferido em cópia local com os box scores reais da Série Ouro. Nenhum dado real foi criado por esta entrega.
+- O local do jogo deixa de receber a data quando o PDF não informa o ginásio.
+
+## Conquistas ao concluir o campeonato — 27/12/2026
+
+- Pedido: ao terminar o campeonato, atribuir a colocação à equipe e aos jogadores e premiar o cestinha só com pontos da fase regular. Com boxscore, também os líderes em assistências, rebotes, tocos e roubos. No empate, vence quem jogou menos partidas da fase regular.
+- **Concluir campeonato** mostra as colocações e os líderes calculados; uma confirmação conclui e publica tudo na mesma transação ([ADR 025](decisoes/025-conquistas-na-conclusao.md)). O que não puder ser determinado aparece como aviso e não é publicado.
+- Migration `20261227171500_dispute_completion_achievements` (só funções novas), aplicada no merge.
+- A tela antiga **Colocações e honrarias** continua sem acesso no formato atual. Outros prêmios (ex.: MVP) ainda não têm tela.
+
+## Importação de PDF — 27/12/2026
+
+- Pedido: fazer a importação de PDF funcionar. Nenhum PDF tinha sido gravado no banco até esta data.
+- Causa encontrada: os leitores do Box Score FIBA e do Basketball Site procuravam cada número em uma posição fixa da página, e a largura das colunas muda de jogo para jogo. Deslocadas de 6 a 10 pontos, as colunas dos quatro PDFs de referência eram recusadas em 15 de 16 casos.
+- Os números passam a ser lidos pela ordem das colunas (`src/boxscore/parser.ts`, `src/boxscore/site-parser.ts`). O resultado dos quatro PDFs de referência não mudou. Teste em `src/boxscore/layout.test.ts`.
+- Conferido com os 17 box scores reais da Série Ouro enviados em 27/12/2026: 7 eram recusados pela posição fixa das colunas ou porque o nome do árbitro com **(BRA)** parecia uma equipe, e outros 2 por estarem em inglês ou sem a coluna **EF**. Todos passam a ser lidos, com a soma dos atletas igual aos totais impressos. Sem a coluna, a eficiência é calculada pela fórmula do relatório e a revisão avisa.
+- PDF recusado agora mostra o motivo e o código da conferência que falhou (`src/boxscore/failure.ts`), inclusive quando é súmula digitalizada, que não tem texto para ler.
+- Sem mudança de banco. O envio com um PDF real pelo admin publicado ainda não foi comprovado.
+
+## Retirar papel do cadastro — 27/12/2026
+
+- Pedido: permitir retirar o papel de técnico de quem foi cadastrado assim por engano. Antes o banco recusava sempre (`role_removal_not_supported`) e a caixa ficava travada.
+- **Técnico** pode ser desmarcado em Editar pessoa quando não há vínculo ativo na comissão. Vínculos encerrados e súmulas antigas são preservados, e o papel pode voltar.
+- **Atleta** só pode ser desmarcado se nunca foi usado (elenco, ficha ou premiação).
+- Migration `20261227171000_role_removal`. Testes em `src/people/role-removal-database.test.ts` e `tests/people.spec.ts`.
+
+## Técnico que também joga — 26/12/2026
+
+- Pedido: mostrar os técnicos na busca de **Adicionar atleta** da preparação, para não duplicar o cadastro de quem também joga.
+- A busca passa a trazer todas as pessoas, com **Técnico** ao lado de quem ainda não é atleta. Ao usar um técnico, o mesmo cadastro recebe o papel de atleta e entra no elenco (`src/people/quick-athlete.tsx`). O operador vê o técnico na lista, mas só o administrador pode incluí-lo.
+- Sem mudança de banco nem de regra. Testes em `tests/sheet-preparation.spec.ts`.
 
 ## Formato e classificação — 24/12/2026
 

@@ -20,6 +20,14 @@ import {
   type PreparePdfSource,
   type SavePdfReview,
 } from "./source-contract";
+import { pdfSetupContextSchema } from "./setup-contract";
+import {
+  confirmPdfSchema,
+  type ConfirmPdf,
+} from "../publication/pdf-confirmation";
+import { publicationPdfResultSchema } from "../publication/data-contract";
+import { publicationMessages } from "../publication/provider";
+import { rejections as rosterMessages } from "../people/provider";
 type Functions = Database["public"]["Functions"];
 type PdfRpc =
   | "get_pdf_source"
@@ -27,7 +35,9 @@ type PdfRpc =
   | "list_pdf_sources"
   | "prepare_pdf_source"
   | "finish_pdf_source"
-  | "save_pdf_review";
+  | "save_pdf_review"
+  | "get_pdf_setup"
+  | "confirm_pdf_game";
 const conflicts = {
   source_upload_incomplete:
     "O arquivo ainda não foi recebido por completo. Reenvie o mesmo PDF para concluir.",
@@ -35,7 +45,28 @@ const conflicts = {
     "A revisão mudou em outra sessão. Recarregue antes de salvar.",
   idempotency_conflict:
     "Este envio já foi usado com outros dados. Retome a conferência para continuar.",
+  athlete_already_registered:
+    "Um dos atletas já está inscrito neste campeonato. Recarregue a revisão antes de criar.",
+  identity_confirmation_required:
+    "Já existe cadastro com um dos nomes novos. Recarregue a revisão e escolha o cadastro ou confirme o homônimo.",
+  test_global_read_only:
+    "Este campeonato é de teste e não pode criar equipes ou pessoas.",
 } as const;
+const rejections: Record<string, string> = {
+  jersey_taken:
+    "Uma das camisas foi ocupada no elenco. Recarregue a revisão antes de criar.",
+  review_reason_required:
+    "Este PDF já foi publicado. Informe o motivo da revisão antes de criar.",
+};
+/** Confirming also publishes, so a refusal may come from any step. */
+const refusal = (code: string): string | undefined =>
+  Object.hasOwn(conflicts, code)
+    ? conflicts[code as keyof typeof conflicts]
+    : Object.hasOwn(publicationMessages, code)
+      ? publicationMessages[code as keyof typeof publicationMessages]
+      : Object.hasOwn(rosterMessages, code)
+        ? rosterMessages[code as keyof typeof rosterMessages]
+        : undefined;
 export class SupabasePdfSources {
   constructor(
     private readonly config: { url: string; key: string },
@@ -126,6 +157,34 @@ export class SupabasePdfSources {
       throw unavailable();
     return r;
   }
+  setup(token: string, id: string, disputeId: string) {
+    return this.read(
+      pdfSetupContextSchema,
+      "get_pdf_setup",
+      { p_source_id: id, p_dispute_id: disputeId },
+      token,
+    );
+  }
+  /** Creates what is missing, saves the review and publishes, all or nothing. */
+  async confirm(token: string, input: ConfirmPdf) {
+    const parsed = confirmPdfSchema.safeParse(input);
+    if (!parsed.success) throw badInput();
+    const { publication: p } = parsed.data,
+      r = await this.read(
+        publicationPdfResultSchema,
+        "confirm_pdf_game",
+        { p_command: parsed.data },
+        token,
+      );
+    if (
+      r.requestId !== p.requestId ||
+      r.gameId !== p.gameId ||
+      r.version !== p.basePublicationVersion + 1 ||
+      r.reviewVersion !== p.source.reviewVersion
+    )
+      throw unavailable();
+    return r;
+  }
   private async read<T, N extends PdfRpc>(
     schema: z.ZodType<T>,
     name: N,
@@ -165,12 +224,11 @@ export class SupabasePdfSources {
         .object({ message: z.string() })
         .safeParse(await providerJson(response));
       const code = body.success ? body.data.message : "";
-      if (response.status === 409 && Object.hasOwn(conflicts, code))
-        throw new HttpError(
-          409,
-          code,
-          conflicts[code as keyof typeof conflicts],
-        );
+      const message =
+        response.status === 400 && Object.hasOwn(rejections, code)
+          ? rejections[code]
+          : refusal(code);
+      if (message) throw new HttpError(response.status, code, message);
       if (response.status === 400) throw badInput();
       throw new HttpError(409, "version_conflict", conflicts.version_conflict);
     }

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { sessionName } from "../access/cookie";
 import { HttpError, jsonResponse, readMutationJson } from "../server/http";
 import { savePdfReviewSchema } from "./source-contract";
+import { confirmPdfSchema } from "../publication/pdf-confirmation";
 import { badPdfInput, pdfUploadMetadata } from "./upload";
 export async function pdfSourcesRoute(request: Request, env: Env, url: URL) {
   const name = await sessionName(request, env.SESSION_ENCRYPTION_KEY);
@@ -49,6 +50,32 @@ export async function pdfSourcesRoute(request: Request, env: Env, url: URL) {
     const id = z.uuid().safeParse(preparation[1]);
     if (!id.success) throw badPdfInput();
     const r = await session.getPdfPreparation(id.data);
+    if (!r.ok) throw new HttpError(r.status, r.code, r.message);
+    return jsonResponse(r.value);
+  }
+  const setup = /^\/api\/pdf-sources\/([^/]+)\/setup$/u.exec(url.pathname);
+  if (setup) {
+    const id = z.uuid().safeParse(setup[1]);
+    if (!id.success) throw badPdfInput();
+    if (request.method === "GET") {
+      const dispute = z.uuid().safeParse(url.searchParams.get("disputeId"));
+      if (!dispute.success || [...url.searchParams.keys()].length !== 1)
+        throw badPdfInput();
+      const r = await session.getPdfSetup(id.data, dispute.data);
+      if (!r.ok) throw new HttpError(r.status, r.code, r.message);
+      return jsonResponse(r.value);
+    }
+  }
+  const confirm = /^\/api\/pdf-sources\/([^/]+)\/confirm$/u.exec(url.pathname);
+  if (confirm && !url.search && request.method === "POST") {
+    const id = z.uuid().safeParse(confirm[1]);
+    if (!id.success) throw badPdfInput();
+    const command = await readMutationJson(request, confirmPdfSchema, {
+      origin: env.APP_ORIGIN,
+      maxBytes: 163840,
+    });
+    if (command.setup.review.sourceId !== id.data) throw badPdfInput();
+    const r = await session.confirmPdf(command);
     if (!r.ok) throw new HttpError(r.status, r.code, r.message);
     return jsonResponse(r.value);
   }

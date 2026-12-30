@@ -163,6 +163,7 @@ Diretório: [`docs/decisoes/`](decisoes). Leia **apenas** as decisões relevante
 | 017     | Perfil publicado independente           |
 | 018     | Equipes de resultados confirmados       |
 | 019     | Fonte estatística limitada por página   |
+| 026     | Criação pela revisão do PDF             |
 
 ---
 
